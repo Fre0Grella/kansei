@@ -5,8 +5,9 @@ arc42, trimmed to the sections that apply. Module detail lives in
 
 ## 1. Goals
 
-Kansei is an arcade drift racer for Android that is understood in seconds and hard to put
-down. The first release has one track, one car and the ghost of the best lap.
+Kansei is an arcade drift racer for Android that is understood in seconds and
+hard to put down. The first release has one track, one car and the ghost of the
+best lap.
 
 | Quality goal | Target |
 | --- | --- |
@@ -114,7 +115,7 @@ key never enters the repository.
 | 2026-12-31 | Own car simulation | The approved feel already exists as about 80 lines | Engine vehicle physics: realistic, hard to tune to this feel |
 | 2026-12-31 | Sculta 0.6.0, pinned, for car models | Text sources, MIT, test coupe worked at 824 triangles | Blender: manual work, binary sources |
 | 2026-12-31 | Invented cars inspired by real categories | Avoids licensing | Real brands and models |
-| 2026-12-31 | Project name Kansei; the store title may become "Kansei Racing" | Japanese for inertia (慣性), as in the kansei drift technique; a homophone (感性) means feeling | Skrt: SKRR and Skrrt Racing already exist |
+| 2026-12-31 | Project name Kansei; the store title is still open | Japanese for inertia (慣性), as in the kansei drift technique; a homophone (感性) means feeling | Skrt: SKRR and Skrrt Racing already exist |
 
 ## 10. Risks and technical debt
 
@@ -124,6 +125,7 @@ key never enters the repository.
 | R2 | Sculta is weeks old and may break or vanish | Pinned version; exported models committed |
 | R3 | The feel is lost in the port | Replay test against the prototype, then a side-by-side drive |
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
+| R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
 
 The test coupe still needs separate wheels, visible headlights and more shape.
 
