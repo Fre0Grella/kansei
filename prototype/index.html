@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prototipo drift</title>
+<meta name="claude:search" content="Prototipo giocabile di un gioco di corse arcade visto dall'alto. L'auto accelera da sola: si sterza, si derapa per caricare il nitro e si corre contro il ghost del proprio giro migliore. Cursori per regolare la guida mentre si gioca. Pista d'asfalto nel deserto, auto rossa.">
+<!-- Prototipo del feeling: una pista, un'auto, ghost del giro migliore.
+     Apri il file nel browser. index.html#test fa guidare un bot e scrive l'esito in console. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a8946a; font-family: system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #23252d; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #3fd0e0; outline-offset: 2px; }
+  #bar { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+  #panel { position: fixed; top: 64px; right: 10px; width: min(300px, calc(100vw - 20px)); max-height: calc(100% - 74px); overflow: auto; box-sizing: border-box; padding: 14px; border-radius: 10px; background: #23252d; color: #fff; font-size: 14px; }
+  #panel[hidden] { display: none; }
+  #panel label { display: block; margin-bottom: 10px; }
+  #panel output { float: right; font-variant-numeric: tabular-nums; color: #7fe3ee; }
+  #panel input { display: block; width: 100%; height: 26px; margin: 0; accent-color: #3fd0e0; }
+  #panel button { background: #3b3f4b; margin: 4px 4px 0 0; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Pista. Frecce per sterzare, spazio per il nitro, R per ripartire."></canvas>
+<div id="bar">
+  <button id="restart">Riparti</button>
+  <button id="sound" aria-pressed="true">Audio</button>
+  <button id="tune" aria-expanded="false">Regola</button>
+</div>
+<div id="panel" hidden></div>
+
+<script>
+'use strict';
+
+// ---------- Parametri di guida: [chiave, etichetta, iniziale, min, max, passo] ----------
+const TUNING = [
+  ['vmax',      'Velocità massima',            520, 300, 900, 10],
+  ['accel',     'Accelerazione',               1.8, 0.5, 5,   0.1],
+  ['turn',      'Sterzata (rad/s)',            2.6, 1,   5,   0.1],
+  ['grip',      'Aderenza (bassa = derapa)',   4,   1,   12,  0.1],
+  ['drag',      'Velocità persa derapando',    0.35, 0,  2,   0.05],
+  ['charge',    'Derapata per segmento (s)',   3,   0.5, 8,   0.1],
+  ['boost',     'Spinta nitro (x)',            1.35, 1,  2,   0.05],
+  ['boostTime', 'Durata nitro (s)',            1.2, 0.3, 3,   0.1],
+  ['grass',     'Velocità fuori pista (x)',    0.6, 0.2, 1,   0.05],
+  ['air',       'Durata salto (s)',            0.9, 0,   2,   0.1],
+  ['look',      'Anticipo camera (s)',         0.35, 0,  0.8, 0.05],
+];
+const defaults = () => Object.fromEntries(TUNING.map(t => [t[0], t[2]]));
+
+// La memoria del browser può essere bloccata: il gioco deve funzionare lo stesso.
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const P = { ...defaults(), ...load('drift.tuning') };
+
+// ---------- Pista ----------
+const WIDTH = 210, VERGE = 80, LIMIT = WIDTH / 2 + VERGE;
+const CONTROL = [
+  [300,2000],[900,2050],[1500,1950],[2000,2050],[2600,1950],[2950,1600],[2700,1250],[2250,1350],
+  [1850,1550],[1500,1250],[1850,900],[2400,800],[2850,550],[2500,200],[1900,300],[1400,550],
+  [1000,250],[500,250],[250,650],[600,950],[1000,1150],[850,1550],[350,1500],[80,1750],
+];
+const TRACK = CONTROL.flatMap((p1, i) => {
+  const at = k => CONTROL[(i + k + CONTROL.length) % CONTROL.length];
+  const p0 = at(-1), p2 = at(1), p3 = at(2);
+  return Array.from({ length: 16 }, (_, j) => {      // Catmull-Rom
+    const t = j / 16;
+    return [0, 1].map(k => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t
+      + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+      + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t));
+  });
+});
+const N = TRACK.length, SECTORS = 8, RAMP = 18;
+const heading = i => { const a = TRACK[i], b = TRACK[(i + 1) % N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+
+function nearest(x, y) {
+  let best = { d: Infinity };
+  for (let i = 0; i < N; i++) {
+    const [ax, ay] = TRACK[i], [bx, by] = TRACK[(i + 1) % N];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py);
+    if (d < best.d) best = { i, d, px, py };
+  }
+  return best;
+}
+
+// ---------- Fisica (passo fisso, nessun accesso a schermo o audio) ----------
+const DT = 1 / 120, GRAVITY = 1400;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const ease = k => 1 - Math.exp(-k * DT);
+
+const newCar = () => ({
+  x: TRACK[2][0], y: TRACK[2][1], z: 0, vx: 0, vy: 0, vz: 0, a: heading(2), w: 0,
+  slip: 0, nitro: 0, boostT: 0, lock: 0, sector: 0, index: 2, offroad: false, time: 0, events: [],
+});
+
+function step(c, steer, boost) {
+  c.events.length = 0;
+  c.time += DT;
+  c.boostT = Math.max(0, c.boostT - DT);
+  c.lock = Math.max(0, c.lock - DT);
+  if (boost && c.nitro >= 1 && c.boostT === 0) {
+    c.nitro--; c.boostT = P.boostTime; c.events.push('boost');
+  }
+
+  const air = c.z > 0;
+  let v = Math.hypot(c.vx, c.vy);
+  let dir = v > 1 ? Math.atan2(c.vy, c.vx) : c.a;
+
+  // Il muso gira subito, la velocità lo segue in ritardo: quel ritardo è la derapata.
+  const turn = steer * P.turn * Math.min(1, 0.35 + v / 300) * (air ? 0.35 : 1);
+  c.w += (turn - c.w) * ease(12);
+  c.a += c.w * DT;
+  c.slip = wrap(c.a - dir);
+
+  if (!air) {
+    dir += c.slip * ease(P.grip);
+    const target = P.vmax * (c.boostT ? P.boost : 1) * (c.offroad ? P.grass : 1);
+    v += (target - v) * ease(v < target ? P.accel * (c.boostT ? 2 : 1) : 2.5);
+    v -= v * P.drag * Math.abs(Math.sin(c.slip)) * DT;
+    const angle = Math.abs(c.slip);
+    if (angle > 0.15 && v > P.vmax * 0.3 && !c.offroad && !c.lock)
+      c.nitro = Math.min(3, c.nitro + DT / P.charge * Math.min(1.2, angle / 0.5));
+  }
+  c.vx = Math.cos(dir) * v; c.vy = Math.sin(dir) * v;
+  c.x += c.vx * DT; c.y += c.vy * DT;
+
+  if (air) {
+    c.vz -= GRAVITY * DT; c.z += c.vz * DT;
+    if (c.z <= 0) { c.z = c.vz = 0; c.events.push('land'); }
+  }
+
+  const n = nearest(c.x, c.y);
+  c.offroad = n.d > WIDTH / 2;
+  if (!air && !c.offroad && c.index < RAMP && n.i >= RAMP && n.i < RAMP + 4 && P.air > 0) {
+    c.vz = GRAVITY * P.air / 2 * Math.min(1, v / P.vmax); c.z = 0.01; c.events.push('jump');
+  }
+  c.index = n.i;
+
+  if (n.d > LIMIT) {                                 // barriera
+    const nx = (c.x - n.px) / n.d, ny = (c.y - n.py) / n.d, into = c.vx * nx + c.vy * ny;
+    c.x = n.px + nx * LIMIT; c.y = n.py + ny * LIMIT;
+    if (into > 0) {
+      const keep = 1 - 0.5 * into / Math.max(v, 1);  // di striscio si perde poco, frontale molto
+      c.vx = (c.vx - nx * into * 1.3) * keep; c.vy = (c.vy - ny * into * 1.3) * keep;
+      if (into > 60) { c.lock = 0.5; c.events.push('hit'); }
+    }
+    let along = wrap(heading(n.i) - c.a);
+    if (Math.abs(along) > Math.PI / 2) along = wrap(along + Math.PI);
+    c.a += along * ease(6);
+  }
+
+  const sector = Math.floor(n.i / N * SECTORS);      // i settori in ordine evitano giri tagliati
+  if (sector === (c.sector + 1) % SECTORS) {
+    c.sector = sector;
+    if (sector === 0) c.events.push('lap');
+  }
+}
+
+// ---------- Autotest: un bot fa due giri ----------
+function selfTest() {
+  const c = newCar(), laps = [];
+  let maxSlip = 0, boosts = 0, jumps = 0, hits = 0, offroad = 0, t0 = 0;
+  for (let k = 0; k < 120 * 90 && laps.length < 2; k++) {
+    const goal = TRACK[(c.index + 7) % N];
+    const err = wrap(Math.atan2(goal[1] - c.y, goal[0] - c.x) - Math.atan2(c.vy, c.vx || 1e-9) - c.slip * 0.5);
+    const before = c.nitro, air = c.z > 0;
+    step(c, Math.abs(err) > 0.08 ? Math.sign(err) : 0, Math.abs(err) < 0.2);
+    console.assert(!(air && c.nitro > before), 'il nitro si carica in aria');
+    console.assert(c.nitro >= 0 && c.nitro <= 3, 'nitro fuori scala');
+    maxSlip = Math.max(maxSlip, Math.abs(c.slip));
+    offroad += c.offroad ? DT : 0;
+    for (const e of c.events) {
+      if (e === 'boost') boosts++;
+      if (e === 'jump') jumps++;
+      if (e === 'hit') hits++;
+      if (e === 'lap') { laps.push(+(c.time - t0).toFixed(2)); t0 = c.time; }
+    }
+  }
+  const result = { laps, maxSlipDeg: Math.round(maxSlip * 57.3), boosts, jumps, hits, offroad: +offroad.toFixed(1) };
+  result.ok = laps.length === 2 && boosts > 0 && jumps === 2;
+  console.log(result.ok ? 'TEST OK' : 'TEST FALLITO', JSON.stringify(result));
+  return result;
+}
+
+// ---------- Comandi ----------
+const $ = id => document.getElementById(id);
+const canvas = $('c'), g = canvas.getContext('2d');
+const keys = new Set(), touches = new Map();
+let wantBoost = false, W = 0, H = 0;
+const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], NITRO = ['Space', 'ArrowUp', 'KeyW'];
+
+addEventListener('keydown', e => {
+  if (e.target.closest('input, button') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ([...LEFT, ...RIGHT, ...NITRO].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(e.code);
+  startAudio();
+  if (NITRO.includes(e.code)) wantBoost = true;
+  if (e.code === 'KeyR') restart();
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); touches.clear(); });
+
+// Sterzo in basso e nitro sopra, su entrambi i lati: il nitro si preme col pollice libero.
+function zone(e) {
+  const side = e.clientX < W * 0.4 ? 'L' : e.clientX > W * 0.6 ? 'R' : null;
+  if (!side || e.clientY < H * 0.2) return null;
+  return e.clientY > H - 115 ? side : 'N' + side;
+}
+function touch(e) {
+  const z = zone(e), old = touches.get(e.pointerId);
+  if (z?.[0] === 'N' && old?.[0] !== 'N') wantBoost = true;
+  touches.set(e.pointerId, z);
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); startAudio(); touch(e);
+});
+canvas.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touch(e); });
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => touches.delete(e.pointerId));
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const pressed = (codes, z) => codes.some(k => keys.has(k)) || [...touches.values()].includes(z);
+
+// ---------- Audio ----------
+let audio = null, soundOn = true;
+function startAudio() {
+  if (audio) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = new AC(), out = ctx.createGain();
+  out.gain.value = soundOn ? 1 : 0; out.connect(ctx.destination);
+  const channel = (src, type, freq) => {
+    const f = ctx.createBiquadFilter(), v = ctx.createGain();
+    f.type = type; f.frequency.value = freq; v.gain.value = 0;
+    src.connect(f).connect(v).connect(out); src.start();
+    return v.gain;
+  };
+  const noise = () => {
+    const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return Object.assign(ctx.createBufferSource(), { buffer: b, loop: true });
+  };
+  const osc = Object.assign(ctx.createOscillator(), { type: 'sawtooth' });
+  audio = { ctx, out, osc, engine: channel(osc, 'lowpass', 500), skid: channel(noise(), 'bandpass', 1500), jet: channel(noise(), 'lowpass', 700) };
+}
+function updateAudio() {
+  if (!audio) return;
+  const t = audio.ctx.currentTime, v = Math.hypot(car.vx, car.vy) / P.vmax, ground = car.z === 0;
+  audio.osc.frequency.setTargetAtTime(50 + 90 * v + (ground ? 0 : 40), t, 0.05);
+  audio.engine.setTargetAtTime(0.05, t, 0.05);
+  audio.skid.setTargetAtTime(ground && v > 0.3 ? Math.min(0.09, Math.max(0, Math.abs(car.slip) - 0.15) * 0.15) : 0, t, 0.04);
+  audio.jet.setTargetAtTime(car.boostT ? 0.3 : 0, t, 0.06);
+}
+
+// ---------- Stato della partita ----------
+let car = newCar(), wait = 0.7, lapStart = 0, lap = 1, record = [], ticks = 0;
+let best = load('drift.best'), message = '', messageT = 0;
+let marks = [], puffs = [];
+const cam = { x: car.x, y: car.y, zoom: 1 };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+function restart() {
+  car = newCar(); wait = 0.7; lapStart = 0; lap = 1; record = []; ticks = 0;
+  marks = []; puffs = []; wantBoost = false; message = '';
+  cam.x = car.x; cam.y = car.y;
+}
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+const say = text => { message = text; messageT = 2; };
+
+function tick() {
+  if (wait > 0) { wait -= DT; wantBoost = false; if (wait <= 0) say('Via!'); return; }
+  step(car, pressed(RIGHT, 'R') - pressed(LEFT, 'L'), wantBoost);
+  wantBoost = false;
+  if (ticks++ % 4 === 0) record.push([Math.round(car.x), Math.round(car.y), +car.a.toFixed(2), Math.round(car.z)]);
+
+  for (const e of car.events) {
+    if (e === 'boost') navigator.vibrate?.(30);
+    if (e === 'hit') navigator.vibrate?.(60);
+    if (e === 'land') for (let i = 0; i < 10; i++) puff(car.x, car.y, '#d9c9a0', 120);
+    if (e === 'lap') {
+      const t = car.time - lapStart;
+      if (!best || t < best.t) {
+        say(best ? `Record! ${fmt(t)}  (−${(best.t - t).toFixed(2)})` : `Primo tempo: ${fmt(t)}`);
+        best = { t, path: record }; save('drift.best', best);
+      } else say(`${fmt(t)}  (+${(t - best.t).toFixed(2)})`);
+      record = []; ticks = 0; lapStart = car.time; lap++;
+    }
+  }
+
+  const drifting = car.z === 0 && Math.abs(car.slip) > 0.15 && Math.hypot(car.vx, car.vy) > 120;
+  const cos = Math.cos(car.a), sin = Math.sin(car.a);
+  if (drifting) {
+    for (const s of [-9, 9]) {
+      const x = car.x - cos * 15 - sin * s, y = car.y - sin * 15 + cos * s;
+      marks.push([x, y, x - car.vx * DT * 1.3, y - car.vy * DT * 1.3]);
+    }
+    if (marks.length > 2400) marks.splice(0, 400);
+    if (ticks % 4 === 0) puff(car.x - cos * 18, car.y - sin * 18, car.offroad ? '#d9c9a0' : '#e4e4ea', 40);
+  }
+  if (car.boostT && ticks % 2 === 0) puff(car.x - cos * 26, car.y - sin * 26, '#3fd0e0', 50, car.z);
+}
+function puff(x, y, color, spread, z = 0) {
+  puffs.push({ x, y, z, color, life: 1, vx: (Math.random() - 0.5) * spread, vy: (Math.random() - 0.5) * spread });
+}
+
+// ---------- Disegno ----------
+const TILT = 0.82;                                   // schiaccia la y: vista dall'alto inclinata
+const path = new Path2D();
+TRACK.forEach((p, i) => i ? path.lineTo(...p) : path.moveTo(...p));
+path.closePath();
+
+let seed = 7;                                        // casualità fissa: rocce sempre uguali
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const rocks = Array.from({ length: 420 }, () => ({ x: rnd() * 4200 - 600, y: rnd() * 3200 - 500, r: 14 + rnd() * 26 }))
+  .filter(r => nearest(r.x, r.y).d > LIMIT + 20 + r.r).sort((a, b) => a.y - b.y);
+
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+
+function box(x, y, z, a, len, wid, height, color) {
+  g.fillStyle = color;
+  for (let h = 0; h <= height; h += 2) {
+    g.save(); g.translate(x, y - z - h); g.rotate(a); g.fillRect(-len / 2, -wid / 2, len, wid); g.restore();
+  }
+}
+function drawCar(x, y, z, a, body, dark, alpha) {
+  g.globalAlpha = 0.3 * alpha;
+  box(x + 4 + z * 0.25, y + 4, 0, a, 46, 23, 0, '#000');
+  g.globalAlpha = alpha;
+  box(x, y, z, a, 46, 23, 2, '#16171c');
+  box(x, y, z + 4, a, 46, 22, 5, dark);
+  box(x, y, z + 10, a, 46, 22, 0, body);
+  const c = Math.cos(a), s = Math.sin(a);
+  box(x - c * 3, y - s * 3, z + 12, a, 22, 18, 4, '#16171c');
+  box(x - c * 4, y - s * 4, z + 18, a, 16, 16, 0, body);
+  g.globalAlpha = 1;
+}
+function stroke(width, color) { g.lineWidth = width; g.strokeStyle = color; g.stroke(path); }
+function across(i, depth, paint) {                   // disegna una fascia di traverso alla pista
+  g.save(); g.translate(...TRACK[i]); g.rotate(heading(i)); paint(depth); g.restore();
+}
+
+function draw(dt) {
+  const v = Math.hypot(car.vx, car.vy);
+  const follow = 1 - Math.exp(-5 * dt);
+  cam.x += (car.x + car.vx * P.look - cam.x) * follow;
+  cam.y += (car.y + car.vy * P.look - cam.y) * follow;
+  cam.zoom += ((car.boostT && !calm.matches ? 0.92 : 1) - cam.zoom) * follow;
+  const S = Math.sqrt(W * H) / 720 * cam.zoom;
+
+  g.fillStyle = '#a8946a'; g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2, H / 2); g.scale(S, S * TILT); g.translate(-cam.x, -cam.y);
+  g.lineJoin = 'round';
+  stroke(LIMIT * 2 + 46, '#e9e2cf');                 // barriera
+  stroke(LIMIT * 2 + 30, '#d1573f');
+  stroke(LIMIT * 2 + 24, '#cdbb8d');                 // sabbia
+  stroke(WIDTH + 12, '#efe9da');
+  stroke(WIDTH, '#4b4e59');                          // asfalto
+
+  across(0, 24, d => {
+    for (let k = 0; k < 14; k++) for (let j = 0; j < 2; j++) {
+      g.fillStyle = (k + j) % 2 ? '#fff' : '#1b1c21';
+      g.fillRect(j * d / 2, -WIDTH / 2 + k * 15, d / 2, 15);
+    }
+  });
+  if (P.air > 0) across(RAMP, 46, d => {
+    g.fillStyle = '#f0b429'; g.fillRect(-d, -WIDTH / 2, d, WIDTH);
+    g.fillStyle = '#23252d';
+    for (let k = -80; k <= 80; k += 40) { g.beginPath(); g.moveTo(-d + 8, k - 12); g.lineTo(-8, k); g.lineTo(-d + 8, k + 12); g.fill(); }
+  });
+
+  g.beginPath();
+  for (const m of marks) { g.moveTo(m[0], m[1]); g.lineTo(m[2], m[3]); }
+  g.lineWidth = 6; g.strokeStyle = 'rgba(25,26,32,.45)'; g.stroke();
+
+  for (const r of rocks) {
+    if (Math.abs(r.x - cam.x) > W / S || Math.abs(r.y - cam.y) > H / S) continue;
+    for (const [dx, dy, k, color] of [[6, 6, 1, 'rgba(0,0,0,.2)'], [0, 0, 1, '#7d6a49'], [-2, -r.r * 0.5, 0.75, '#96815b']]) {
+      g.fillStyle = color; g.beginPath(); g.arc(r.x + dx, r.y + dy, r.r * k, 0, 7); g.fill();
+    }
+  }
+
+  for (const p of puffs) {
+    p.life -= dt * 2; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life <= 0) continue;
+    g.globalAlpha = p.life * 0.6; g.fillStyle = p.color;
+    g.beginPath(); g.arc(p.x, p.y - p.z, 5 + (1 - p.life) * 16, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  puffs = puffs.filter(p => p.life > 0);
+
+  const lapTime = car.time - lapStart, k = lapTime * 30, a = best?.path[Math.floor(k)], b = best?.path[Math.floor(k) + 1];
+  const ghost = a && b && a.map((q, i) => q + (b[i] - q) * (k % 1));
+  if (ghost) drawCar(ghost[0], ghost[1], ghost[3], ghost[2], '#fff', '#dfe3ea', 0.4);
+  drawCar(car.x, car.y, car.z, car.a, '#f2593d', '#b83a24', 1);
+  g.restore();
+  hud(lapTime, ghost, v);
+
+  if (messageT > 0) {
+    messageT -= dt;
+    label(message, W / 2, H * 0.24, 30, 'center');
+  }
+}
+
+function label(text, x, y, size, align = 'left') {
+  g.font = `700 ${size}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+  g.lineWidth = size / 5; g.lineJoin = 'round'; g.strokeStyle = '#23252d'; g.strokeText(text, x, y);
+  g.fillStyle = '#fff'; g.fillText(text, x, y);
+}
+
+function hud(lapTime, ghost, v) {
+  label(fmt(lapTime), 14, 28, 26);
+  label(`Giro ${lap}`, 14, 56, 15);
+  label(`Migliore ${best ? fmt(best.t) : '–'}`, 14, 78, 15);
+
+  g.save();                                          // minimappa
+  g.translate(14, 96); g.scale(0.03, 0.03 * TILT);
+  stroke(260, '#23252d'); stroke(120, '#fff');
+  const dot = (x, y, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 150, 0, 7); g.fill(); };
+  if (ghost) dot(ghost[0], ghost[1], '#9aa3b2');
+  dot(car.x, car.y, '#f2593d');
+  g.restore();
+
+  const w = Math.min(64, W * 0.1), x0 = W / 2 - w * 1.5 - 6;    // barra nitro
+  for (let i = 0; i < 3; i++) {
+    const fill = Math.max(0, Math.min(1, car.nitro - i)), x = x0 + i * (w + 6);
+    g.fillStyle = '#23252d'; g.fillRect(x - 2, H - 32, w + 4, 18);
+    g.fillStyle = fill === 1 ? '#3fd0e0' : '#f2593d'; g.fillRect(x, H - 30, w * fill, 14);
+  }
+
+  const ready = car.nitro >= 1 && !car.boostT;
+  const pad = (x, y, on, lit, icon) => {
+    g.globalAlpha = on ? 0.95 : lit ? 0.85 : 0.45;
+    g.fillStyle = lit ? '#3fd0e0' : '#23252d'; g.beginPath(); g.arc(x, y, 38, 0, 7); g.fill();
+    g.fillStyle = lit ? '#10313a' : '#fff'; icon(x, y); g.globalAlpha = 1;
+  };
+  const arrow = d => (x, y) => { g.beginPath(); g.moveTo(x + 16 * d, y); g.lineTo(x - 10 * d, y - 15); g.lineTo(x - 10 * d, y + 15); g.fill(); };
+  const letter = (x, y) => { g.font = '800 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', x, y + 1); };
+  pad(62, H - 62, pressed(LEFT, 'L'), false, arrow(-1));
+  pad(W - 62, H - 62, pressed(RIGHT, 'R'), false, arrow(1));
+  pad(62, H - 158, car.boostT > 0, ready, letter);
+  pad(W - 62, H - 158, car.boostT > 0, ready, letter);
+}
+
+// ---------- Pannello di regolazione ----------
+function buildPanel() {
+  const panel = $('panel');
+  panel.replaceChildren();
+  for (const [key, text, , min, max, stepBy] of TUNING) {
+    const l = document.createElement('label'), o = document.createElement('output'), i = document.createElement('input');
+    Object.assign(i, { type: 'range', min, max, step: stepBy }); i.value = P[key]; o.value = P[key];
+    i.oninput = () => { P[key] = +i.value; o.value = i.value; save('drift.tuning', P); };
+    i.onpointerup = () => i.blur();                  // le frecce tornano a guidare l'auto
+    l.append(text, o, i); panel.append(l);
+  }
+  const action = (text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { fn(); b.blur(); }; panel.append(b); };
+  action('Valori iniziali', () => { Object.assign(P, defaults()); save('drift.tuning', P); buildPanel(); });
+  action('Cancella record', () => { best = null; save('drift.best', null); restart(); });
+}
+buildPanel();
+$('tune').onclick = e => { const p = $('panel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); e.currentTarget.blur(); };
+$('restart').onclick = e => { e.currentTarget.blur(); startAudio(); restart(); };
+$('sound').onclick = e => {
+  soundOn = !soundOn; startAudio();
+  if (audio) audio.out.gain.value = soundOn ? 1 : 0;
+  e.currentTarget.setAttribute('aria-pressed', soundOn); e.currentTarget.textContent = soundOn ? 'Audio' : 'Muto'; e.currentTarget.blur();
+};
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.ctx.suspend() : audio.ctx.resume(); });
+
+// ---------- Ciclo principale ----------
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  for (acc += dt; acc >= DT; acc -= DT) tick();
+  draw(dt); updateAudio();
+  requestAnimationFrame(frame);
+}
+resize();
+if (location.hash === '#test') selfTest();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
