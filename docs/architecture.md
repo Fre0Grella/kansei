@@ -5,7 +5,7 @@ arc42, trimmed to the sections that apply. Module detail lives in
 
 ## 1. Goals
 
-An arcade drift racer for Android that is understood in seconds and hard to put
+Kansei is an arcade drift racer for Android that is understood in seconds and hard to put
 down. The first release has one track, one car and the ghost of the best lap.
 
 | Quality goal | Target |
@@ -33,7 +33,7 @@ and purchases.
 
 ```mermaid
 flowchart LR
-  P([Player]) -->|steers, fires nitro| G[drift<br/>Android game]
+  P([Player]) -->|steers, fires nitro| G[Kansei<br/>Android game]
   G -->|best lap, settings| S[(Phone storage)]
   D([Developer]) -->|car scripts| T[Sculta]
   T -->|GLB models, at build time| G
@@ -114,7 +114,7 @@ key never enters the repository.
 | 2026-12-31 | Own car simulation | The approved feel already exists as about 80 lines | Engine vehicle physics: realistic, hard to tune to this feel |
 | 2026-12-31 | Sculta 0.6.0, pinned, for car models | Text sources, MIT, test coupe worked at 824 triangles | Blender: manual work, binary sources |
 | 2026-12-31 | Invented cars inspired by real categories | Avoids licensing | Real brands and models |
-| 2026-12-31 | Codename `drift` until the name is chosen | The name must not block work | Skrt: SKRR and Skrrt Racing already exist |
+| 2026-12-31 | Project name Kansei; the store title may become "Kansei Racing" | Japanese for inertia (慣性), as in the kansei drift technique; a homophone (感性) means feeling | Skrt: SKRR and Skrrt Racing already exist |
 
 ## 10. Risks and technical debt
 

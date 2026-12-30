@@ -1,4 +1,4 @@
-# drift (codename)
+# Kansei
 
 An arcade drift racer for Android: steer, drift to charge nitro, chase your ghost.
 
