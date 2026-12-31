@@ -1,8 +1,10 @@
-# Stone crusher: hopper on legs, engine house and two belts, about 16 x 9 m.
-legs = union([box(0.6,0.6,5.5,at=(sx*2.8,sy*2.8,2.75)) for sx in [-1,1] for sy in [-1,1]] + [box(6.2,0.35,0.35,at=(0,sy*2.8,z)) for sy in [-1,1] for z in [2,5.3]]) | mat("steel",color=(0.27,0.28,0.29)) | flat()
-hopper = loft([(5.2,[(-1.3,-1.3),(1.3,-1.3),(1.3,1.3),(-1.3,1.3)]),(6.2,[(-2.9,-2.9),(2.9,-2.9),(2.9,2.9),(-2.9,2.9)]),(9.2,[(-4,-4),(4,-4),(4,4),(-4,4)])]) | mat("yellow",color=(0.72,0.5,0.12)) | flat()
-stone = cone(3.6,0.6,1.8,8,at=(0,0,10)) | mat("gravel",color=(0.5,0.47,0.42)) | flat()
-house = union([box(5,6,4.6,at=(6.5,0,2.3)), box(1.2,1.2,3,at=(7.6,1.6,6))]) | mat("shed",color=(0.36,0.42,0.42)) | flat()
-roof = box(5.8,6.8,0.35,at=(6.5,0,4.85),rot=(0,6,0)) | mat("tin",color=(0.44,0.2,0.15)) | flat()
-belt = union([box(13,1.6,0.5,at=(-8.5,0,4.0),rot=(0,24,0))]) | mat("rubber",color=(0.13,0.13,0.14)) | flat()
-rails = union([box(13,0.2,0.9,at=(-8.5,sy*0.95,4.1),rot=(0,24,0)) for sy in [-1,1]] + [box(0.35,2.2,4.6,at=(-8.5,0,1.7)), box(0.35,2.2,6.4,at=(-12.5,0,2.8))]) | mat("yellow2",color=(0.72,0.5,0.12)) | flat()
+# Stone crusher: hopper on legs, engine house and a belt, about 16 x 9 m.
+legs = union([box(0.6,0.6,5.5,at=(sx*2.8,sy*2.8,2.75)) for sx in [-1,1] for sy in [-1,1]] + [box(6.2,0.35,0.35,at=(0,sy*2.8,z)) for sy in [-1,1] for z in [2,5.3]] + [box(6.6,0.25,0.25,at=(0,-2.8,3.6),rot=(0,s*30,0)) for s in [-1,1]] + [cyl(1.5,3.4,10,axis=y,at=(0,0,3.6))]) | mat("steel",color=(0.27,0.28,0.29)) | flat()
+hopper = union([loft([(5.2,[(-1.3,-1.3),(1.3,-1.3),(1.3,1.3),(-1.3,1.3)]),(6.2,[(-2.9,-2.9),(2.9,-2.9),(2.9,2.9),(-2.9,2.9)]),(9.0,[(-3.8,-3.8),(3.8,-3.8),(3.8,3.8),(-3.8,3.8)])])] + [box(0.3,0.3,2.9,at=(-2.4+k*1.6,-3.5,7.6),rot=(18,0,0)) for k in range(0,4)] + [box(8.2,0.4,0.4,at=(0,sy*3.9,9)) for sy in [-1,1]] + [box(0.4,8.2,0.4,at=(sx*3.9,0,9)) for sx in [-1,1]]) | mat("yellow",color=(0.72,0.5,0.12)) | flat()
+stone = union([cone(3.6,0.6,1.8,8,at=(0,0,9.7))] + [box(11,1.0,0.35,at=(-8.8,0,4.4),rot=(0,24,0))]) | mat("gravel",color=(0.5,0.47,0.42)) | flat()
+house = union([box(4.6,6,4.6,at=(6.7,0,2.3)), box(1.2,1.2,3,at=(7.6,1.6,6))]) | mat("shed",color=(0.36,0.42,0.42)) | flat()
+ribs = union([box(0.14,6.14,4.4,at=(4.9+k*0.9,0,2.3)) for k in range(0,5)]) | mat("shed",color=(0.3,0.35,0.35)) | flat()
+roof = union([box(5.6,6.8,0.35,at=(6.7,0,4.85),rot=(0,6,0)), box(1.6,1.6,0.2,at=(7.6,1.6,7.6))]) | mat("tin",color=(0.44,0.2,0.15)) | flat()
+door = union([box(1.2,0.2,2.3,at=(5.6,-3.05,1.15)), box(1.5,0.2,0.9,at=(7.7,-3.05,2.6))]) | mat("pane",color=(0.14,0.18,0.24)) | flat()
+belt = box(13,1.6,0.3,at=(-8.5,0,4.0),rot=(0,24,0)) | mat("rubber",color=(0.13,0.13,0.14)) | flat()
+rails = union([box(13,0.2,0.7,at=(-8.5,sy*0.95,4.1),rot=(0,24,0)) for sy in [-1,1]] + [box(0.3,0.3,h,at=(x,sy*0.95,h/2)) for sy in [-1,1] for (x,h) in [(-8.5,4),(-12.5,5.8)]] + [box(0.2,2.6,0.2,at=(x,0,z),rot=(s*45,0,0)) for s in [-1,1] for (x,z) in [(-8.5,1.8),(-12.5,3)]]) | mat("yellow",color=(0.72,0.5,0.12)) | flat()

@@ -1,0 +1,3 @@
+# Pier of the site bridge under a deck 15 m wide (x), top of its girders at z=0, 26 m deep.
+c = union([cyl(1.1,25,10,at=(sx*4,0,-15.2)) for sx in [-1,1]] + [box(13,2.4,1.3,at=(0,0,-2.75)), box(7,1,1.2,at=(0,0,-9))]) | mat("concrete",color=(0.56,0.55,0.51)) | flat()
+g = union([box(0.7,2.8,0.5,at=(x,0,-1.9)) for x in [-5.5,-1.9,1.9,5.5]]) | mat("steel",color=(0.3,0.31,0.32)) | flat()

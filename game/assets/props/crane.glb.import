@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dmn6kk5k3il45"
-path="res://.godot/imported/portal.glb-8754685f6f4eeb69ec561fa6eac2a731.scn"
+uid="uid://ct3s8rkwcwb0m"
+path="res://.godot/imported/crane.glb-20c0aabda614ee04aca9b78c8e54c1f0.scn"
 
 [deps]
 
-source_file="res://assets/props/portal.glb"
-dest_files=["res://.godot/imported/portal.glb-8754685f6f4eeb69ec561fa6eac2a731.scn"]
+source_file="res://assets/props/crane.glb"
+dest_files=["res://.godot/imported/crane.glb-20c0aabda614ee04aca9b78c8e54c1f0.scn"]
 
 [params]
 

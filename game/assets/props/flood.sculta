@@ -1,0 +1,5 @@
+# Floodlight mast, 9 m, lamps to the front (-y).
+pole = union([box(0.26,0.26,8.6,at=(0,0,4.5)), box(2.6,0.2,0.2,at=(0,0,8.7)), box(2.6,0.2,0.2,at=(0,0,7.8)), box(1.3,0.18,0.18,at=(0.45,0,0.9),rot=(0,45,0)), box(1.3,0.18,0.18,at=(-0.45,0,0.9),rot=(0,-45,0))]) | mat("steel",color=(0.3,0.31,0.32)) | flat()
+foot = box(1.7,1.7,0.6,at=(0,0,0.3)) | mat("concrete",color=(0.56,0.55,0.51)) | flat()
+cases = union([box(1.0,0.4,0.7,at=(sx*0.7,-0.2,z),rot=(-25,0,0)) for sx in [-1,1] for z in [7.8,8.7]]) | mat("yellow",color=(0.74,0.5,0.1)) | flat()
+lamps = union([box(0.84,0.1,0.56,at=(sx*0.7,-0.4,z-0.09),rot=(-25,0,0)) for sx in [-1,1] for z in [7.8,8.7]]) | mat("light",color=(0.93,0.9,0.76)) | flat()

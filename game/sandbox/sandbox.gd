@@ -28,6 +28,11 @@ const SOLID := {
 	"guard": [Vector3(-1, 0, 0.5), Vector3(0, 0, 0.5), Vector3(1, 0, 0.5)],
 	"trailer": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)],
 	"heap": [Vector3(0, 0, 4.4), Vector3(3, -1.6, 2.6)],
+	"reacher": [Vector3(0, 0, 2.9)], "hut": [Vector3(-1.8, 0, 1.4), Vector3(0, 0, 1.4), Vector3(1.8, 0, 1.4)],
+	"pipes": [Vector3(0, 0, 2.3)], "beams": [Vector3(-2, 0, 1.6), Vector3(2, 0, 1.6)], "blocks": [Vector3(-1.3, 0, 1.2), Vector3(1.3, 0, 1.2)],
+	"gate": [Vector3(-11.6, 0, 1.0), Vector3(11.6, 0, 1.0)], "flood": [Vector3(0, 0, 0.8)],
+	"conveyor": [Vector3(-1.9, -13.4, 0.5), Vector3(1.9, -13.4, 0.5), Vector3(-1.9, 13.4, 0.5), Vector3(1.9, 13.4, 0.5)],
+	"crane": [Vector3(5.6, -1.6, 0.6), Vector3(5.6, 1.6, 0.6), Vector3(-5.6, -1.6, 0.6), Vector3(-5.6, 1.6, 0.6), Vector3(6.4, 9.9, 1.2), Vector3(-6.4, 9.9, 1.2)],
 	# Sawmill, meadow and wood.
 	"grapple": [Vector3(0, 0, 2.4)], "gantry": [Vector3(-14.4, 0, 1.4), Vector3(14.4, 0, 1.4)],
 	"grandstand": [Vector3(-3.6, 0, 2.8), Vector3(0, 0, 2.8), Vector3(3.6, 0, 2.8)],
@@ -432,13 +437,8 @@ func _build_structures() -> void:
 		match deck.look:
 			"slab": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
 			"planks": _build_planks(deck)
-			"rail": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
-			"crane":
-				_build_slab(a, b, deck.width, 0.5, Color("3b3a3c"))
-				for s: float in [-1.0, 1.0]:
-					var side: Vector3 = along.cross(Vector3.UP) * s * (deck.width / 2.0 + 0.2)
-					_build_slab(a + side + Vector3.UP * 0.3, b + side + Vector3.UP * 0.3, 0.4, 1.1, Color("9c7426"))
-				_build_piers(a, b, deck.width, 9.0)
+			"rail": _build_slab(a, b, deck.width, deck.thickness, Color("b9b3a4") if int(a.x + a.z) % 2 else Color("9a4032"))
+			"crane": pass # Drawn by quarry.gd.
 			"mill": other.mill.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), at)) # Its front to the south.
 			_: other[deck.look].append(facing)
 	for kind: String in houses:
@@ -448,7 +448,9 @@ func _build_structures() -> void:
 		_place(prop, other[prop])
 	var from := track.decks.filter(func(d: Dictionary) -> bool: return d.look == "slab" and d.width > 5.0)
 	for n in range(0, from.size(), 4):
-		_build_piers(from[n].a, from[n].b, from[n].width, 20.0)
+		_build_piers(from[n].a, from[n].b, from[n].width, 20.0, "bent")
+	for deck: Dictionary in from: # Steel girders under the viaduct.
+		_build_slab(deck.a + Vector3.DOWN * 1.2, deck.b + Vector3.DOWN * 1.2, deck.width * 0.8, 1.4, Color("55585a"))
 
 
 ## x, z and turn in degrees, standing on the ground.
@@ -512,7 +514,7 @@ func _build_planks(deck: Dictionary) -> void:
 
 
 ## Trestles under a deck, where there is room below it and no road.
-func _build_piers(a: Vector3, b: Vector3, width: float, spacing: float) -> void:
+func _build_piers(a: Vector3, b: Vector3, width: float, spacing: float, prop := "pier") -> void:
 	var spots: Array = []
 	var along := (b - a).normalized()
 	var length := a.distance_to(b)
@@ -526,7 +528,7 @@ func _build_piers(a: Vector3, b: Vector3, width: float, spacing: float) -> void:
 		if free and track.terrain(top.x, top.z) < top.y - 2.0:
 			spots.append(Transform3D(Basis(along.cross(Vector3.UP).normalized() * width / 15.0, Vector3.UP, -along), top + Vector3.DOWN * 0.8))
 		n += spacing
-	_place("pier", spots)
+	_place(prop, spots)
 
 
 func _boxes(spots: Array, color: Color) -> void:
