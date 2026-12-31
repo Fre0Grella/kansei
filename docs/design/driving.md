@@ -59,7 +59,7 @@ flowchart LR
 | Obstacle | Solid circles. A scrape costs little speed, a head-on hit a lot; a hit blocks charging for 0.5 s, and the nose slides off |
 | Lap | Counts only if every key gate was passed in order, see [Track](track.md#checkpoints) |
 | Water, leaving the world | Puts the car back at the last gate |
-| Way back | Offered after a missed key gate, 2.5 s without moving 8 m, or over 60 m from the road: there is no reverse gear |
+| Way back | Offered after a missed key gate, 2.5 s without moving 8 m, over 60 m from the road, or over 7 m below it: there is no reverse gear |
 
 Values live in [tuning.gd](../../game/src/tuning.gd). The main ones:
 

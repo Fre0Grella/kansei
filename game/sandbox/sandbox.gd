@@ -745,7 +745,9 @@ func _pressed(zone: String) -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and not event.pressed:
+	if event is InputEventKey and not event.echo:
+		_key(event.keycode, event.pressed)
+	elif event is InputEventScreenTouch and not event.pressed:
 		touches.erase(event.index)
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		var zone := _zone(event.position)
@@ -760,6 +762,24 @@ func _input(event: InputEvent) -> void:
 		if zone.begins_with("N") and not str(touches.get(event.index, "")).begins_with("N"):
 			want_boost = true
 		touches[event.index] = zone
+
+
+## The same controls on a computer: arrows or A and D, space for nitro, C car, R way back.
+func _key(key: Key, down: bool) -> void:
+	var side: String = { KEY_LEFT: "L", KEY_A: "L", KEY_RIGHT: "R", KEY_D: "R" }.get(key, "")
+	if side != "":
+		touched = true
+		if down:
+			touches[key] = side
+		else:
+			touches.erase(key)
+	elif down and key == KEY_SPACE:
+		touched = true
+		want_boost = true
+	elif down and key == KEY_C:
+		_change_car()
+	elif down and key == KEY_R and Driving.needs_respawn(cars[0]):
+		Driving.respawn(cars[0], track)
 
 
 # ---------- Drawing ----------

@@ -1,7 +1,8 @@
 # Track
 
-**Status:** first map approved 2026-12-31, then reshaped after the first drive: more
-curves, several levels, real models. Waiting for the next drive.
+**Status:** first map approved 2026-12-31, then reshaped twice after drives: more
+curves and levels, then a smaller map with a higher quarry and much more to see.
+Waiting for the next drive.
 
 A place you race through, not a circuit laid on a lawn. The place comes first; the
 road goes where people there would have built it. Checkpoints decide which
@@ -20,15 +21,14 @@ shortcuts are fair.
 ![Map](track-map.png)
 
 A river valley with a sawmill, a quarry and a village. The road exists to carry
-logs and stone between them. A lap is about 2.5 km and 40 to 50 s
-(measured: 45 to 49 s for the six cars). The first limit was 45 s; the climb out
-of the pit made the lap longer.
+logs and stone between them. A lap is about 2 km and 32 to 42 s
+(measured: 34 to 38 s for the six cars). The first version was 2.5 km and felt empty.
 
 | Part | Why the road is like this | How it drives |
 | --- | --- | --- |
 | Sawmill yard (start) | Wide, so that trucks can turn; the first bend goes around the log stacks | Fast S, room for 8 cars |
 | Broken bridge | 10 m above the river, which took its middle; the rising deck is the ramp | The main jump, 14 m gap |
-| Quarry | The road drops into the pit, winds up around a stone pillar and leaves on a viaduct over its own entrance | One long drift, 12 m of climb |
+| Quarry | The road drops into the pit, winds up around a stone pillar crosses its own entrance on a viaduct, then plunges along the edge of the pit. A site road: dirt, not asphalt | One long drift, 25 m of climb, then a blind fast descent with a cliff outside |
 | Dam | The only way back over the river | Narrow and straight, for a boost |
 | Village | Main street between houses, the highest place; the church tower is the landmark | Linked bends, walls close by |
 | Pine wood | The road winds down the slope to the mill | Long flowing drifts |
@@ -37,26 +37,29 @@ Shortcuts:
 
 | Shortcut | What it is | Price | Saves |
 | --- | --- | --- | --- |
-| Conveyor | A stone conveyor from the bench to the plateau, past the last bend of the quarry | Narrow, taken at an angle | 1.9 s |
-| Logging track | Dirt track straight down the wood | Slower ground, trees close by | 1.0 s |
+| Crane | The lowered arm of a crane, from the top of the quarry over its last bend | Narrow, high, ends in a jump | 1.6 s |
+| Trail | Footpath down the wood | 5.5 m wide, slower ground, trees close by | 0.9 s |
 
 A shortcut may save at most 2 s a lap.
 
 ## Rules for every map
 
 1. Shape the ground first: hills, river, cuts. Then the road, along that ground.
-2. A ramp is always an object of the place (bridge, conveyor, trailer, bank), never a
+2. A ramp is always an object of the place (bridge, crane arm, trailer, bank), never a
    loose wedge. Its landing is visible before the jump.
 3. Every corner has something that explains it: a rock, a house, the river, a slope.
 4. Objects stand in groups that tell what happens there, not scattered at random.
 5. The surface changes with the place: asphalt in the village, dirt in the quarry,
    planks on the bridge. Kerbs and white lines only where a road would have them.
 6. One landmark is visible from every part, so the player knows where they are.
+7. The camera looks from the south and shows about 22 m to each side. Put models within
+   14 m of the road, best on its north side; keep the south side low.
+8. Surfaces and biomes change gradually, never along a line.
 
 ## Checkpoints
 
 As in Mario Kart Wii: gates are lines across the world, passed in order, and some
-of them are **key** gates. There is one gate about every 75 m: 29 in total, 5 of
+of them are **key** gates. There is one gate about every 62 m: 25 in total, 5 of
 them key (the owner asked for more normal ones). No gate is on the bridge or in
 the 96 m before it, so a respawned car can reach jump speed.
 
@@ -73,7 +76,7 @@ flowchart LR
 | Normal gate | May be skipped. Measures progress, sets the respawn point and, later, race positions |
 | Key gate | Must be passed in order. Skipping one freezes progress |
 | Lap | Crossing the finish after every key gate |
-| Way back button | Shown only when a key gate was missed, the car has not moved 8 m in 2.5 s, or it is over 60 m from the road (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
+| Way back button | Shown only when a key gate was missed, the car has not moved 8 m in 2.5 s, it is over 60 m from the road, or it fell more than 7 m below it (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
 | Wrong way | Gates passed backwards lower the progress, so circling the finish gains nothing |
 | Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water or outside the world |
 
@@ -86,8 +89,8 @@ one in the part it would skip.
 | Surface | Top speed | Charges nitro | Use |
 | --- | --- | --- | --- |
 | Road | 100% | Yes | The route |
-| Logging track | 85% | Yes | Marked shortcut |
-| Bridge, conveyor | 100% | Yes | Count as road |
+| Trail | 93% | Yes | Marked shortcut |
+| Bridge, crane | 100% | Yes | Count as road |
 | Grass | 60% | No | Cutting corners: pays off only with nitro |
 | Water, outside the map | Respawn | No | Natural borders |
 
@@ -104,7 +107,7 @@ Bushes and grass tufts are soft. Fences appear only where the place needs one.
 ## Interface
 
 The map is data in [track.gd](../../game/src/track.gd): road points with height
-and width, the river and the rock benches. The ground is a 4 m grid, shaped once at
+and width, the river, the quarry and the hill. The ground is a 3 m grid, shaped once at
 load, and the roads are cut into it. Bridges, ramps and buildings are **decks**:
 sloping slabs on top of the ground. A car well below a deck passes under it, so the
 road can cross itself. Gates count only on their own level.
@@ -115,7 +118,7 @@ road can cross itself. Gates count only on their own level.
 | `terrain(x, z)` | Height of the bare ground |
 | `is_lost(x, z, height)` | In the water or outside the world? |
 | `is_on_deck(x, z)` | On a deck? |
-| `is_on_logging_track(x, z)` | On the logging track? |
+| `is_on_logging_track(x, z)` | On the trail? |
 | `crossed(from_x, from_z, to_x, to_z, height)` | Gate crossed: n + 1 forwards, -(n + 1) backwards, 0 none |
 | `nearest_anywhere(x, z, hint, step)` | Nearest road segment, also after a shortcut |
 | `obstacles_near(x, z)` | Solid circles close to the point |
