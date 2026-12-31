@@ -22,6 +22,8 @@ stateDiagram-v2
   Paused --> Countdown: restart
   Racing --> Results: third lap done
   Results --> Countdown: race again
+  Paused --> [*]: menu
+  Results --> [*]: menu
 ```
 
 | Rule | Behaviour |
@@ -31,8 +33,8 @@ stateDiagram-v2
 | Results | Half-transparent table over the race: place, car, best lap, time. Times appear as cars finish |
 | After the finish | The player's car drives itself and the camera follows it |
 | Before the first touch | The car drives itself too |
-| Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it closes the game |
-| Best lap | Only laps that the player drove, with one car from start to end |
+| Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it opens the [menu](menu.md) |
+| Best lap | Only laps that the player drove with the present car |
 
 ## Interface
 

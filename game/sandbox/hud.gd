@@ -1,10 +1,12 @@
 extends Control
-## Everything drawn over the race: controls, lap, times, map, results. It only reads the game.
+## Everything drawn over the valley: menu, garage, controls, lap, times, map, results. It only reads
+## the game. Texts are keys of texts.csv.
 
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
+const DARK := Color(0.1, 0.11, 0.14, 0.6)
 const STATS: Array[Array] = [ # Label and how to read it from Tuning.
-	["SPEED", "top_speed"], ["ACCEL", "acceleration"], ["TURN", "turn_rate"],
+	["SPEED", "top_speed"], ["ACCELERATION", "acceleration"], ["TURN", "turn_rate"],
 	["GRIP", "drift_grip"], ["BOOST", "boost_factor"], ["OFF-ROAD", "verge_factor"],
 ]
 var game: Node3D
@@ -32,22 +34,79 @@ func _draw() -> void:
 	cars = game.cars
 	track = game.world.track
 	var buttons: Dictionary[String, Rect2] = game._buttons()
-	if race.has_finished(0):
+	if game.mode == game.Mode.GARAGE:
+		_draw_garage(buttons)
+	elif game.mode == game.Mode.DRIVE:
+		_draw_controls()
+		_draw_map()
+	elif race and race.has_finished(0):
 		_draw_results()
-	else:
+	elif race:
 		_draw_race(buttons)
-	if race.time < 0.8 and not game.paused: # 3, 2, 1, GO: each one shrinks into place.
-		var word := "GO!" if race.has_started() else str(ceili(-race.time))
+	if race and race.time < 0.8 and not game.paused: # 3, 2, 1, GO: each one shrinks into place.
+		var word := tr("GO") if race.has_started() else str(ceili(-race.time))
 		var part := fposmod(race.time, 1.0)
 		_centred(word, Vector2(size.x / 2, size.y * 0.42), roundi(lerpf(230.0, 150.0, minf(1.0, part * 4.0))), Color(AMBER if race.has_started() else Color.WHITE, 1.0 - smoothstep(0.7, 1.0, part)))
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.55))
-		_centred("PAUSED", size / 2 - Vector2(0, 80), 60)
-	for button: String in ["RESUME", "RESTART", "RACE AGAIN"]:
-		if buttons.has(button):
-			var box := buttons[button]
-			draw_rect(box, Color(0.1, 0.11, 0.14, 0.8) if button == "RESTART" else RED)
-			_centred(button, box.get_center() + Vector2(0, 11), 30)
+		_centred(tr("PAUSED"), size / 2 - Vector2(0, 80), 60)
+	for button in buttons:
+		var box := buttons[button]
+		if button == "LANGUAGE":
+			_draw_languages(box)
+		elif button == "WAY BACK":
+			_draw_way_back(box)
+		elif button not in ["PAUSE", "PREVIOUS", "NEXT"]:
+			var in_use: bool = button == "USE" and game.shown_model == game.my_model
+			draw_rect(box, RED if button in ["RACE", "USE", "RESUME", "RACE AGAIN"] and not in_use else Color(DARK, 0.8))
+			var font_size := button_font_size(button)
+			_centred(tr("IN USE" if in_use else button), box.get_center() + Vector2(0, font_size * 0.36), font_size)
+
+
+static func button_font_size(button: String) -> int:
+	return 46 if button == "RACE" else 34 if button in ["DRIVE", "USE"] else 24 if button == "YARD" else 30
+
+
+## All languages, with the one in use lit.
+func _draw_languages(box: Rect2) -> void:
+	var known := TranslationServer.get_loaded_locales()
+	var width := box.size.x / known.size()
+	draw_rect(box, DARK)
+	for n in known.size():
+		var part := Rect2(box.position + Vector2(n * width, 0), Vector2(width, box.size.y))
+		var lit := known[n] == TranslationServer.get_locale()
+		if lit:
+			draw_rect(part, AMBER)
+		_centred(known[n].to_upper(), part.get_center() + Vector2(0, 9), 26, Color("22252b") if lit else Color.WHITE)
+
+
+func _draw_way_back(box: Rect2) -> void:
+	var car := cars[0]
+	var reason := "MISSED" if car.missed else "OFF ROUTE" if race and car.strayed > Driving.TOO_FAR else "STUCK"
+	draw_rect(box, RED)
+	_centred(tr(reason), box.position + Vector2(box.size.x / 2, 24), 22)
+	_centred(tr("GO BACK"), box.position + Vector2(box.size.x / 2, 46), 16)
+
+
+## The name of the car, its values and an arrow on each side.
+func _draw_garage(buttons: Dictionary[String, Rect2]) -> void:
+	var car: Dictionary = Cars.LIST[game.shown_model]
+	var tuning := Cars.tuning(car)
+	draw_rect(Rect2(size.x / 2 - 170, 20, 340, 72), DARK)
+	_centred(car.name, Vector2(size.x / 2, 73), 48)
+	for button: String in ["PREVIOUS", "NEXT"]:
+		var box := buttons[button]
+		var d := -1.0 if button == "PREVIOUS" else 1.0
+		draw_rect(box, DARK)
+		draw_colored_polygon(Transform2D(0, Vector2(d, 1), 0, box.get_center()) * PackedVector2Array([Vector2(-10, -22), Vector2(14, 0), Vector2(-10, 22)]), Color.WHITE)
+	var panel := Rect2(64, size.y - 40 - 28 * STATS.size() - 20, 340, 28 * STATS.size() + 20)
+	draw_rect(panel, DARK)
+	for n in STATS.size():
+		var y := panel.position.y + 10 + n * 28
+		var part := 0.25 + 0.75 * inverse_lerp(ranges[n].x, ranges[n].y, tuning.get(STATS[n][1]))
+		_text(tr(STATS[n][0]), Vector2(80, y + 21), 20)
+		draw_rect(Rect2(210, y + 8, 178, 12), Color(1, 1, 1, 0.25))
+		draw_rect(Rect2(210, y + 8, 178 * part, 12), AMBER)
 
 
 ## Over the race, which goes on: places and times, filled in as the others finish.
@@ -58,8 +117,8 @@ func _draw_results() -> void:
 	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
 	_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
-	_text("BEST LAP", Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
-	_text("TIME", Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
+	_text(tr("BEST LAP"), Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
+	_text(tr("TIME"), Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
 	for place in cars.size():
 		var i := order[place]
 		var y := 146.0 + place * ROW_HEIGHT
@@ -68,13 +127,13 @@ func _draw_results() -> void:
 		_text(str(place + 1), Vector2(left, y), 28)
 		draw_rect(Rect2(left + 44, y - 22, 24, 24), game.PAINTS[i])
 		var model: int = game.my_model if i == 0 else i % Cars.LIST.size()
-		_text(Cars.LIST[model].name + ("  (YOU)" if i == 0 else ""), Vector2(left + 84, y), 26)
+		_text(Cars.LIST[model].name + ("  " + tr("YOU") if i == 0 else ""), Vector2(left + 84, y), 26)
 		_text(_clock(race.best_laps[i]), Vector2(left + 350, y), 26)
 		_text(_clock(race.finishes[i]), Vector2(left + 510, y), 26)
 
 
-## Faint arrows and nitro buttons that light up when touched, plus lap, times, map and boost.
-func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
+## Faint arrows and nitro buttons that light up when touched, and the boost bar.
+func _draw_controls() -> void:
 	var car := cars[0]
 	var ready := car.nitro >= 1.0 and car.boost_left == 0.0
 	for side: String in ["L", "R"]:
@@ -98,55 +157,48 @@ func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
 		if fill > 0.12: # Shorter than its own round ends otherwise.
 			_pill(corner, 102 * fill, AMBER if fill == 1.0 else RED)
 
+
+func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
+	_draw_controls()
+	_draw_map()
 	draw_rect(Rect2(64, 20, 84, 84), RED)
-	_centred("LAP", Vector2(106, 44), 20)
+	_centred(tr("LAP"), Vector2(106, 44), 20)
 	_centred("%d/%d" % [race.lap(0, cars, track), Race.LAPS], Vector2(106, 90), 38)
-	draw_rect(Rect2(148, 20, 178, 52), Color(0.1, 0.11, 0.14, 0.6))
+	draw_rect(Rect2(148, 20, 178, 52), DARK)
 	_text(_clock(race.lap_time(0)), Vector2(162, 58), 34)
 	draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
-	_text("BEST " + _clock(game.best), Vector2(162, 95), 20)
-	draw_rect(Rect2(64, 104, 262, 52), Color(0.1, 0.11, 0.14, 0.6))
+	_text(tr("BEST") % _clock(game.best), Vector2(162, 95), 20)
+	draw_rect(Rect2(64, 104, 262, 52), DARK)
 	_place_text(game.shown_place, Vector2(80, 148), 50, AMBER if game.shown_place == 0 else Color.WHITE)
-	_text("of %d" % cars.size(), Vector2(162, 146), 22, Color(1, 1, 1, 0.7))
-
-	# Tap the name to change car; its values show for a while.
-	var middle := size.x / 2
-	var tuning: Tuning = game.tunings[0]
-	draw_rect(Rect2(middle - 90, 20, 180, 36), Color(0.1, 0.11, 0.14, 0.6))
-	_text(Cars.LIST[game.my_model].name, Vector2(middle - 78, 46), 22)
-	draw_colored_polygon([Vector2(middle + 66, 28), Vector2(middle + 78, 38), Vector2(middle + 66, 48)], AMBER)
-	if Driving.needs_respawn(car):
-		var reason := "CHECKPOINT MISSED" if car.missed else "OFF THE ROUTE" if car.strayed > Driving.TOO_FAR else "STUCK"
-		draw_rect(Rect2(middle - 150, 64, 300, 56), RED)
-		_centred(reason, Vector2(middle, 88), 22)
-		_centred("tap here to go back", Vector2(middle, 110), 16)
-	elif game.show_stats > 0.0:
-		draw_rect(Rect2(middle - 90, 56, 180, 8 + 20 * STATS.size()), Color(0.1, 0.11, 0.14, 0.42))
-		for n in STATS.size():
-			var part: float = 0.25 + 0.75 * inverse_lerp(ranges[n].x, ranges[n].y, tuning.get(STATS[n][1]))
-			_text(STATS[n][0], Vector2(middle - 78, 76 + n * 20), 13)
-			draw_rect(Rect2(middle, 66 + n * 20, 78, 8), Color(1, 1, 1, 0.25))
-			draw_rect(Rect2(middle, 66 + n * 20, 78 * part, 8), AMBER)
+	_text(tr("OF") % cars.size(), Vector2(162, 146), 22, Color(1, 1, 1, 0.7))
 
 	var pause := buttons["PAUSE"] if buttons.has("PAUSE") else Rect2(size.x - 128, 20, 64, 64)
-	draw_rect(pause, Color(0.1, 0.11, 0.14, 0.6))
+	draw_rect(pause, DARK)
 	for x: float in [19.0, 36.0]:
 		draw_rect(Rect2(pause.position + Vector2(x, 17), Vector2(9, 30)), Color.WHITE)
 
-	# The whole track with every car on it, top right.
+
+## The whole track with every car on it, top right.
+func _draw_map() -> void:
 	var to_map := Transform2D(0, Vector2.ONE * 0.27, 0, Vector2(size.x - 324, 0))
 	draw_polyline(to_map * game.world.outline, Color(0.1, 0.11, 0.14, 0.5), 9.0, true)
 	draw_polyline(to_map * game.world.outline, Color(1, 1, 1, 0.8), 4.0, true)
+	if race:
+		_draw_next_gate(to_map)
+	for i in range(cars.size() - 1, -1, -1):
+		var spot := to_map * Vector2(cars[i].x, cars[i].z)
+		draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)
+		draw_circle(spot, 6.0 if i == 0 else 3.5, game.PAINTS[i])
+
+
+func _draw_next_gate(to_map: Transform2D) -> void:
+	var car := cars[0]
 	var passed := track.gates[posmod(car.progress, track.gates.size())]
 	var next := track.key_gates.find_custom(func(i: int) -> bool: return i > passed)
 	var gate := track.key_gates[maxi(next, 0)] # The next key gate, or the finish.
 	var across := Vector2.from_angle(track.direction(gate) + PI / 2.0) * 9.0
 	var on_map := to_map * (game.world.outline[gate] as Vector2)
 	draw_line(on_map - across, on_map + across, AMBER, 9.0 if car.missed else 5.0)
-	for i in range(cars.size() - 1, -1, -1):
-		var spot := to_map * Vector2(cars[i].x, cars[i].z)
-		draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)
-		draw_circle(spot, 6.0 if i == 0 else 3.5, game.PAINTS[i])
 
 
 func _pill(corner: Vector2, width: float, color: Color) -> void:
@@ -164,7 +216,9 @@ func _text(text: String, at: Vector2, font_size: int, color := Color.WHITE) -> v
 func _place_text(place: int, at: Vector2, font_size: int, color: Color) -> void:
 	var number := str(place + 1)
 	_text(number, at, font_size, color)
-	_text(["st", "nd", "rd"][place] if place < 3 else "th", at + Vector2(font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2, 0), roundi(font_size * 0.45), color)
+	var ending := tr(["1ST", "2ND", "3RD"][place] if place < 3 else "NTH")
+	var ending_size := font_size if ending == "º" else roundi(font_size * 0.45) # This one is small and high already.
+	_text(ending, at + Vector2(font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2, 0), ending_size, color)
 
 
 func _centred(text: String, at: Vector2, font_size: int, color := Color.WHITE) -> void:

@@ -92,7 +92,7 @@ An arrow means "uses". Online is left out until it is designed.
 | Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
 | Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
 | Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
-| Menu | Lobby, garage, free drive, language | [Approved](design/menu.md), not implemented |
+| Menu | Lobby, garage, free drive, language | [First version implemented](design/menu.md) |
 | Storage | Progress, settings, account | [Draft](design/storage.md), all proposals |
 | Online | Live races and leagues | [Idea](design/online.md), after the first release |
 
@@ -172,8 +172,8 @@ key never enters the repository.
 | R9 | Hits between cars look unfair online | Research netcode first; keep the simulation repeatable and apart from the scene |
 | R10 | Google asks new personal accounts for 12 testers over 14 days in a row | Gather friends with Android phones early |
 
-- `game/sandbox/` holds the playable scene until the View design is approved: race and input
-  (`sandbox.gd`), valley (`world.gd`), particles (`effects.gd`), HUD (`hud.gd`).
+- `game/sandbox/` holds the playable scene until the View design is approved: menu, race and
+  input (`sandbox.gd`), valley (`world.gd`), particles (`effects.gd`), HUD (`hud.gd`).
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
   covers them.
 - Test APKs were built with Android build tools 35 standing in for 36. Install the

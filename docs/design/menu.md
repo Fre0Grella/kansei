@@ -1,6 +1,7 @@
 # Menu and garage
 
-**Status:** approved 2026-12-31, not implemented yet.
+**Status:** approved 2026-12-31. First version implemented in `game/sandbox/`; the frame rate on the
+phone is still to be measured.
 
 The first thing the player sees: their car, in a place of the game, ready to drive.
 
@@ -80,7 +81,7 @@ The garage replaces changing car by tapping its name during a race.
 | Button | On the menu, shows both and lights the one in use. A tap changes every text at once, without a restart |
 | First launch | The phone's language if it is Italian, otherwise English |
 | Memory | The choice is saved on the phone and wins over the phone's language |
-| Texts | All in one translation file, including those of the race, pause and results, now fixed in [hud.gd](../../game/sandbox/hud.gd) |
+| Texts | All in one translation file, including those of the race, pause and results, in [texts.csv](../../game/texts.csv). A new column there and its name in `project.godot` add a language |
 | Names of cars | Not translated |
 
 ## What to build first
