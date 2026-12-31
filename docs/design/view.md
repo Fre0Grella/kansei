@@ -7,7 +7,7 @@ close camera and controls that almost disappear.
 
 ## Goals and non-goals
 
-- Looks like a photo rebuilt from few triangles: real colours and light, simple shapes.
+- Real-world colours on simple, clean shapes. Only the colours are realistic: no textures.
 - Shapes read from surface shading alone, before cast shadows.
 - The world feels alive next to the road, not only far away.
 - Not included: menus, sound, copies of another game's assets.
@@ -17,10 +17,10 @@ close camera and controls that almost disappear.
 | Element | Rule |
 | --- | --- |
 | Colour | Muted, taken from nature: olive and dry grass, grey asphalt, ochre trees. Nothing saturated, car paint included |
-| Patterns | None for decoration. Variation needs a cause: worn asphalt, dry grass, rubber on the racing line |
-| Light | One warm sun and a sky that lights the shadows; filmic tone mapping |
+| Patterns | None for decoration. Variation needs a cause: dry grass, darker asphalt where cars drive |
+| Light | High warm sun from the far right of the screen, as in the reference videos: short shadows fall towards the viewer. Bluish fill light, so shadows are never black |
 | Materials | Everything matte except car paint, glass and rims, which mirror the sky |
-| Road | Worn asphalt, faded lines, kerbs only in corners |
+| Road | Two flat greys, clean lines, kerbs only in corners |
 | Particles | Smoke, boost flame and landing dust are soft puffs; dirt, sparks, leaves and lap confetti are small scraps |
 | Roofs and tops | Carry the detail, because the camera looks down |
 | Triangles | Car about 3,300 today, to be judged on the phone; tree under 350, building under 500 |

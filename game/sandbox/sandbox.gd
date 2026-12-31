@@ -144,21 +144,22 @@ func _build_world() -> void:
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.55
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("a9b1cf") # Bluish, so shaded sides and shadows are not black.
+	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 4.0
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, 48, 0)
+	sun.rotation_degrees = Vector3(-58, 145, 0) # High, from the far right: short shadows fall towards the viewer.
 	sun.light_color = Color("fff0dc")
 	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 95.0
+	sun.directional_shadow_max_distance = 80.0
+	sun.shadow_opacity = 0.75
 	add_child(sun)
 
 	_add_mesh(_meadow(), _matte(Color.WHITE))
@@ -167,11 +168,6 @@ func _build_world() -> void:
 	var road := ShaderMaterial.new()
 	road.shader = preload("res://sandbox/road.gdshader")
 	road.set_shader_parameter("half_width", half)
-	var grain := NoiseTexture2D.new()
-	grain.noise = _noise(0.02)
-	grain.seamless = true
-	grain.generate_mipmaps = true
-	road.set_shader_parameter("noise", grain)
 	_add_mesh(_band(Vector2(-half, 0.05), Vector2(half, 0.05)), road)
 	for s: float in [-1.0, 1.0]:
 		var kerb := [Vector2(s * (half - 0.2), 0.08), Vector2(s * (half + 1.3), 0.08)]
@@ -180,7 +176,7 @@ func _build_world() -> void:
 		_add_mesh(_band(kerb[0], kerb[1], [Color("7a3229"), Color("948f84")], true), _matte(Color.WHITE))
 		var edge := s * (Track.LIMIT + 1.0)
 		for y: float in [0.35, 0.85]:
-			_add_mesh(_band(Vector2(edge, y), Vector2(edge, y + 0.28)), _matte(Color("6a5c4c")), true)
+			_add_mesh(_band(Vector2(edge, y), Vector2(edge, y + 0.28)), _matte(Color("6a5c4c")))
 	for ramp in Track.RAMPS:
 		_build_ramp(ramp)
 
@@ -361,7 +357,7 @@ func _build_car(i: int) -> void:
 		trails.append(trail)
 	nodes.append({
 		"root": root, "wheels": wheels, "trails": trails,
-		"smoke": _particles(root, [Color(0.72, 0.72, 0.72, 0.32)], 60, 1.0, 1.9, Vector3(0, 0.3, -1.6)),
+		"smoke": _particles(root, [Color(0.85, 0.85, 0.85, 0.42)], 60, 1.0, 1.9, Vector3(0, 0.3, -1.6)),
 		"jet": _particles(root, [Color(0.55, 0.72, 0.85, 0.7)], 36, 0.35, 0.8, Vector3(0, 0.4, -2.4)),
 		"flame": _particles(root, [Color("fff3b0"), Color("ff9a2e")], 24, 0.16, 0.6, Vector3(0, 0.4, -2.3)),
 		"dirt": _flakes(root, [Color("4c5a2b"), Color("6b5a45"), Color("4d4033")], 50, 0.7, 0.55, Vector3(0, 0.2, -1.5), 5.0),
