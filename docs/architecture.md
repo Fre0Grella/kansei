@@ -131,8 +131,10 @@ key never enters the repository.
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
 | R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
 
-- `game/sandbox/` is throwaway code to try feel and style: replace it with the View
-  module once its design is approved.
+- `game/sandbox/` holds the playable scene until the View design is approved: race and input
+  (`sandbox.gd`), valley (`world.gd`), particles (`effects.gd`), HUD (`hud.gd`).
+- The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
+  covers them.
 - Test APKs were built with Android build tools 35 standing in for 36. Install the
   real SDK 36 before any release.
 
@@ -147,5 +149,4 @@ key never enters the repository.
 | Boost | The short speed gain from firing nitro |
 | Verge | Slow, drivable strip beside the road |
 | Key gate | Checkpoint that must be passed for a lap to count |
-| Sector | One eighth of the track; all must be passed in order for a lap to count |
 | Ghost | Replay of the player's best lap; it cannot be hit |

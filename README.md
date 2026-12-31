@@ -1,6 +1,6 @@
 # Kansei
 
-An arcade drift racer for Android: steer, drift to charge nitro, chase your ghost.
+An arcade drift racer for Android: steer, drift to charge nitro, race seven bots.
 
 | Path | What |
 | --- | --- |
@@ -16,14 +16,15 @@ Rebuild a model with [Sculta](https://github.com/wrong-nebula/sculta) 0.6.0:
 sculta eval --scene --out game/assets/cars/coupe.glb game/assets/cars/coupe.sculta
 ```
 
-Run the driving tests (the first import is needed once):
+Run the tests (the first import is needed once). `scene.gd` drives a whole race in the real scene:
 
 ```sh
 godot --headless --path game --import
 godot --headless --path game -s tests/run.gd
+godot --headless --fixed-fps 30 --path game -s tests/scene.gd
 ```
 
 ## Try it on a phone
 
-`game/sandbox/` is a throwaway scene for driving feel and style. Export the
+`game/sandbox/` holds the playable scene, until the View module replaces it. Export the
 `sandbox` preset, then `adb install -r build/kansei-sandbox.apk`.

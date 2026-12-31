@@ -31,7 +31,8 @@ stateDiagram-v2
 | Results | Half-transparent table over the race: place, car, best lap, time. Times appear as cars finish |
 | After the finish | The player's car drives itself and the camera follows it |
 | Before the first touch | The car drives itself too |
-| Pause | Stops cars, clock, particles and water |
+| Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it closes the game |
+| Best lap | Only laps that the player drove, with one car from start to end |
 
 ## Interface
 
@@ -45,8 +46,8 @@ order(cars, track) -> Array[int]
 ## Testing
 
 Start behind the line, countdown, lap count, times, end after three laps and
-order. A whole race of eight bots runs in the real scene without drawing: all
-finish within 4.3 s of each other.
+order. `tests/scene.gd` runs a whole race of eight bots in the real
+scene without drawing: all finish within 10 s of each other.
 
 ## Open questions
 
