@@ -1,6 +1,6 @@
 # Driving
 
-**Status:** draft, waiting for approval
+**Status:** approved 2026-12-31; implemented in [game/src](../../game/src/driving.gd). The feel test on the phone is still open.
 
 Ports the approved prototype to Godot without changing how it feels. The engine
 choice and the use of our own simulation are in the
@@ -62,6 +62,11 @@ Starting values, converted from the prototype at 0.1 m per unit:
 | Speed lost drifting | 0.35 /s | Verge width | 8 m |
 | Drift per segment | 3 s | | |
 
+`Track` searches only near the car's last position: searching the whole track,
+as the prototype does, costs too much with 8 cars on a phone. Coordinates are
+64-bit floats, because Godot's vectors are 32-bit and would drift from the
+prototype.
+
 ## Alternatives
 
 - **Godot `VehicleBody3D`:** realistic suspension and tyres, but the feel would
@@ -72,7 +77,8 @@ Starting values, converted from the prototype at 0.1 m per unit:
 ## Testing
 
 - **Replay:** record one lap of inputs and positions from the prototype, feed the
-  same inputs to the port, and require every position within 0.1 m.
+  same inputs to the port, and require every position within 0.1 m and the same
+  events on the same steps. First result: 0.008 mm off after 80 s.
 - **Rules:** no charging in the air, nitro stays between 0 and 3, a skipped sector
   does not count as a lap.
 - **Feel:** the owner drives both versions on the reference phone.

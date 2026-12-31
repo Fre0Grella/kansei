@@ -66,8 +66,8 @@ An arrow means "uses".
 
 | Module | Responsibility | Design |
 | --- | --- | --- |
-| Driving | Moves a car by one fixed step: drift, nitro, jumps, barriers | [draft](design/driving.md) |
-| Track | Centreline, surface under a point, ramp, sectors | Not written |
+| Driving | Moves a car by one fixed step: drift, nitro, jumps, barriers | [Implemented](design/driving.md) |
+| Track | Centreline, surface under a point, ramp, sectors | Not written; only what Driving needs exists |
 | Race | Countdown, laps, ghost, restart | Not written |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | Not written |
@@ -121,13 +121,15 @@ key never enters the repository.
 
 | ID | Risk | Response |
 | --- | --- | --- |
-| R1 | Godot 3D is too slow or stutters on mid-range phones | First task: one track, 8 cars of 3,000 triangles, shadows, smoke and trails on the reference phone, with both the Mobile and Compatibility renderers. If it misses the smoothness target after optimisation, repeat in Unity |
+| R1 | Godot 3D is too slow or stutters on mid-range phones | First task: one track, 8 cars of 3,000 triangles, shadows, smoke and trails on the reference phone, with both the Mobile and Compatibility renderers. If it misses the smoothness target after optimisation, repeat in Unity. **Status:** scene and APKs ready in `game/spike/`, not yet measured on the phone |
 | R2 | Sculta is weeks old and may break or vanish | Pinned version; exported models committed |
 | R3 | The feel is lost in the port | Replay test against the prototype, then a side-by-side drive |
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
 | R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
 
-The test coupe still needs separate wheels, visible headlights and more shape.
+- `game/spike/` is throwaway code: delete it once R1 is decided.
+- Road edges fold over themselves on the inside of tight corners; the Track
+  design must handle this.
 
 ## 11. Glossary
 
