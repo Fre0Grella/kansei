@@ -38,7 +38,6 @@ const FREE := {
 const WRECKS: Array[Vector3] = [Vector3(344, 339, 35), Vector3(319, 344, -20)]
 const DRIFTWOOD: Array[Vector3] = [Vector3(341, 333, 70), Vector3(346, 344, 130), Vector3(339, 344, 20), Vector3(322, 377, 60), Vector3(326, 380, 15)]
 const FENCES: Array[Vector3] = [Vector3(50, 52, -13), Vector3(54, 60, -13), Vector3(46, 60, 12.5), Vector3(90, 118, -13), Vector3(90, 100, 13.5), Vector3(102, 118, 13.5)] ## First and last segment, offset.
-const SHIRTS: Array[Color] = [Color("b23a2a"), Color("2f5d86"), Color("d3a233"), Color("4b7a4a")]
 
 
 static func build(world: Node3D) -> void:
@@ -99,16 +98,9 @@ static func _build_fences(world: Node3D) -> void:
 static func _build_crowd(world: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var people: Array = []
-	var stand := _beside(world, ALONG.grandstand[0], true)
-	for row in 4:
-		for seat in 9:
-			if rng.randf() < 0.8:
-				people.append(stand * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)), Vector3(-4.6 + seat * 1.15, 1.08 + row * 0.75, 1.9 - row * 1.4)))
+	var people: Array = world._seated(_beside(world, ALONG.grandstand[0], true), rng)
 	for i in [2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 646, 647]:
 		people.append(_beside(world, Vector3(i, -15.2 - rng.randf(), rng.randf_range(-20, 20)), true))
 	for i in [641, 642, 644, 645, 3, 4, 6, 7, 10, 12, 13, 18, 19, 21, 23, 25]:
 		people.append(_beside(world, Vector3(i, 15.4 + rng.randf(), 180 + rng.randf_range(-20, 20)), true))
-	for n in SHIRTS.size():
-		var some := range(n, people.size(), SHIRTS.size()).map(func(k: int) -> Transform3D: return people[k] * Transform3D(Basis.from_scale(Vector3.ONE * 1.2), Vector3.ZERO))
-		world._place("person", some, { "shirt": SHIRTS[n] })
+	world._place_people(people)

@@ -1,5 +1,5 @@
 extends Node3D
-## The game on the screen: menu, garage, free drive and race, with input, cars and camera.
+## The game on the screen: menu, garage, free play and race, with input, cars and camera.
 ## The valley is in world.gd, the training ground in places/training.gd, what is drawn over them in hud.gd. Design: docs/design/menu.md
 ## In a race the player car drives itself until the screen is touched, and again after the finish.
 
@@ -25,10 +25,10 @@ const SKID_STEP := 1.5 # Metres.
 const SKID_CLOCK := 240.0 # Birth times wrap here: the phone stores them with 16 bits.
 const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so that a close race does not flicker.
 
-var valley := World.new()
-var training: World # Built at the first visit.
+var training := TrainingWorld.new() # The menu is here too.
+var valley: World # Built for the first race: it takes much longer.
 var loading := false
-var world := valley # The one with the player.
+var world: World = training # The one with the player.
 var track := world.track
 var tunings: Array[Tuning] = []
 var my_model := 0
@@ -36,7 +36,9 @@ var shown_model := 0 # In the garage.
 var slide := 0.0 # Metres from the pose of the car that enters the garage.
 var mode := Mode.MENU
 var view := DRIVING_VIEW
-var menu_turn := MENU_VIEW.x # Changed with a finger.
+var yard := randi() % TrainingGround.STARTS.size() # Where the car waits; another one after every race.
+var menu_turn := MENU_VIEW.x # Changed with a finger, or by itself.
+var menu_spin := 0.12 # Radians per second: once around in 52 s.
 var settings_path := "user://settings.cfg"
 var language := "" # Empty until the player chooses one.
 var race: Race # Only during a race.
@@ -64,19 +66,17 @@ var best := INF # Lap of the player with this car, over all races. Laps of the a
 
 
 func _ready() -> void:
-	add_child(valley)
+	_build_sky()
+	add_child(training)
 	_build_falling_leaves()
 	_build_skids()
 	for i in CARS:
 		tunings.append(Cars.tuning(Cars.LIST[i % Cars.LIST.size()]))
 		nodes.append(_build_model(Cars.LIST[i % Cars.LIST.size()], PAINTS[i]))
-	if _load_settings():
-		_park_in_yard()
-		_open_menu()
-		view = MENU_VIEW
-	else: # The first launch goes straight to a race.
-		_save_settings()
-		_start_race()
+	_load_settings()
+	_park_in_yard()
+	_open_menu()
+	view = MENU_VIEW
 	camera.fov = 40.0
 	camera.far = 1000.0 # The other map is further away.
 	add_child(camera)
@@ -88,19 +88,47 @@ func _ready() -> void:
 	layer.add_child(hud)
 
 
+## Sky and sun, the same for both maps.
+func _build_sky() -> void:
+	var env := Environment.new()
+	var sky := ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color("6f8fb3")
+	sky.sky_horizon_color = Color("c3ccd2")
+	sky.ground_horizon_color = Color("8f8b7c")
+	sky.ground_bottom_color = Color("4b4a3c")
+	env.sky = Sky.new()
+	env.sky.sky_material = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("a9b1cf") # Bluish, so shaded sides and shadows are not black.
+	env.ambient_light_energy = 0.75
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 4.0
+	var node := WorldEnvironment.new()
+	node.environment = env
+	add_child(node)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-58, 145, 0) # High, from the far right: short shadows fall towards the viewer.
+	sun.light_color = Color("fff0dc")
+	sun.light_energy = 0.9
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 95.0
+	sun.shadow_opacity = 0.75
+	add_child(sun)
+
+
 # ---------- Settings ----------
 
-## False when there are none yet.
-func _load_settings() -> bool:
+func _load_settings() -> void:
 	var file := ConfigFile.new()
-	var found := file.load(settings_path) == OK
+	file.load(settings_path) # Empty at the first launch.
 	language = file.get_value("player", "language", "")
 	var known := TranslationServer.get_loaded_locales()
 	var phone := OS.get_locale_language()
 	TranslationServer.set_locale(language if language in known else phone if phone in known else "en")
 	var car: String = file.get_value("player", "car", "")
 	_use(maxi(0, Cars.LIST.find_custom(func(c: Dictionary) -> bool: return c.model == car)))
-	return found
 
 
 func _save_settings() -> void:
@@ -110,7 +138,7 @@ func _save_settings() -> void:
 	file.save(settings_path)
 
 
-# ---------- Menu, garage and free drive ----------
+# ---------- Menu, garage and free play ----------
 
 func _open_menu() -> void:
 	mode = Mode.MENU
@@ -122,17 +150,18 @@ func _open_menu() -> void:
 	menu_turn = _clear_turn()
 
 
-## A new car standing where this map starts.
+## A new car standing at the chosen start of the training ground.
 func _park_in_yard() -> void:
 	var car := CarState.new(track, tunings[0])
-	var at := world._side(int(world.start.x), world.start.y, 0.0)
-	car.index = int(world.start.x)
+	var place := TrainingGround.STARTS[yard]
+	var at := TrainingGround.MIDDLE + Vector2(place.x, place.y)
+	car.index = 0
 	car.x = at.x
-	car.z = at.z
+	car.z = at.y
 	car.rest_x = at.x
-	car.rest_z = at.z
-	car.heading = track.direction(car.index)
-	car.height = track.ground(at.x, at.z)
+	car.rest_z = at.y
+	car.heading = deg_to_rad(place.z)
+	car.height = track.ground(at.x, at.y)
 	cars.assign([car])
 	previous.assign([Vector4(car.x, car.height, car.z, car.heading)])
 	nodes[0].marks = [Vector3.INF, Vector3.INF]
@@ -144,10 +173,7 @@ func _enter(place: World) -> void:
 	track = place.track
 
 
-func _start_drive(place: World) -> void:
-	if place != world:
-		_enter(place)
-		_park_in_yard()
+func _start_drive() -> void:
 	mode = Mode.DRIVE
 	_warm_up(false)
 
@@ -172,18 +198,31 @@ func _stop_car() -> void:
 
 ## The usual turn of the camera, or the next one with nothing solid between it and the car.
 func _clear_turn() -> float:
-	var car := cars[0]
 	for k: int in [0, 1, -1, 2, -2, 3, -3, 4]:
-		var turn := MENU_VIEW.x + k * PI / 4.0
-		var clear := true
-		for metres in range(3, int(MENU_VIEW.z) + 2):
-			var at := Vector2(car.x + sin(turn) * metres, car.z + cos(turn) * metres)
-			clear = clear and track.ground(at.x, at.y) < car.height + 1.0 + metres * 0.15
-			for thing: Vector3 in track.obstacles_near(at.x, at.y):
-				clear = clear and at.distance_to(Vector2(thing.x, thing.y)) > thing.z + 1.0
-		if clear:
-			return turn
+		if _is_clear(MENU_VIEW.x + k * PI / 4.0):
+			return MENU_VIEW.x + k * PI / 4.0
 	return MENU_VIEW.x
+
+
+func _is_clear(turn: float) -> bool:
+	var car := cars[0]
+	for metres in range(3, int(MENU_VIEW.z) + 2):
+		var at := Vector2(car.x + sin(turn) * metres, car.z + cos(turn) * metres)
+		if track.ground(at.x, at.y) >= car.height + 1.0 + metres * 0.15:
+			return false
+		for thing: Vector3 in track.obstacles_near(at.x, at.y):
+			if at.distance_to(Vector2(thing.x, thing.y)) <= thing.z + 1.0:
+				return false
+	return true
+
+
+## Round the car, slowly, and back again where something solid is in the way.
+func _turn_menu(delta: float) -> void:
+	var next := menu_turn + menu_spin * delta
+	if _is_clear(menu_turn) and not _is_clear(next):
+		menu_spin = -menu_spin
+	else:
+		menu_turn = next
 
 
 ## Another car drives into the garage as the present one leaves: forwards for the next, backwards for the one before.
@@ -212,10 +251,18 @@ func _use(model: int) -> void:
 
 # ---------- Cars ----------
 
-func _start_race() -> void:
+## Against seven bots, or alone against the clock.
+func _start_race(alone := false) -> void:
+	if valley == null:
+		loading = true
+		for n in 2: # Shows it before the work starts.
+			await get_tree().process_frame
+		valley = World.new()
+		add_child(valley)
+		loading = false
 	mode = Mode.RACE
 	_enter(valley)
-	cars.assign(tunings.map(func(tuning: Tuning) -> CarState: return CarState.new(track, tuning)))
+	cars.assign(tunings.slice(0, 1 if alone else CARS).map(func(tuning: Tuning) -> CarState: return CarState.new(track, tuning)))
 	race = Race.new(cars, track)
 	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
 	_stop_effects()
@@ -384,10 +431,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if waiting:
 			_warm_up(false)
-	elif mode == Mode.DRIVE: # No race: the way back is always the gate behind the car.
-		cars[0].progress = track.gates.rfind_custom(func(gate: int) -> bool: return gate <= cars[0].index)
-		cars[0].missed = false
-	else:
+	elif mode != Mode.DRIVE:
 		return
 	for i in cars.size():
 		var car := cars[i]
@@ -431,7 +475,7 @@ func _is_driving() -> bool:
 	return mode == Mode.DRIVE or mode == Mode.RACE and not paused and not race.has_finished(0)
 
 
-## Stuck in free drive, or also off the route in a race.
+## Stuck in free play, or also off the route in a race.
 func _needs_way_back() -> bool:
 	return cars[0].rest_time > Driving.STUCK_TIME if mode == Mode.DRIVE else Driving.needs_respawn(cars[0])
 
@@ -454,8 +498,9 @@ func _buttons() -> Dictionary[String, Rect2]:
 		return {}
 	if mode == Mode.MENU:
 		return {
-			"GARAGE": Rect2(64, middle.y - 72, 260, 64), "TRAINING": Rect2(64, middle.y + 8, 260, 64), "LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
-			"DRIVE": Rect2(end.x - 560, end.y - 132, 200, 92), "RACE": Rect2(end.x - 344, end.y - 132, 280, 92),
+			"SINGLE RACE": Rect2(64, middle.y - 176, 340, 76), "TIME TRIAL": Rect2(64, middle.y - 84, 340, 76),
+			"FREE PLAY": Rect2(64, middle.y + 8, 340, 76), "GARAGE": Rect2(64, middle.y + 100, 340, 76),
+			"LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
 		}
 	if mode == Mode.GARAGE:
 		return {
@@ -478,20 +523,12 @@ func _press(button: String) -> void:
 	match button:
 		"PAUSE": _pause(true)
 		"RESUME": _pause(false)
-		"RESTART", "RACE AGAIN": _start_race()
-		"WAY BACK": Driving.respawn(cars[0], track)
-		"RACE": _start_race()
-		"DRIVE": _start_drive(valley)
-		"TRAINING":
-			if training == null:
-				loading = true
-				for n in 2: # Shows it before the work starts.
-					await get_tree().process_frame
-				training = TrainingWorld.new()
-				add_child(training)
-				loading = false
-			_start_drive(training)
-		"YARD": _park_in_yard()
+		"RESTART", "RACE AGAIN": _start_race(cars.size() == 1)
+		"WAY BACK" when mode == Mode.RACE: Driving.respawn(cars[0], track)
+		"SINGLE RACE": _start_race()
+		"TIME TRIAL": _start_race(true)
+		"FREE PLAY": _start_drive()
+		"YARD", "WAY BACK": _park_in_yard()
 		"GARAGE": mode = Mode.GARAGE
 		"PREVIOUS": _show_car(shown_model - 1, -1)
 		"NEXT": _show_car(shown_model + 1, 1)
@@ -505,6 +542,8 @@ func _press(button: String) -> void:
 			_save_settings()
 		"MENU":
 			if mode == Mode.RACE:
+				_enter(training)
+				yard = randi() % TrainingGround.STARTS.size()
 				_park_in_yard()
 			elif mode == Mode.DRIVE:
 				_stop_car()
@@ -565,7 +604,7 @@ func _key(key: Key, down: bool) -> void:
 		want_boost = true
 	else:
 		var buttons := _buttons()
-		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "RACE AGAIN", "RACE", "USE"] }.get(key, []):
+		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "RACE AGAIN", "SINGLE RACE", "USE"] }.get(key, []):
 			if buttons.has(button):
 				_press(button)
 				return
@@ -614,6 +653,8 @@ func _process(delta: float) -> void:
 	focus = focus.lerp(target, 1.0 - exp(-5.0 * delta))
 	var wanted := DRIVING_VIEW
 	if on_menu:
+		if swipe_from.is_empty(): # No finger on the screen.
+			_turn_menu(delta)
 		wanted = Vector4(menu_turn, MENU_VIEW.y, MENU_VIEW.z, MENU_VIEW.w if mode == Mode.MENU else 0.0)
 	else:
 		view.x = wrapf(view.x, -PI, PI) # The short way back after turns with a finger.

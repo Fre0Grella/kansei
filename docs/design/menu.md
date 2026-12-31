@@ -1,7 +1,8 @@
 # Menu and garage
 
-**Status:** approved 2026-12-31. First version implemented in `game/sandbox/`; the frame rate on the
-phone is still to be measured.
+**Status:** approved 2026-12-31, then changed the same day at the owner's request: every launch opens
+the menu, the car waits on the training ground, and the entries follow SkidStorm. Implemented in
+`game/sandbox/`; the frame rate on the phone is still to be measured.
 
 The first thing the player sees: their car, in a place of the game, ready to drive.
 
@@ -18,16 +19,17 @@ The first thing the player sees: their car, in a place of the game, ready to dri
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Race: first launch
-  [*] --> Menu: later launches
-  Menu --> Race: Race
-  Menu --> FreeDrive: Drive
+  [*] --> Menu
+  Menu --> Race: Single race
+  Menu --> TimeTrial: Time trial
+  Menu --> FreePlay: Free play
   Menu --> Garage: Garage
   Menu --> Settings: Settings
-  FreeDrive --> Menu: back
+  FreePlay --> Menu: back
   Garage --> Menu: back
   Settings --> Menu: back
   Race --> Menu: from pause or results
+  TimeTrial --> Menu: from pause or results
 ```
 
 The Android back button does the same as "back". On the menu it closes the game. During a
@@ -39,27 +41,31 @@ race it still pauses; on the pause and results screens it now goes to the menu.
  [Coins]  [Class C]                [EN | IT]  [Settings]
 
   CAREER
-  WEEKLY CHALLENGE                  the car
-  GARAGE                          in the yard
-  SHOP                         (a finger turns it)
+  SINGLE RACE
+  TIME TRIAL                        the car
+  MULTIPLAYER               on the training ground
+  FREE PLAY                    (a finger turns it)
+  GARAGE
+  SHOP
 
-  [Daily chest]                  [DRIVE]  [  RACE  ]
+  [Daily chest]
 ```
 
 | Element | Behaviour |
 | --- | --- |
-| Background | The sawmill yard of the [first map](track.md#first-map-the-sawmill-valley), live, not a picture |
-| Car | Dragging turns the view around it. It never starts a drive by mistake |
+| Background | The [training ground](training-ground.md), live, not a picture |
+| Car | The camera goes round it slowly, also in the garage, and turns back at an obstacle. Dragging turns the view, and it waits meanwhile. It never starts a drive by mistake |
 | Camera | Low and close; rises to the race camera when driving starts |
-| Race | Large, under the right thumb; starts the next race |
-| Drive | Hides the menu and starts the free drive |
-| Training | Under Garage; the same, on the [training ground](training-ground.md). Added 2026-12-31, not in the approved sketch |
+| Entries | One column on the left, named as in SkidStorm. Single race, the usual choice, is red |
+| Single race | Three laps against seven bots |
+| Time trial | The same three laps, alone against the clock |
+| Free play | Drives off from where the car stands |
+| Loading | The menu needs only the training ground; the valley is built at the first race, behind a loading text |
 
-## Free drive
+## Free play
 
-- The whole valley, with no race, clock or bots. No invisible walls: the limits are the
-  natural ones of the map.
-- A button takes the car back to the yard; the usual way back is offered when it is stuck,
+- The training ground, with no race, clock or bots.
+- A button takes the car back to where it [started](training-ground.md#rules); the usual way back is offered when it is stuck,
   because there is no reverse gear.
 - Going back to the menu leaves the car where it is, and the camera comes down to it.
 
@@ -91,20 +97,21 @@ Only what works is shown; a button that does nothing disappoints.
 
 | Part | Appears with |
 | --- | --- |
-| Race, Drive, Training, Garage with all six cars unlocked, Settings, language button | **First version** |
+| Single race, Time trial, Free play, Garage with all six cars unlocked, Settings, language button | **First version** |
 | Career; coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
 | Shop | [Shop](shop.md) |
 | Paint | [Livery](livery.md) |
 | Weekly challenge | [Challenge](challenge.md) |
-| Online | [Online](online.md) |
+| Multiplayer | [Online](online.md) |
 
-In the first version Race starts the present three-lap race, and Settings holds only sound,
+In the first version Settings holds only sound,
 once there is any: until then its button stays hidden too.
 
 ## Alternatives
 
 - **Car on a neutral stage:** cheaper, but says nothing about the game.
-- **Free drive in the yard only:** needs made-up walls, and the car gets stuck easily.
+- **Free drive in the whole valley:** built first, then removed. Race, Drive and Training side by side were confusing.
+- **First launch straight into a race:** built first, then removed. The menu comes first, as in other games.
 - **Tapping the car to drive:** clashes with turning it by finger.
 - **Language inside Settings:** hard to find for someone who cannot read the menu.
 
@@ -112,7 +119,7 @@ once there is any: until then its button stays hidden too.
 
 - From launch to driving in under 15 s, also through the menu.
 - Every path in the flow, with the buttons and with the Android back button.
-- Free drive: no lap, result or best time is recorded; the car stays in place on the way back.
+- Free play: no lap, result or best time is recorded; the car stays in place on the way back.
 - Every text exists in both languages and fits its button.
 - The language survives a restart and changes without one.
 - Frame rate with the menu over the yard on the reference phone.

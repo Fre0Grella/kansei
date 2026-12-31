@@ -38,8 +38,6 @@ func _draw() -> void:
 		_draw_garage(buttons)
 	elif game.mode == game.Mode.DRIVE:
 		_draw_controls()
-		if game.world.outline: # The training ground has none.
-			_draw_map()
 	elif race and race.has_finished(0):
 		_draw_results()
 	elif race:
@@ -61,13 +59,13 @@ func _draw() -> void:
 			_draw_way_back(box)
 		elif button not in ["PAUSE", "PREVIOUS", "NEXT"]:
 			var in_use: bool = button == "USE" and game.shown_model == game.my_model
-			draw_rect(box, RED if button in ["RACE", "USE", "RESUME", "RACE AGAIN"] and not in_use else Color(DARK, 0.8))
+			draw_rect(box, RED if button in ["SINGLE RACE", "USE", "RESUME", "RACE AGAIN"] and not in_use else Color(DARK, 0.8))
 			var font_size := button_font_size(button)
 			_centred(tr("IN USE" if in_use else button), box.get_center() + Vector2(0, font_size * 0.36), font_size)
 
 
 static func button_font_size(button: String) -> int:
-	return 46 if button == "RACE" else 34 if button in ["DRIVE", "USE"] else 24 if button == "YARD" else 30
+	return 34 if button in ["SINGLE RACE", "TIME TRIAL", "FREE PLAY", "GARAGE", "USE"] else 24 if button == "YARD" else 30
 
 
 ## All languages, with the one in use lit.
@@ -119,7 +117,10 @@ func _draw_results() -> void:
 	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + cars.size() * ROW_HEIGHT)
 	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
-	_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
+	if cars.size() == 1:
+		_text(tr("TIME TRIAL"), Vector2(left, 92), 34, AMBER)
+	else:
+		_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
 	_text(tr("BEST LAP"), Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
 	_text(tr("TIME"), Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
 	for place in cars.size():
@@ -171,9 +172,10 @@ func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
 	_text(_clock(race.lap_time(0)), Vector2(162, 58), 34)
 	draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
 	_text(tr("BEST") % _clock(game.best), Vector2(162, 95), 20)
-	draw_rect(Rect2(64, 104, 262, 52), DARK)
-	_place_text(game.shown_place, Vector2(80, 148), 50, AMBER if game.shown_place == 0 else Color.WHITE)
-	_text(tr("OF") % cars.size(), Vector2(162, 146), 22, Color(1, 1, 1, 0.7))
+	if cars.size() > 1:
+		draw_rect(Rect2(64, 104, 262, 52), DARK)
+		_place_text(game.shown_place, Vector2(80, 148), 50, AMBER if game.shown_place == 0 else Color.WHITE)
+		_text(tr("OF") % cars.size(), Vector2(162, 146), 22, Color(1, 1, 1, 0.7))
 
 	var pause := buttons["PAUSE"] if buttons.has("PAUSE") else Rect2(size.x - 128, 20, 64, 64)
 	draw_rect(pause, DARK)

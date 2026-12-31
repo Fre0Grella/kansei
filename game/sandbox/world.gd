@@ -39,7 +39,6 @@ const HOUSE_PAINT := {
 }
 
 var track := _map()
-var start := Vector2(11, -5) # Where the car waits, in front of the sawmill: segment, metres to the right.
 var outline: PackedVector2Array # The track, for the road and the map.
 var birds: Array[Node3D] = []
 var clock := 0.0
@@ -145,33 +144,6 @@ func _map() -> Track:
 func _ready() -> void:
 	for i in track.count + 1:
 		outline.append(Vector2(track.xs[i % track.count], track.zs[i % track.count]))
-	var env := Environment.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("6f8fb3")
-	sky.sky_horizon_color = Color("c3ccd2")
-	sky.ground_horizon_color = Color("8f8b7c")
-	sky.ground_bottom_color = Color("4b4a3c")
-	env.sky = Sky.new()
-	env.sky.sky_material = sky
-	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a9b1cf") # Bluish, so shaded sides and shadows are not black.
-	env.ambient_light_energy = 0.75
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 4.0
-	var world := WorldEnvironment.new()
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, 145, 0) # High, from the far right: short shadows fall towards the viewer.
-	sun.light_color = Color("fff0dc")
-	sun.light_energy = 0.9
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 95.0
-	sun.shadow_opacity = 0.75
-	add_child(sun)
-
 	_build_ground()
 	var road := ShaderMaterial.new()
 	road.shader = preload("res://sandbox/road.gdshader")
@@ -586,6 +558,24 @@ func _place(prop: String, spots: Array, paint := {}, solid := true) -> void:
 		if mesh.get_aabb().size.y < 1.0: # Its shadow would hardly show.
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+
+## Spectators in the four rows of a grandstand.
+static func _seated(stand: Transform3D, rng: RandomNumberGenerator) -> Array:
+	var people: Array = []
+	for row in 4:
+		for seat in 9:
+			if rng.randf() < 0.8:
+				people.append(stand * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)), Vector3(-4.6 + seat * 1.15, 1.08 + row * 0.75, 1.9 - row * 1.4)))
+	return people
+
+
+## Spectators, in shirts of several colours.
+func _place_people(people: Array) -> void:
+	const SHIRTS: Array[Color] = [Color("b23a2a"), Color("2f5d86"), Color("d3a233"), Color("4b7a4a")]
+	for n in SHIRTS.size():
+		var some := range(n, people.size(), SHIRTS.size()).map(func(k: int) -> Transform3D: return people[k] * Transform3D(Basis.from_scale(Vector3.ONE * 1.2), Vector3.ZERO))
+		_place("person", some, { "shirt": SHIRTS[n] })
 
 
 ## Marks a key gate. Cars drive through it.

@@ -1,28 +1,37 @@
 class_name TrainingGround
 extends Track
 ## An old airfield turned into a flat place to try the cars, with clay tracks around a rocky hill
-## beside it. No laps or gates: its only road segment is where the car starts. Design: docs/design/training-ground.md
+## beside it. No laps or gates: its only road segment is at the first start. Design: docs/design/training-ground.md
 
 const MIDDLE := Vector2(2000, 230)   ## Far from the valley, so both can stand in one scene.
 const HALF := Vector2(150, 95)       ## Half the concrete.
 const VERGE := 8.0                   ## Grass around it, up to the bank.
-const START := Vector2(-22, -52)     ## This and all below from the middle; heading east.
+## Where the car may wait: x, z, heading in degrees (0 is east, 90 south). This and all below from the middle.
+const STARTS: Array[Vector3] = [
+	Vector3(-22, -52, 0),   # Hangars.
+	Vector3(-118, -62, 90), # Flying club.
+	Vector3(62, -65, 170),  # Hamlet.
+	Vector3(-118, 72, 0),   # Sprint.
+	Vector3(281, -48, 180), # Fair, before the hairpins.
+	Vector3(322, 51, 0),    # Below the rocky hill.
+	Vector3(302, -61, 90),  # Farm.
+]
 const FIELD := Vector2(102, -34)     ## Dirt with bumps.
 const FIELD_HALF := Vector2(33, 38)
-const CLAY := Vector2(306, 2)        ## Middle of the steppe with the clay, beside the concrete.
-const CLAY_HALF := Vector2(160, 93)
-const HILL_TOP := Vector2(362, 4)
-const RING := 64.0                   ## Radius of the round of clay about the hill.
+const CLAY := Vector2(290, 2)        ## Middle of the steppe with the clay, beside the concrete.
+const CLAY_HALF := Vector2(144, 93)
+const HILL_TOP := Vector2(350, 4)
+const RING := 46.0                   ## Radius of the round of clay about the hill.
 ## The long way: x, z, half its width. The east half of the round, then three hairpins.
 const LOOP: Array[Vector3] = [
-	Vector3(172, 38, 11), Vector3(194, 62, 10), Vector3(226, 69, 10), Vector3(264, 71, 10), Vector3(312, 71, 11), Vector3(362, 68, 13),
-	Vector3(407, 49, 14), Vector3(426, 4, 15), Vector3(407, -41, 14), Vector3(362, -60, 13), Vector3(325, -69, 11), Vector3(290, -73, 9),
-	Vector3(258, -72, 9), Vector3(225, -72, 9), Vector3(194, -72, 10), Vector3(172, -50, 12), Vector3(194, -28, 10), Vector3(220, -28, 9),
-	Vector3(246, -28, 10), Vector3(268, -7, 11), Vector3(246, 14, 10), Vector3(220, 14, 9), Vector3(194, 14, 10),
+	Vector3(190, 30, 7.5), Vector3(206, 46, 6.5), Vector3(232, 48, 6), Vector3(262, 49, 6), Vector3(300, 51, 7), Vector3(350, 50, 8),
+	Vector3(382.5, 36.5, 9), Vector3(396, 4, 9), Vector3(382.5, -28.5, 9), Vector3(350, -42, 8), Vector3(322, -47, 7), Vector3(292, -50, 6),
+	Vector3(262, -50, 6), Vector3(232, -50, 6), Vector3(206, -50, 6.5), Vector3(190, -34, 7.5), Vector3(206, -18, 6.5), Vector3(230, -18, 6),
+	Vector3(250, -18, 6.5), Vector3(266, -2, 7.5), Vector3(250, 14, 6.5), Vector3(230, 14, 6), Vector3(206, 14, 6.5),
 ]
-const WAY_IN: Array[Vector2] = [Vector2(143, 38), Vector2(172, 38)] ## Clay from the concrete.
+const WAY_IN: Array[Vector2] = [Vector2(143, 30), Vector2(190, 30)] ## Clay from the concrete.
 const GAP_CELL := 4.0
-const GAP_COLUMNS := 85
+const GAP_COLUMNS := 78
 const GAP_ROWS := 54
 
 var loop: Array[Vector3] = []        ## LOOP, rounded.
@@ -34,8 +43,8 @@ const TOWER := Vector2(-10, -84)
 func _lay_road() -> void:
 	count = 3
 	for n in count:
-		xs.append(MIDDLE.x + START.x + n)
-		zs.append(MIDDLE.y + START.y)
+		xs.append(MIDDLE.x + STARTS[0].x + n)
+		zs.append(MIDDLE.y + STARTS[0].y)
 		heights.append(0.0)
 		halves.append(1.0)
 
@@ -48,10 +57,10 @@ func _shape_ground() -> void:
 	var clay := loop + [loop[0]]
 	for n in 17: # The west half closes the round.
 		var on := HILL_TOP + Vector2.from_angle(PI / 2.0 + n * PI / 16.0) * RING
-		clay.append(Vector3(on.x, on.y, 12.0))
+		clay.append(Vector3(on.x, on.y, 8.0))
 	for n in GAP_COLUMNS * GAP_ROWS:
 		var at := _gap_corner() + Vector2(n % GAP_COLUMNS, n / GAP_COLUMNS) * GAP_CELL
-		var best := at.distance_to(Geometry2D.get_closest_point_to_segment(at, WAY_IN[0], WAY_IN[1])) - 7.0
+		var best := at.distance_to(Geometry2D.get_closest_point_to_segment(at, WAY_IN[0], WAY_IN[1])) - 6.0
 		for i in range(1, clay.size()):
 			if i == loop.size() + 1: # Between the two lines.
 				continue
@@ -141,9 +150,9 @@ func _clay_height(at: Vector2, x: float, z: float) -> float:
 	var gap := loop_gap(x, z)
 	if gap <= 0.0:
 		return 0.0
-	var from_hill := at.distance_to(HILL_TOP) + noise.get_noise_2d(x * 3.0, z * 3.0) * 11.0
-	var height := 1.6 * smoothstep(44.0, 30.0, from_hill) + 10.0 * smoothstep(30.0, 25.0, from_hill) + 9.0 * smoothstep(19.0, 14.0, from_hill)
-	var beyond := at.distance_to(HILL_TOP) - 58.0 # Of the hill's side of the loop.
+	var from_hill := at.distance_to(HILL_TOP) + noise.get_noise_2d(x * 3.0, z * 3.0) * 7.0
+	var height := 1.6 * smoothstep(31.0, 21.0, from_hill) + 9.0 * smoothstep(21.0, 17.5, from_hill) + 8.0 * smoothstep(13.0, 9.5, from_hill)
+	var beyond := at.distance_to(HILL_TOP) - RING + 6.0 # Of the hill's side of the loop.
 	if at.x > HILL_TOP.x + 6.0 and beyond > 0.0:
 		height -= 3.2 * smoothstep(3.0, 14.0, gap) * smoothstep(6.0, 30.0, at.x - HILL_TOP.x) * smoothstep(0.0, 8.0, beyond)
 	return height * smoothstep(0.0, 4.0, gap)

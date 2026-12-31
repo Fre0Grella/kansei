@@ -14,7 +14,7 @@ shortcuts are fair.
 - Drive anywhere the ground allows. Limits are natural: river, rock, buildings, dense wood.
 - Shortcuts are a choice with a price, not a free win.
 - A lap counts only if the important parts of the route were driven.
-- Not included: a track editor for players. Free driving outside a race is in [Menu](menu.md#free-drive).
+- Not included: a track editor for players. Driving outside a race is in [Menu](menu.md#free-play).
 
 ## First map: the sawmill valley
 

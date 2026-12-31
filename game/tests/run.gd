@@ -559,7 +559,7 @@ func _test_training_ground() -> void:
 		wide += int(car.off_road)
 	print("Clay loop: %.1f s a lap, %.1f nitro, %d%% off it" % [steps / 240.0, car.nitro, 100 * wide / steps])
 	_check(steps < 120 * 40 and car.nitro >= 1.0 and wide < steps / 5, "the clay loop should be driven in drifts")
-	var lost: CarState = start.call(450.0, 10.0, PI, 5.0) # Gone wide, in the hollow.
+	var lost: CarState = start.call(420.0, 10.0, PI, 5.0) # Gone wide, in the hollow.
 	for k in 120 * 5:
 		Driving.step(lost, 0.0, false, place, Tuning.new())
 		if lost.on_dirt:

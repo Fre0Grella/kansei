@@ -1,19 +1,74 @@
 extends "res://sandbox/world.gd"
 ## The training ground as it looks: concrete with painted exercises, hangars, tower, ramps, the clay
-## loop around its hill, and a bank with trees. Places are metres from its middle. The valley's sky and sun light it too.
+## loop around its hill, and a bank with trees. Places are metres from its middle.
 
 const PAINT := Color(0.78, 0.76, 0.71)
 const FAINT := Color(0.78, 0.76, 0.71, 0.45)
 const YELLOW := Color("b98f35")
 const JOINT := Color(0.05, 0.05, 0.06, 0.22)
 const RUBBER := Color(0.05, 0.05, 0.06, 0.3)
-const RUT := Color(0.2, 0.12, 0.07, 0.34)
 const SKID_PAD := Vector2(-92, -8)
 const EIGHT: Array[Vector2] = [Vector2(-26, -8), Vector2(6, -8)]
 const CHUNK := 16 # Cells of the ground in one mesh, each way.
 const STRIP := 72.0 # Of the sprint, across the whole ground.
 const SEGMENTS: Array[String] = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"] # Of the painted digits.
 
+## Buildings: metres east and south of the middle, degrees, paint. At 0 the front looks south.
+const HOUSES := {
+	"cottage": [Vector4(40, -89, 4, 0), Vector4(113, -89, -4, 1), Vector4(408, -76, -10, 0)],
+	"house": [Vector4(53, -89, 0, 0), Vector4(98, -89, 3, 1)],
+	"shop": [Vector4(67, -89, 0, 0), Vector4(-122, -87, 0, 1)],
+	"farmhouse": [Vector4(82.5, -89, 0, 1), Vector4(330, -80, 6, 0)],
+	"barn": [Vector4(128, -89, 0, 1), Vector4(350, -78, -8, 0)],
+}
+## The same for what stands around them.
+const LIFE := {
+	"villagers": [
+		Vector3(-101, -46, 0), Vector3(-83, -46, 0), Vector3(-77.5, -45.5, 8), Vector3(-116, -75, 30), Vector3(-127, -73, -20), Vector3(-45, -71.5, 8), Vector3(-31, -72.5, -10), # Skid pad and club.
+		Vector3(-26, -30.5, 0), Vector3(-19, -30.8, 5), Vector3(3, -30.5, 0), Vector3(9, -30.7, -6), # Figure of eight.
+		Vector3(62, 56.5, 180), Vector3(69, 56.7, 175), Vector3(78, 56.5, 185), Vector3(86, 56.6, 180), # Ramps.
+		Vector3(-122, 89, 180), Vector3(-115, 89, 172), Vector3(-60, 89, 180), Vector3(-10, 89, 186), Vector3(40, 89, 180), Vector3(106, 89, 180), Vector3(114, 89, 175), Vector3(121, 89, 184), # Sprint.
+		Vector3(46.5, -79, 10), Vector3(66, -78.5, 0), Vector3(90, -79.5, -15), Vector3(105.5, -80, 20), Vector3(120, -79, 0), # Hamlet.
+		Vector3(181, -62.5, 0), Vector3(188, -62, -8), Vector3(226, -62.4, 0), Vector3(234, -62.6, 5), Vector3(243, -62.4, 0), Vector3(252, -62.5, -6), Vector3(268, -62.4, 0), # Fair.
+		Vector3(171, -34, 90), Vector3(171, -27, 95), Vector3(222, -34, 0), Vector3(232, -34, 180), Vector3(234, -2, 90), Vector3(222, 30, 0), Vector3(230, 32, 175), Vector3(281, -8, -90), Vector3(281, 1, -84), # Hairpins.
+		Vector3(226, 61, 180), Vector3(240, 61.4, 176), Vector3(290, 63.5, 180), Vector3(346, 64, 180), Vector3(356, 64, 186), Vector3(318, -62, 0), Vector3(340, -57, 0),
+	],
+	"grandstand": [Vector3(-92, -48, 0), Vector3(202, -66, 0), Vector3(214.5, -66, 0)],
+	"stall": [Vector3(228, -72, 0), Vector3(236, -73, 6), Vector3(244, -72.5, -5), Vector3(252, -73, 3), Vector3(59.5, -80, 10), Vector3(-110, -79, -8), Vector3(260.5, -72, -8)],
+	"table": [Vector3(-127, -78, 0), Vector3(-121, -77, 40), Vector3(-116.5, -80, 15), Vector3(-132, -75, 60), Vector3(71, -79, 0), Vector3(76, -80, 30), Vector3(231, -67, 20), Vector3(240, -67.5, 0), Vector3(248, -67, 50), Vector3(256.5, -67, 10)],
+	"bench": [Vector3(38, -81, 0), Vector3(98, -81, 0), Vector3(327, -72, 0), Vector3(-104, -84, 0)],
+	"lantern": [Vector3(34, -77, 0), Vector3(52, -77, 0), Vector3(80, -77.5, 0), Vector3(110, -78, 0), Vector3(-134, -70, 0), Vector3(-112, -70, 0), Vector3(222, -64.5, 0), Vector3(262, -64.5, 0)],
+	"bikes": [Vector3(48.6, -83, 0), Vector3(-114, -86, 0), Vector3(174, -62, 0), Vector3(62, -84, 0)],
+	"handcart": [Vector3(72.5, -83, 20), Vector3(222, -69, -15), Vector3(-107, -74, 25)],
+	"crates": [Vector3(61, -86, 0), Vector3(-116, -90, 0), Vector3(265, -71, 10), Vector3(134.5, -85, 0), Vector3(-26, -78, 0)],
+	"woodpile": [Vector3(46.5, -90, 0), Vector3(120, -90, 0), Vector3(358, -80, 0)],
+	"garden": [Vector3(90.5, -87, 0), Vector3(105.5, -88, 0), Vector3(320, -80, 0)],
+	"laundry": [Vector3(46, -86, 10), Vector3(120, -86, -8), Vector3(340, -73, 5), Vector3(400, -77, 15)],
+	"well": [Vector3(75.5, -84, 0), Vector3(338, -69, 0)],
+	"van": [Vector3(158, -52, 90), Vector3(158, -47, 90), Vector3(158, -42, 88), Vector3(158.5, -32, 92), Vector3(166, -10, 60), Vector3(274, -76, 20), Vector3(280, -76, 15), Vector3(-96, -86, 0)],
+	"camp": [Vector3(288, -70, 0), Vector3(262, 76, 200)],
+	"wagon": [Vector3(364, -72, 20)],
+	"tractor": [Vector3(358, -66, -30), Vector3(140, -80, 200)],
+	"trailer": [Vector3(300, -78, 10)],
+	"hay": [Vector3(366, -78, 10), Vector3(371, -75, 50), Vector3(306, -70, 0), Vector3(214, 70, 20), Vector3(330, 74, -10)],
+	"crops": [Vector3(308, -86, 0), Vector3(318, -88, 0), Vector3(384, -84, 0)],
+	"scarecrow": [Vector3(312, -83, 10), Vector3(390, -79, -15)],
+	"cow": [Vector3(378, -64, 0), Vector3(384, -70, 130), Vector3(390, -62, -30), Vector3(396, -69, 80), Vector3(372, -61, 200), Vector3(304, 76, 40), Vector3(311, 80, 170), Vector3(318, 73, -60), Vector3(190, 78, 20), Vector3(198, 82, 150)],
+	"logtruck": [Vector3(172, 74, 8)],
+	"forklift": [Vector3(-34, -72, 40)],
+	"fingerpost": [Vector3(156, 20, 0), Vector3(282, -58, 30)],
+	"pennant": [Vector3(-125, 84, 0), Vector3(125, 84, 0), Vector3(196, -60, 0), Vector3(220.5, -60, 0), Vector3(153, 38, 0), Vector3(153, 22, 0), Vector3(-99, -42, 0), Vector3(-85, -42, 0)],
+	"bunting": [Vector3(-125, STRIP, 90), Vector3(125, STRIP, 90), Vector3(-122, -72, 0), Vector3(-58, -71.5, 0), Vector3(43, -78, 0), Vector3(66, -77.6, 0), Vector3(95, -78.4, 0), Vector3(153, 30, 90), Vector3(232, -65.5, 0), Vector3(253, -65.5, 0)],
+	"tree": [Vector3(34, -91, 0), Vector3(60, -92, 90), Vector3(90, -93, 40), Vector3(106, -93, 200), Vector3(-134, -88, 0), Vector3(-108, -90, 70), Vector3(322, -87, 0), Vector3(342, -88, 120), Vector3(376, -82, 60), Vector3(236, 80, 0), Vector3(280, 74, 40), Vector3(210, -84, 0), Vector3(246, -84, 130), Vector3(168, -76, 20)],
+}
+const GUARDS: Array[Array] = [
+	[Vector2(-104, -42), Vector2(-74, -42)], [Vector2(-29, -28), Vector2(13, -28)], [Vector2(57, 54), Vector2(93, 54)],
+	[Vector2(-125, 86), Vector2(-107, 86)], [Vector2(-66, 86), Vector2(-51, 86)], [Vector2(-16, 86), Vector2(-1, 86)], [Vector2(34, 86), Vector2(49, 86)], [Vector2(101, 86), Vector2(125, 86)],
+	[Vector2(176, -59.5), Vector2(272, -59.5)], [Vector2(173.5, -37), Vector2(173.5, -22)], [Vector2(219, 58.5), Vector2(246, 58.5)], [Vector2(338, 61.5), Vector2(362, 61.5)],
+]
+const FENCES: Array[Array] = [[Vector2(314, -66), Vector2(334, -66)], [Vector2(368, -57), Vector2(402, -57)], [Vector2(402, -57), Vector2(402, -72)], [Vector2(296, 70), Vector2(324, 70)], [Vector2(296, 70), Vector2(296, 86)], [Vector2(324, 70), Vector2(324, 86)]]
+
+var flyer: Node3D # A plane that goes round overhead.
 var flat := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
 
@@ -23,7 +78,6 @@ func _map() -> Track:
 
 
 func _ready() -> void:
-	start = Vector2.ZERO
 	rng.seed = 3
 	_build_ground()
 	_paint()
@@ -33,7 +87,12 @@ func _ready() -> void:
 			_build_ramp(deck.a, deck.b, deck.width)
 		else:
 			_place(deck.look, [Transform3D(Basis(), Vector3(at.x, 0, at.z))])
+	var details := preload("res://sandbox/places/clay_details.gd").new()
+	details.world = self
+	details.track = track
+	details._draw()
 	_build_props()
+	_build_life()
 	_plant()
 
 
@@ -48,7 +107,7 @@ func _turned(at: Vector2, degrees := 0.0) -> Transform3D:
 ## Concrete slabs of slightly different greys, the dirt field, the clay, and the land around, green in the west and steppe in the east.
 ## Chunks are computed on all cores, or the player would wait for seconds.
 func _build_ground() -> void:
-	const CHUNKS := Vector2i(20, 9)
+	const CHUNKS := Vector2i(19, 9)
 	var pieces: Array[SurfaceTool] = []
 	pieces.resize(CHUNKS.x * CHUNKS.y)
 	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: pieces[n] = _ground_chunk(Vector2i(n % CHUNKS.x - 6, n / CHUNKS.x) * CHUNK - Vector2i(0, 72)), pieces.size())
@@ -87,9 +146,11 @@ func _color(at: Vector3, slab: Vector2, steep: float) -> Color:
 	var from := Vector2(at.x, at.z) - TrainingGround.MIDDLE
 	var grass := Color("4b562b").lerp(Color("645f36"), clampf(0.4 + spread * 1.6, 0.0, 1.0))
 	var steppe := Color("6b5a38").lerp(Color("7d6c43"), clampf(0.5 + spread * 1.6, 0.0, 1.0))
-	if at.y > 2.2 and from.distance_to(TrainingGround.HILL_TOP) < 50.0: # Layers of rock.
+	if at.y > 2.2 and from.distance_to(TrainingGround.HILL_TOP) < 36.0: # Layers of rock.
 		return Color("7b5a42").lerp(Color("94745a"), 0.5 + 0.5 * sin(at.y * 1.7)).lerp(steppe, 0.7 if steep < 0.35 else 0.0)
 	var land := grass.lerp(steppe, track.dryness(at.x, at.z))
+	if from.x > 30.0 and from.x < 148.0 and from.y + spread * 6.0 < -84.0: # Under the houses.
+		return land
 	var inside := TrainingGround.HALF - from.abs()
 	if minf(inside.x, inside.y) > 0.0:
 		var concrete := Color("6b6964").darkened(fposmod(sin(slab.x * 12.9 + slab.y * 78.2) * 437.5, 1.0) * 0.09)
@@ -171,21 +232,24 @@ func _paint() -> void:
 	for n in 3: # Arrows to the ramps.
 		for side: float in [-1.0, 1.0]:
 			_quad(Vector2(27 + n * 5, 45 + side * 1.6), Vector2(4.4, 0.6), YELLOW, side * -0.8)
-	# The start box, bays at the hangars and a lead-in line.
-	for side: float in [-1.0, 1.0]:
-		_quad(TrainingGround.START + Vector2(0, side * 1.7), Vector2(5.6, 0.2), PAINT)
-	_quad(TrainingGround.START + Vector2(2.9, 0), Vector2(0.2, 3.6), PAINT)
+	# The start boxes, bays at the hangars and a lead-in line.
+	for at in TrainingGround.STARTS:
+		if at.x > TrainingGround.HALF.x: # No paint on clay.
+			continue
+		var turn := deg_to_rad(at.z)
+		for box: Vector4 in [Vector4(0, -1.7, 5.6, 0.2), Vector4(0, 1.7, 5.6, 0.2), Vector4(2.9, 0, 0.2, 3.6)]:
+			_quad(Vector2(at.x, at.y) + Vector2(box.x, box.y).rotated(turn), Vector2(box.z, box.w), PAINT, turn)
 	for n in 9:
 		_quad(Vector2(-84 + n * 4.0, -66), Vector2(0.2, 6), FAINT)
 	_line(Vector2(-58, -58), Vector2(40, -58), 0.25, YELLOW)
 	_paint_wear()
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://sandbox/decal.gdshader")
-	paint.render_priority = -1
+	paint.render_priority = -2 # Under the dirt.
 	_add_mesh(flat.commit(), paint)
 
 
-## What years of driving left: starts and stops on the sprint, repairs, oil, and ruts in the clay.
+## What years of driving left: starts and stops on the sprint, repairs and oil.
 func _paint_wear() -> void:
 	for n in 7:
 		var x := -126.0 + rng.randf_range(0, 6)
@@ -198,16 +262,6 @@ func _paint_wear() -> void:
 		var at := Vector2(-82 + (n % 8) * 4.0, -66) if n < 8 else Vector2(rng.randf_range(-40, 30), rng.randf_range(-66, -46))
 		for k in 3:
 			_quad(at + Vector2(rng.randf(), rng.randf()), Vector2(rng.randf_range(0.6, 1.8), rng.randf_range(0.5, 1.4)), Color(0.05, 0.05, 0.06, 0.16), rng.randf() * PI)
-	for radius: float in [56.0, 57.5, 62.4, 63.9, 67.0, 68.5]: # Round and round the hill.
-		_ring(TrainingGround.HILL_TOP + Vector2(rng.randf(), rng.randf()), radius, 0.36, RUT)
-	for rut in 14:
-		var across := rng.randf_range(-0.55, 0.65)
-		var drift := rng.randf_range(-0.25, 0.25)
-		var first := rut * 13
-		for i in range(first, first + rng.randi_range(22, 48)):
-			for s: float in [-0.75, 0.75]:
-				var part := across + drift * sin(i * 0.17)
-				_line(_on_loop(i, part, s), _on_loop(i + 1, across + drift * sin((i + 1) * 0.17), s), 0.36, RUT)
 
 
 ## A place on the loop: `part` of the way from its middle to the outer edge, and metres more.
@@ -244,11 +298,11 @@ func _build_ramp(a: Vector3, b: Vector3, width: float) -> void:
 func _build_props() -> void:
 	const PROPS := { # Metres east and south of the middle, degrees; at 0 the front looks south.
 		"windsock": [Vector3(4, -86, 0)], "plane": [Vector3(24, -80, 28)],
-		"van": [Vector3(-82, -67, 180), Vector3(-66, -67, 0)], "tractor": [Vector3(42, -86, 200)], "hut": [Vector3(56, -89, 0)],
+		"van": [Vector3(-82, -67, 180), Vector3(-66, -67, 0)],
 		"barrel": [Vector3(-28.6, -76, 0), Vector3(-27.6, -76.6, 0), Vector3(-28, -75, 0), Vector3(12, -88, 0), Vector3(13, -87.4, 0)],
-		"boards": [Vector3(-57.8, -78, 90)], "flood": [Vector3(-146, -91, 40), Vector3(146, -91, -40), Vector3(-146, 60, 90), Vector3(146, 60, -90)],
-		"heap": [Vector3(136, -84, 30)], "logs": [Vector3(160, -12, 80)], "hay": [Vector3(52, -66, 10), Vector3(57, -69, 60)],
-		"bench": [Vector3(-2, -80, 0)], "trailer": [Vector3(70, -86, 10)],
+		"boards": [Vector3(-57.8, -78, 90)], "flood": [Vector3(-146, -91, 40), Vector3(147, -60, -60), Vector3(-146, 60, 90), Vector3(146, 60, -90)],
+		"heap": [Vector3(142, -70, 30)], "logs": [Vector3(160, -12, 80)], 
+		"bench": [Vector3(-2, -80, 0)],
 	}
 	for prop: String in PROPS:
 		_place(prop, PROPS[prop].map(func(p: Vector3) -> Transform3D: return _turned(Vector2(p.x, p.y), p.z)))
@@ -281,10 +335,10 @@ func _build_props() -> void:
 		var bend := (_on_loop(i, 0.0) - _on_loop(i - 1, 0.0)).angle_to(ahead)
 		var outer := -signf(bend)
 		var turn := -rad_to_deg(ahead.angle())
-		var long_bend := loop[i].x > 385.0
+		var long_bend := loop[i].x > TrainingGround.HILL_TOP.x + 20.0
 		if long_bend:
 			posts.append(_on_ground(_on_loop(i, 1.0, 3.4), turn))
-		if (long_bend or absf(bend) > 0.13) and _on_loop(i, 0.0).distance_to(TrainingGround.WAY_IN[1]) > 16.0:
+		if (long_bend or absf(bend) > 0.13) and _on_loop(i, 0.0).distance_to(TrainingGround.WAY_IN[1]) > 13.0:
 			if i % 4 == 0:
 				arrows.append(_on_ground(_on_loop(i, outer, 1.8 * outer), turn))
 			if i % 3 == 0:
@@ -292,14 +346,59 @@ func _build_props() -> void:
 	_place("chevron", arrows)
 	_place("bale", bales)
 	_place("fence", posts)
-	_place("van", [_on_ground(Vector2(168, -4), 60)])
 	var rocks: Array = []
 	for attempt in 500:
-		var at := Vector2(rng.randf_range(312, 412), rng.randf_range(-46, 54))
+		var at := Vector2(rng.randf_range(315, 385), rng.randf_range(-31, 39))
 		var p := _at(at)
-		if rocks.size() < 34 and track.outside(p.x, p.z) == 0.0 and track.loop_gap(p.x, p.z) > 7.0 and at.distance_to(TrainingGround.HILL_TOP) < 48.0:
+		if rocks.size() < 34 and track.outside(p.x, p.z) == 0.0 and track.loop_gap(p.x, p.z) > 4.0 and at.distance_to(TrainingGround.HILL_TOP) < 34.0:
 			rocks.append(_spot(_on_ground(at, 0).origin, rng, 0.5, 1.7))
 	_place("rock", rocks, { "stone": Color("80634c") })
+
+
+## Panels of one prop in a row, `length` metres each.
+func _row(prop: String, from: Vector2, to: Vector2, length: float) -> void:
+	var amount := maxi(1, roundi(from.distance_to(to) / length))
+	var turn := -rad_to_deg((to - from).angle())
+	_place(prop, range(amount).map(func(n: int) -> Transform3D: return _on_ground(from.lerp(to, (n + 0.5) / amount), turn)))
+
+
+## The hamlet, the club and the farm. People come to watch, as in the village of the valley.
+func _build_life() -> void:
+	for building: String in HOUSES:
+		for n in 2:
+			var spots: Array = HOUSES[building].filter(func(p: Vector4) -> bool: return int(p.w) == n).map(func(p: Vector4) -> Transform3D: return _on_ground(Vector2(p.x, p.y), p.z))
+			_place(building, spots, HOUSE_PAINT[building][n])
+			for spot: Transform3D in spots:
+				for x: float in [-2.6, 0.0, 2.6]:
+					var at := spot * Vector3(x, 0, 0)
+					track.add_obstacle(at.x, at.z, 3.4)
+	for prop: String in LIFE:
+		_place(prop, LIFE[prop].map(func(p: Vector3) -> Transform3D:
+			taken.append(TrainingGround.MIDDLE + Vector2(p.x, p.y))
+			return _on_ground(Vector2(p.x, p.y), p.z)))
+	var people: Array = []
+	for stand: Vector3 in LIFE.grandstand:
+		people.append_array(_seated(_on_ground(Vector2(stand.x, stand.y), stand.z), rng))
+	_place_people(people)
+	for row: Array in GUARDS:
+		_row("guard", row[0], row[1], 3.0)
+	for row: Array in FENCES:
+		_row("fence", row[0], row[1], 4.0)
+	for n in 6:
+		_build_bird(rng)
+		var circle: Vector4 = birds[-1].get_meta("circle")
+		birds[-1].set_meta("circle", Vector4(TrainingGround.MIDDLE.x - 120.0 + n * 100.0, TrainingGround.MIDDLE.y + rng.randf_range(-60, 60), circle.z, circle.w))
+	_place("plane", [Transform3D()], {}, false)
+	flyer = get_child(-1)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	const ROUND := Vector2(230, 85) # Metres, about the whole ground.
+	var a := clock * 0.17
+	var ahead := Vector3(-sin(a) * ROUND.x, 0, cos(a) * ROUND.y).normalized()
+	flyer.basis = Basis.looking_at(ahead, Vector3.UP, true).rotated(ahead, 0.3)
+	flyer.position = _at(Vector2(140 + cos(a) * ROUND.x, sin(a) * ROUND.y), 27.0)
 
 
 func _on_ground(at: Vector2, degrees: float) -> Transform3D:
@@ -313,7 +412,7 @@ func _plant() -> void:
 	var spots := { "tree": [[], [], [], []], "pine": [[], [], [], []], "bush": [[], [], [], []], "tuft": [[], [], [], []] }
 	var trees: Array[Vector2] = []
 	for attempt in 5600:
-		var at := Vector2(rng.randf_range(-200, 520), rng.randf_range(-150, 150))
+		var at := Vector2(rng.randf_range(-200, 500), rng.randf_range(-150, 150))
 		var p := _at(at)
 		var out: float = track.outside(p.x, p.z)
 		p.y = track.terrain(p.x, p.z) - 0.1
@@ -321,6 +420,8 @@ func _plant() -> void:
 		var dry: bool = rng.randf() < track.dryness(p.x, p.z)
 		if at.x > 152.0 and out == 0.0: # Scrub around the loop.
 			if track.loop_gap(p.x, p.z) > 2.0 and p.y < 9.0:
+				if taken.any(func(o: Vector2) -> bool: return o.distance_squared_to(Vector2(p.x, p.z)) < 16.0):
+					continue
 				prop = "tuft" if rng.randf() < 0.6 else "bush"
 				spots[prop][3].append(_spot(p, rng, 0.6, 1.3))
 			continue

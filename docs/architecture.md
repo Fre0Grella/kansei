@@ -93,7 +93,7 @@ An arrow means "uses". Online is left out until it is designed.
 | Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
 | Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
 | Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
-| Menu | Lobby, garage, free drive, language | [First version implemented](design/menu.md) |
+| Menu | Lobby, garage, free play, language | [First version implemented](design/menu.md) |
 | Storage | Progress, settings, account | [Draft](design/storage.md), all proposals |
 | Online | Live races and leagues | [Idea](design/online.md), after the first release |
 
@@ -155,7 +155,8 @@ key never enters the repository.
 | 2026-12-31 | Players paint their own cars and pay for the paint | Something other racers rarely have | Ready-made liveries only |
 | 2026-12-31 | Only classic races in the career | Special races are rarely fun; decide after testing | Elimination, drift for points |
 | 2026-12-31 | Weekly time trial before live online | Real rivals without race servers | Live online at once |
-| 2026-12-31 | Menu over the live map, with free drive in the whole valley | The first look matters, and the valley already exists | Neutral stage; drive in the yard only |
+| 2026-12-31 | Menu over the live map, with free drive in the whole valley (free drive replaced the same day, see above) | The first look matters, and the valley already exists | Neutral stage; drive in the yard only |
+| 2026-12-31 | The menu opens every launch, on the training ground, with SkidStorm's entries; the valley loads at the first race | Owner's direction; the menu appears sooner | First launch into a race; free drive in the valley |
 | 2026-12-31 | A second, open map to try the cars | Owner's direction: a training ground | A yard inside the valley |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 

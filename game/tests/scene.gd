@@ -1,6 +1,6 @@
 extends SceneTree
 ## A whole race of eight bots in the real scene, with every prop solid, then a restart, the menu,
-## the garage and free drive.
+## the garage and free play.
 ## Run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd
 
 var _failures := 0
@@ -8,8 +8,7 @@ const SETTINGS := "user://test_settings.cfg" # Not those of the player.
 
 var _steps := 0
 var _restarted_at := 0
-var _checked_training := false
-var _start := Vector2.ZERO # Of the free drive.
+var _start := Vector2.ZERO # Of the free play.
 var _game: Node3D
 
 
@@ -31,7 +30,11 @@ func _physics_process(_delta: float) -> bool:
 		return false
 	_steps += 1
 	if _steps == 1:
-		_check(_game.mode == _game.Mode.RACE, "the first launch should start a race")
+		_check(_game.mode == _game.Mode.MENU and _game.track is TrainingGround and _game.valley == null, "every launch should open the menu, on the training ground")
+		_game._press("SINGLE RACE")
+		_check(_game.loading and _game._buttons().is_empty(), "the first race should say that it is loading")
+	if _game.race == null and _restarted_at == 0:
+		return false
 	if _restarted_at == 0:
 		var times: Array[float] = _game.race.finishes
 		if times.max() == INF and _steps < 120 * 150:
@@ -52,8 +55,10 @@ func _physics_process(_delta: float) -> bool:
 		_test_texts()
 		_back()
 		_check(_game.mode == _game.Mode.MENU and not _game.paused and _game.cars.size() == 1, "back on the pause should open the menu")
+		_test_starts()
+		_test_menu_camera()
 		_test_garage()
-		_game._press("DRIVE")
+		_game._press("FREE PLAY")
 		_start = Vector2(_game.cars[0].x, _game.cars[0].z)
 	elif _steps == _restarted_at + 360:
 		var car: CarState = _game.cars[0]
@@ -63,20 +68,19 @@ func _physics_process(_delta: float) -> bool:
 		car.in_air = true
 		_back()
 		_check(_game.mode == _game.Mode.MENU and at == Vector2(car.x, car.z) and car.speed() == 0.0 and not car.in_air, "the menu should leave the car where it is, on the ground")
-		_check(_game.race == null and _game.best == INF, "free drive should record nothing")
-		_game._press("DRIVE")
+		_check(_game.race == null and _game.best == INF, "free play should record nothing")
+		_game._press("FREE PLAY")
 		_game._press("YARD")
 		_check(_start == Vector2(_game.cars[0].x, _game.cars[0].z), "the car should go back to the yard")
 		_back()
-		_game._press("TRAINING")
-		_check(_game.loading and _game._buttons().is_empty(), "the first visit should say that it is loading")
-	elif _game.training and _steps > _restarted_at + 360 and not _checked_training:
-		_checked_training = true
-		_check(_game.track is TrainingGround and _game.mode == _game.Mode.DRIVE and _game.track.outside(_game.cars[0].x, _game.cars[0].z) == 0.0, "the car should stand on the training ground")
-		_back()
-		_check(_game.track is TrainingGround, "the menu should stay where the car is")
-		_game._press("RACE")
-		_check(not _game.track is TrainingGround and _game.cars.size() == _game.CARS, "a race should be in the valley")
+		_game._press("TIME TRIAL")
+		_check(not _game.track is TrainingGround and _game.cars.size() == 1 and _game.shown_place == 0, "a time trial should be alone in the valley")
+		_game._press("RESTART")
+		_check(_game.cars.size() == 1, "a time trial should start again alone")
+		_game._press("MENU")
+		_check(_game.track is TrainingGround, "the menu should be on the training ground")
+		_game._press("SINGLE RACE")
+		_check(_game.cars.size() == _game.CARS, "a race should have all the cars")
 		DirAccess.remove_absolute(SETTINGS)
 		print("FAILED: %d" % _failures if _failures else "All scene tests passed")
 		quit(1 if _failures else 0)
@@ -94,6 +98,48 @@ func _finger(at: Vector2, down: bool) -> void:
 	_game._input(event)
 
 
+## At every start the camera has room all around, and a car that goes straight on hits nothing at first.
+func _test_starts() -> void:
+	var before: int = _game.yard
+	for n in TrainingGround.STARTS.size():
+		_game.yard = n
+		_game._park_in_yard()
+		for k in 24:
+			_check(_game._is_clear(k * TAU / 24.0), "the camera should see the car at start %d from %d degrees" % [n, k * 15])
+		var car: CarState = _game.cars[0]
+		var from := Vector2(car.x, car.z)
+		for k in 120 * 3:
+			Driving.step(car, 0.0, false, _game.track, _game.tunings[0])
+			_check(CarState.Event.HIT not in car.events, "the way ahead of start %d should be free" % n)
+		_check(from.distance_to(Vector2(car.x, car.z)) > 50.0, "the car should drive off from start %d" % n)
+	_game.yard = before
+	_game._park_in_yard()
+
+
+## The camera goes round the car by itself, waits for a finger, and turns back at an obstacle.
+func _test_menu_camera() -> void:
+	var before: float = _game.menu_turn
+	_game._process(0.1)
+	_check(_game.menu_turn != before, "the menu camera should go round the car")
+	_finger(Vector2(900, 300), true)
+	before = _game.menu_turn
+	_game._process(0.1)
+	_check(_game.menu_turn == before, "the menu camera should wait for the finger")
+	_finger(Vector2(900, 300), false)
+	var car: CarState = _game.cars[0]
+	var at := Vector2(car.x, car.z)
+	car.x = TrainingGround.MIDDLE.x + TrainingGround.TOWER.x # In front of the tower.
+	car.z = TrainingGround.MIDDLE.y + TrainingGround.TOWER.y + 9.0
+	_game.menu_turn = _game._clear_turn()
+	var blocked := 0
+	for n in 1200:
+		_game._turn_menu(0.1)
+		blocked += int(not _game._is_clear(_game.menu_turn))
+	_check(blocked == 0, "the menu camera should not go through the tower")
+	car.x = at.x
+	car.z = at.y
+
+
 ## A swipe only looks at another car; Use takes it, and it is still there at the next launch.
 func _test_garage() -> void:
 	_game._press("GARAGE")
@@ -108,10 +154,11 @@ func _test_garage() -> void:
 	_game._press("MENU")
 	TranslationServer.set_locale("en")
 	_game._press("LANGUAGE")
-	_check(TranslationServer.get_locale() == "it" and _game.tr("RACE") == "GARA", "the button should change the language at once")
+	_check(TranslationServer.get_locale() == "it" and _game.tr("SINGLE RACE") == "GARA SINGOLA", "the button should change the language at once")
 	_game._use(2)
 	TranslationServer.set_locale("en")
-	_check(_game._load_settings() and _game.my_model == Cars.LIST.size() - 1 and TranslationServer.get_locale() == "it", "car and language should survive a restart")
+	_game._load_settings()
+	_check(_game.my_model == Cars.LIST.size() - 1 and TranslationServer.get_locale() == "it", "car and language should survive a restart")
 
 
 ## Every text in every language, and wide enough buttons on every screen.

@@ -27,7 +27,7 @@ const SLIDES: Array[Vector4] = [
 
 var world: Node3D
 var track: Track
-var path := PackedVector2Array() # Set while the footpath is drawn, empty for the road.
+var path := PackedVector2Array() # What segments count along; empty for the road.
 var flat := SurfaceTool.new()
 var solid := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
@@ -46,6 +46,16 @@ func _draw() -> void:
 	flat.set_normal(Vector3.UP)
 	solid.begin(Mesh.PRIMITIVE_TRIANGLES)
 	solid.set_smooth_group(-1)
+	_draw_all()
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://sandbox/decal.gdshader")
+	paint.render_priority = -1 # Under tyre marks and smoke.
+	world._add_mesh(flat.commit(), paint)
+	solid.generate_normals()
+	world._add_mesh(solid.commit(), world._matte(Color.WHITE))
+
+
+func _draw_all() -> void:
 	_draw_start()
 	_draw_wear()
 	_draw_village()
@@ -54,12 +64,6 @@ func _draw() -> void:
 	_draw_mouth(578.6, -7.8)
 	_draw_mouth(641.5, -9.6)
 	_draw_footpath()
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://sandbox/decal.gdshader")
-	paint.render_priority = -1 # Under tyre marks and smoke.
-	world._add_mesh(flat.commit(), paint)
-	solid.generate_normals()
-	world._add_mesh(solid.commit(), world._matte(Color.WHITE))
 
 
 # ---------- Tools ----------
