@@ -56,9 +56,11 @@ driving values.
 ## Interface
 
 ```gdscript
-Race.new(cars, track)          # lines the cars up
+Race.new(cars, track, grid)    # lines the cars up; without a grid the player starts last
 tick(delta)                    # before the cars move
 close_laps(cars, track)        # after they moved
+agree(time)                    # follows the clock of another phone
+withdraw(i)                    # a car left the race
 order(cars, track) -> Array[int]
 ```
 

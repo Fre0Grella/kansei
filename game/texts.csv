@@ -39,3 +39,15 @@ TURN,TURN,STERZO
 GRIP,GRIP,TENUTA
 BOOST,BOOST,TURBO
 OFF-ROAD,OFF-ROAD,STERRATO
+MULTIPLAYER,MULTIPLAYER,MULTIPLAYER
+CREATE GAME,CREATE A GAME,CREA PARTITA
+START RACE,START,INIZIA
+SAME WIFI,Games on your Wi-Fi: tap one to join,Partite sul tuo Wi-Fi: toccane una per entrare
+SEARCHING,Searching... Same Wi-Fi and same version of the game,Ricerca... Stesso Wi-Fi e stessa versione del gioco
+CONNECTING,Connecting...,Connessione...
+PLAYERS,PLAYERS,GIOCATORI
+WAIT PLAYERS,Your friends find this game under Multiplayer,I tuoi amici trovano questa partita in Multiplayer
+WAIT HOST,Whoever created the game starts the race,Chi ha creato la partita avvia la gara
+RACE GOES ON,THE RACE GOES ON,LA GARA CONTINUA
+GAME CLOSED,The game was closed or the connection was lost,La partita è stata chiusa o la connessione è caduta
+NO GAME,The game could not be opened,Impossibile aprire la partita

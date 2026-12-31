@@ -12,12 +12,13 @@ var best_laps: Array[float] = []
 var _lap_starts: Array[float] = []
 
 
-func _init(cars: Array[CarState], track: Track) -> void:
+## `grid` has the place of each car; without it the first car, the player's, starts last.
+func _init(cars: Array[CarState], track: Track, grid: Array[int] = []) -> void:
 	for i in cars.size():
 		finishes.append(INF)
 		best_laps.append(INF)
 		_lap_starts.append(0.0)
-		_line_up(cars[i], posmod(i - 1, cars.size()), track) # The first car, the player's, starts last.
+		_line_up(cars[i], grid[i] if grid else posmod(i - 1, cars.size()), track)
 
 
 ## Two by two behind the finish line, in the painted boxes.
@@ -53,6 +54,18 @@ func has_finished(i: int) -> bool:
 ## Moves the clock on. Call it before the cars move, and close_laps() after.
 func tick(delta: float) -> void:
 	time += delta
+
+
+## Follows the clock of another phone: small differences fade, large ones go at once.
+func agree(other: float) -> void:
+	var ahead := other - time
+	time += ahead if absf(ahead) > 0.2 else ahead * 0.1
+
+
+## Forgets a car that left.
+func withdraw(i: int) -> void:
+	for list: Array[float] in [finishes, best_laps, _lap_starts]:
+		list.remove_at(i)
 
 
 func close_laps(cars: Array[CarState], track: Track) -> void:

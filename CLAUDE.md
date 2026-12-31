@@ -7,4 +7,4 @@ Read it before adding modules, helpers or layers.
 - `game/src` is the simulation and knows nothing of the scene. The scene reads it.
 - Warnings are errors and CI has no exceptions list. Fix the cause; never switch a check off.
 - History on `main` is linear: rebase, then fast-forward.
-- Run the three tests in the [README](README.md#develop) before a commit.
+- Run the four tests in the [README](README.md#develop) before a commit.

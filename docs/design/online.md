@@ -1,6 +1,7 @@
 # Online
 
-**Status:** idea, for after the first release. Direction set by the owner on 2026-12-31.
+**Status:** races on the [same Wi-Fi](#same-wi-fi) are implemented, waiting for a drive on two phones. The rest
+is an idea for after the first release. Direction set by the owner on 2026-12-31.
 
 Live races between people, with leagues to climb.
 
@@ -10,6 +11,46 @@ Live races between people, with leagues to climb.
 - Climbing takes both better driving and better cars.
 - Never bots posing as people: better to find no race than a false one.
 - Not included in the first release.
+
+## Same Wi-Fi
+
+Up to eight phones, without a server, an account or a code. A phone that is the hotspot of the others works too.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Games: Multiplayer
+  Games --> Lobby: Create a game, or tap one in the list
+  Lobby --> Race: the host taps Start
+  Race --> Race: the host taps Try again
+  Lobby --> Games: the host left
+  Race --> Games: the host left
+```
+
+| Rule | Behaviour |
+| --- | --- |
+| Finding a game | The phones search by themselves, first with a broadcast, then address by address for routers that drop it. A game shows the car and paint of its host |
+| Cars | Everyone drives the one in use in the garage |
+| Grid | Drawn by lot before each race |
+| Bots | None |
+| Before the first touch | The car goes straight on: no autopilot that looks like a person |
+| Pause | Only covers the screen: the race goes on |
+| Someone leaves | Their car disappears. After the finish it stays in the results and drives itself |
+| The host leaves | The game ends for all |
+
+| Part | How |
+| --- | --- |
+| Connection | Godot's own ENet over UDP: port 47260 to search, 47261 to play. The host passes messages on |
+| Who decides | Each phone, for its own car, its laps and its times |
+| Other cars | 30 states a second. In between, and to make up for the delay, the same simulation drives them on with their last steering |
+| Contact | Each phone pushes its own car off the others |
+| Clock | The guests follow the host's |
+| Versions | Only equal numbers in `GREETING` meet: raise it when a message or the state of a car changes |
+
+[network.gd](../../game/sandbox/network.gd) finds the phones and carries the messages, [rival.gd](../../game/sandbox/rival.gd)
+drives the others' cars. With 30 to 80 ms of delay each way and 5% of messages lost, simulated on a computer, a car
+was within 1.8 m of its true place 99% of the time.
+
+Limits: some guest networks keep phones apart, and then only a hotspot helps. Nothing stops a cheater: it is for friends.
 
 ## Design
 
@@ -58,12 +99,16 @@ Godot needs an [extra plugin for WebRTC](https://docs.godotengine.org/en/4.8/tut
 
 ## Alternatives
 
+- **A code to join on the same Wi-Fi:** one more step, and the phones can find each other without it.
+- **Rollback on the same Wi-Fi:** the delay is too short to need it.
 - **Racing recorded ghosts:** that is the [weekly challenge](challenge.md).
 - **Dedicated race servers:** safer against cheating, but a fixed cost.
 - **Filling empty races with bots:** rejected by the owner as dishonest.
 
 ## Testing
 
+- `tests/multiplayer.gd`: three games on one computer find each other, race, leave and race again; same grid, places and times.
+- Two phones on a home Wi-Fi and on a hotspot: not tried yet.
 - Two phones with added delay and lost packets: hits look the same on both.
 - Cost in time of repeating the last steps for all cars on the reference phone.
 

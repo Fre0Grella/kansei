@@ -1,9 +1,9 @@
 extends Node3D
-## The game on the screen: menu, garage, choice of track, career, free play and race, with input, cars and camera.
+## The game on the screen: menu, garage, choice of track, career, free play, race and multiplayer, with input, cars and camera.
 ## The valley is in world.gd, the training ground in places/training.gd, what is drawn over them in hud.gd. Design: docs/design/menu.md
 ## In a race the player car drives itself until the screen is touched, and again after the finish.
 
-enum Mode { MENU, GARAGE, TRACKS, CAREER, DRIVE, RACE }
+enum Mode { MENU, GARAGE, TRACKS, CAREER, DRIVE, RACE, GAMES, LOBBY }
 
 const World := preload("res://sandbox/world.gd")
 const TrainingWorld := preload("res://sandbox/places/training.gd")
@@ -14,10 +14,13 @@ const TyreMarks := preload("res://sandbox/tyre_marks.gd")
 const ViewCamera := preload("res://sandbox/view_camera.gd")
 const Controls := preload("res://sandbox/controls.gd")
 const Hud := preload("res://sandbox/hud.gd")
+const Network := preload("res://sandbox/network.gd")
+const Rival := preload("res://sandbox/rival.gd")
 
 const CARS := 8
 const CAREER_RACES := 5
 const CAREER_PLACES := 3 # The first ones open the next race.
+const TELL_EVERY := 4 # Steps between two messages to the other phones: 30 a second.
 const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so that a close race does not flicker.
 
 var training := TrainingWorld.new() # The menu is here too.
@@ -26,7 +29,9 @@ var loading := false
 var world: World = training # The one with the player.
 var track := world.track
 var tunings: Array[Tuning] = []
+var slots: Array[Vector2i] = [] # Car and paint of each one in the race, the player first.
 var my_model := 0
+var my_paints: Array[int] = [] # One for each car.
 var shown_model := 0 # In the garage.
 var slide := 0.0 # Metres from the pose of the car that enters the garage.
 var mode := Mode.MENU
@@ -34,12 +39,15 @@ var yard := randi() % TrainingGround.STARTS.size() # Where the car waits; anothe
 var settings_path := "user://settings.cfg"
 var language := "" # Empty until the player chooses one.
 var race: Race # Only during a race.
-var event := "" # What was chosen in the menu: SINGLE RACE, TIME TRIAL or CAREER.
+var event := "" # What was chosen in the menu: SINGLE RACE, TIME TRIAL, CAREER or MULTIPLAYER.
 var career_race := 1
 var career_won := 0 # Races won in a row; the next one is open too.
 var ghost: Ghost # The best time trial with this car, empty until there is one.
 var ghost_model: GhostModel # Only in a time trial with a ghost.
 var recording: Ghost
+var network := Network.new()
+var rivals: Array[Rival] = [] # Who drives each car, only in multiplayer. Null after they left.
+var notice := "" # Why a game with others ended.
 var paused := false
 var shown_place := 0
 var place_age := 0.0 # Seconds since the real place differs from the shown one.
@@ -59,10 +67,15 @@ func _ready() -> void:
 	add_child(training)
 	add_child(tyre_marks)
 	for i in CARS:
-		tunings.append(Cars.tuning(Cars.LIST[i % Cars.LIST.size()]))
-		models.append(CarModel.new(Cars.LIST[i % Cars.LIST.size()], CarModel.PAINTS[i]))
-		add_child(models[i])
+		var slot := Vector2i(i % Cars.LIST.size(), i)
+		slots.append(slot)
+		tunings.append(Cars.tuning(Cars.LIST[slot.x]))
+		models.append(_build(slot))
 	_load_settings()
+	network.started.connect(_start_shared_race)
+	network.heard.connect(_hear)
+	network.left.connect(_say_goodbye)
+	network.closed.connect(_lose_game)
 	_park_in_yard()
 	_open_menu()
 	add_child(camera)
@@ -87,7 +100,9 @@ func _load_settings() -> void:
 	TranslationServer.set_locale(language if language in known else phone if phone in known else "en")
 	var car: String = file.get_value("player", "car", "")
 	career_won = file.get_value("career", "valley", 0)
+	my_paints.assign(Cars.LIST.map(func(c: Dictionary) -> int: return clampi(file.get_value("paint", c.model, 0), 0, CarModel.PAINTS.size() - 1)))
 	_use(maxi(0, Cars.LIST.find_custom(func(c: Dictionary) -> bool: return c.model == car)))
+	models[0].paint(CarModel.PAINTS[my_paints[my_model]])
 
 
 func _save_settings() -> void:
@@ -95,6 +110,8 @@ func _save_settings() -> void:
 	file.set_value("player", "language", language)
 	file.set_value("player", "car", Cars.LIST[my_model].model)
 	file.set_value("career", "valley", career_won)
+	for n in Cars.LIST.size():
+		file.set_value("paint", Cars.LIST[n].model, my_paints[n])
 	file.save(settings_path)
 
 
@@ -123,6 +140,7 @@ func _save_ghost() -> void:
 func _open_menu() -> void:
 	mode = Mode.MENU
 	race = null
+	rivals.clear()
 	_call_ghost(false)
 	_pause(false)
 	cars.resize(1)
@@ -144,7 +162,7 @@ func _park_in_yard() -> void:
 	car.heading = deg_to_rad(place.z)
 	car.height = track.ground(at.x, at.y)
 	cars.assign([car])
-	previous.assign([Vector4(car.x, car.height, car.z, car.heading)])
+	previous.assign([car.pose()])
 	models[0].stop_marks()
 	camera.focus = Vector3(car.x, car.height, car.z)
 
@@ -174,15 +192,14 @@ func _stop_car() -> void:
 	car.turn = 0.0
 	car.boost_left = 0.0
 	car.rest_time = 0.0
-	previous[0] = Vector4(car.x, car.height, car.z, car.heading)
+	previous[0] = car.pose()
 
 
 ## Another car drives into the garage as the present one leaves: forwards for the next, backwards for the one before.
 func _show_car(model: int, way := 0) -> void:
 	shown_model = posmod(model, Cars.LIST.size())
 	var old := models[0]
-	models[0] = CarModel.new(Cars.LIST[shown_model], CarModel.PAINTS[0])
-	add_child(models[0])
+	models[0] = _build(Vector2i(shown_model, my_paints[shown_model]))
 	slide = -14.0 * way
 	if way == 0:
 		old.queue_free()
@@ -202,25 +219,79 @@ func _use(model: int) -> void:
 		_show_car(model)
 
 
+## Of the car shown in the garage.
+func _paint(color: int) -> void:
+	my_paints[shown_model] = color
+	models[0].paint(CarModel.PAINTS[color])
+	_save_settings()
+
+
 # ---------- Cars ----------
+
+func _build(slot: Vector2i) -> CarModel:
+	var model := CarModel.new(Cars.LIST[slot.x], CarModel.PAINTS[slot.y])
+	add_child(model)
+	return model
+
+
+func _my_slot() -> Vector2i:
+	return Vector2i(my_model, my_paints[my_model])
+
+
+## Gives a place in the race, not the player's, to a car.
+func _fill(i: int, slot: Vector2i) -> void:
+	if slots[i] == slot:
+		return
+	slots[i] = slot
+	tunings[i] = Cars.tuning(Cars.LIST[slot.x])
+	models[i].queue_free()
+	models[i] = _build(slot)
+
+
+func _load_valley() -> void:
+	if valley:
+		return
+	loading = true
+	for n in 2: # Shows it before the work starts.
+		await get_tree().process_frame
+	valley = World.new()
+	add_child(valley)
+	loading = false
+
 
 ## Against seven bots, or alone against the clock and the ghost.
 func _start_race() -> void:
-	var alone := event == "TIME TRIAL"
-	if valley == null:
-		loading = true
-		for n in 2: # Shows it before the work starts.
-			await get_tree().process_frame
-		valley = World.new()
-		add_child(valley)
-		loading = false
+	if event == "MULTIPLAYER":
+		network.start()
+		return
+	await _load_valley()
+	for i in range(1, CARS): # The bot with the player's paint takes the one the player left.
+		_fill(i, Vector2i(i % Cars.LIST.size(), 0 if i == my_paints[my_model] else i))
+	rivals.clear()
+	_line_up(1 if event == "TIME TRIAL" else CARS)
+
+
+## The host said go. On every phone its own player is the first car.
+func _start_shared_race(ids: Array[int]) -> void:
+	var others := ids.filter(func(id: int) -> bool: return id != network.me())
+	rivals.assign(([network.me()] + others).map(func(id: int) -> Rival: return Rival.new(id)))
+	for i in range(1, rivals.size()):
+		_fill(i, network.players[rivals[i].id])
+	var grid: Array[int] = []
+	grid.assign(rivals.map(func(rival: Rival) -> int: return ids.find(rival.id)))
+	_line_up(rivals.size(), grid)
+	controls.touched = true # Nobody meets an autopilot that looks like a person.
+
+
+func _line_up(count: int, grid: Array[int] = []) -> void:
 	mode = Mode.RACE
 	_enter(valley)
-	cars.assign(tunings.slice(0, 1 if alone else CARS).map(func(tuning: Tuning) -> CarState: return CarState.new(track, tuning)))
-	race = Race.new(cars, track)
-	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
+	slots[0] = _my_slot()
+	cars.assign(tunings.slice(0, count).map(func(tuning: Tuning) -> CarState: return CarState.new(track, tuning)))
+	race = Race.new(cars, track, grid)
+	previous.assign(cars.map(func(car: CarState) -> Vector4: return car.pose()))
 	_stop_effects()
-	_call_ghost(alone)
+	_call_ghost(event == "TIME TRIAL")
 	shown_place = race.order(cars, track).find(0)
 	place_age = 0.0
 	models[0].warm_up(true)
@@ -265,7 +336,7 @@ func _stop_effects() -> void:
 
 func _pause(on: bool) -> void:
 	paused = on
-	Engine.time_scale = 0.0 if on else 1.0 # Holds the simulation, the particles and the water.
+	Engine.time_scale = 0.0 if on and rivals.is_empty() else 1.0 # Holds the simulation, the particles and the water. The others do not wait.
 
 
 func _notification(what: int) -> void:
@@ -287,9 +358,12 @@ func _go_back() -> void:
 # ---------- Simulation ----------
 
 func _physics_process(delta: float) -> void:
+	var waiting := race != null and not race.has_started()
+	network.poll()
 	if mode == Mode.RACE:
-		var waiting := not race.has_started()
 		race.tick(delta)
+		if rivals and Engine.get_physics_frames() % TELL_EVERY == 0:
+			network.tell(Rival.write(race, controls.steering(), cars[0]))
 		if not race.has_started():
 			return
 		if waiting:
@@ -298,10 +372,12 @@ func _physics_process(delta: float) -> void:
 		return
 	for i in cars.size():
 		var car := cars[i]
-		previous[i] = Vector4(car.x, car.height, car.z, car.heading)
+		previous[i] = car.pose()
 		var wish: Vector2 # Steering, nitro.
 		if mode == Mode.DRIVE or i == 0 and controls.touched and not race.has_finished(0):
 			wish = Vector2(controls.steering(), float(controls.take_boost()))
+		elif i > 0 and rivals and rivals[i]:
+			wish = Vector2(rivals[i].steer, 0.0)
 		else:
 			wish = Bot.follow(car, track, i)
 			if Driving.needs_respawn(car):
@@ -320,15 +396,68 @@ func _physics_process(delta: float) -> void:
 		if controls.touched:
 			best = minf(best, race.lap_time(0))
 	var racing := not race.has_finished(0)
-	race.close_laps(cars, track)
+	race.close_laps(cars.slice(0, 1) if rivals else cars, track) # The other phones count their own.
 	if event == "TIME TRIAL" and racing:
-		recording.record(race.time, Vector4(cars[0].x, cars[0].height, cars[0].z, cars[0].heading))
+		recording.record(race.time, cars[0].pose())
 	if racing and race.has_finished(0):
 		_keep_result()
 	var place := race.order(cars, track).find(0)
 	place_age = 0.0 if place == shown_place else place_age + delta
 	if place_age > PLACE_DELAY:
 		shown_place = place
+
+
+# ---------- Other phones ----------
+
+## The valley is built before anyone meets, so that a race starts on all phones at once.
+func _open_games() -> void:
+	mode = Mode.GAMES
+	event = "MULTIPLAYER"
+	await _load_valley()
+	if mode == Mode.GAMES:
+		network.look_for_games()
+
+
+func _enter_lobby(open: bool) -> void:
+	notice = "" if open else "NO GAME"
+	if open:
+		mode = Mode.LOBBY
+	else:
+		network.look_for_games()
+
+
+func _hear(id: int, state: PackedFloat64Array) -> void:
+	var i := rivals.find_custom(func(rival: Rival) -> bool: return rival != null and rival.id == id)
+	if i < 1 or not Rival.is_state(state):
+		return
+	if id == Network.HOST:
+		race.agree(state[0] + network.delay())
+	var before := cars[i].pose()
+	rivals[i].hear(state, i, race, cars[i], track, tunings[i])
+	previous[i] += cars[i].pose() - before
+
+
+## After the finish the car goes on by itself, like all the others; before it, it leaves the race.
+func _say_goodbye(id: int) -> void:
+	var i := rivals.find_custom(func(rival: Rival) -> bool: return rival != null and rival.id == id)
+	if i < 1:
+		return
+	if race.has_finished(i):
+		rivals[i] = null
+		return
+	race.withdraw(i)
+	models[i].visible = false
+	models[i].stop()
+	for list: Array in [cars, previous, rivals]:
+		list.remove_at(i)
+	for list: Array in [models, tunings, slots]: # The place stays, at the end.
+		list.append(list.pop_at(i))
+
+
+func _lose_game() -> void:
+	_press("MENU")
+	notice = "GAME CLOSED"
+	_open_games()
 
 
 # ---------- Buttons ----------
@@ -347,6 +476,9 @@ func _press(button: String) -> void:
 		"NEXT RACE":
 			career_race += 1
 			_start_race()
+		"MULTIPLAYER": _open_games()
+		"CREATE GAME": _enter_lobby(network.create(_my_slot()))
+		"START RACE": network.start()
 		"FREE PLAY": _start_drive()
 		"YARD", "WAY BACK": _park_in_yard()
 		"GARAGE": mode = Mode.GARAGE
@@ -369,7 +501,11 @@ func _press(button: String) -> void:
 				_stop_car()
 			else:
 				_use(my_model) # Puts back the car that was only looked at.
+			network.leave()
+			notice = ""
 			_open_menu()
+		_ when button.begins_with("PAINT "): _paint(button.to_int())
+		_ when button.begins_with("GAME "): _enter_lobby(network.join(network.games[button.to_int()].address, _my_slot()))
 		_ when button.is_valid_int(): # On the career page.
 			career_race = button.to_int()
 			_start_race()
@@ -385,7 +521,10 @@ func _process(delta: float) -> void:
 	slide *= exp(-7.0 * delta)
 	for i in cars.size():
 		var car := cars[i]
-		models[i].pose(car, previous[i].lerp(Vector4(car.x, car.height, car.z, car.heading), f), delta)
+		var at := previous[i].lerp(car.pose(), f)
+		if rivals and rivals[i]:
+			at += rivals[i].fade(delta)
+		models[i].pose(car, at, delta)
 		if mode == Mode.DRIVE or mode == Mode.RACE and race.has_started():
 			models[i].drive(car, cars, tyre_marks)
 	if mode == Mode.GARAGE:

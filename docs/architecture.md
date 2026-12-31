@@ -22,7 +22,7 @@ hard to put down. Cars are unlocked and upgraded by racing, and players paint th
 | Rhythm | Restart under 1 s, launch to driving under 15 s |
 | Clarity | 4 of 5 new players drift and use nitro within 60 s, unaided |
 
-Out of scope for the first release: live online races and special race types.
+Out of scope for the first release: live races over the internet and special race types.
 
 ## 2. Constraints
 
@@ -78,7 +78,7 @@ flowchart TD
   View --> Track
 ```
 
-An arrow means "uses". Online is left out until it is designed.
+An arrow means "uses". Online is left out until the part over the internet is designed.
 
 | Module | Responsibility | Design |
 | --- | --- | --- |
@@ -91,11 +91,11 @@ An arrow means "uses". Online is left out until it is designed.
 | Progression | Classes, pieces, chests, upgrades, coins | [Draft](design/progression.md) |
 | Career | Chapters of races against bots | [Simple first version](design/career.md#first-version), the rest is a draft |
 | Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
-| Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
+| Livery | Editor, price of paint, sharing | [Main colour implemented](design/livery.md#main-colour), the rest is a draft |
 | Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
 | Menu | Lobby, garage, free play, language | [First version implemented](design/menu.md) |
 | Storage | Progress, settings, account | [Draft](design/storage.md), all proposals |
-| Online | Live races and leagues | [Idea](design/online.md), after the first release |
+| Online | Live races and leagues | [Same Wi-Fi implemented](design/online.md#same-wi-fi); the rest is an idea, after the first release |
 
 ## 6. Runtime: one simulation step
 
@@ -120,7 +120,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  M[Push to main] --> T[Three tests] --> E[Export and sign<br/>arm64 APK] --> R[GitHub release<br/>0.1.run number]
+  M[Push to main] --> T[Four tests] --> E[Export and sign<br/>arm64 APK] --> R[GitHub release<br/>0.1.run number]
   Q[Pull request] --> T
 ```
 
@@ -146,6 +146,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | No unused function, constant or variable | `tests/code.gd` |
 | No warnings; every variable has a type | Godot, set to errors in `project.godot`; `tests/code.gd` loads every script |
 | Every text in every language | `tests/scene.gd` |
+| Phones in one race see the same grid, places and times | `tests/multiplayer.gd` |
 | The feel, the lap times and the shortcuts stay as approved | `tests/run.gd` |
 | The view never changes the state of a car | Review only |
 | One implementation per concept, also when the lines differ | Review only |
@@ -179,6 +180,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | 2026-12-31 | Code rules checked by Godot itself and one test script | No new tools; the engine already has a linter | gdlint, jscpd |
 | 2026-12-31 | A second, open map to try the cars | Owner's direction: a training ground | A yard inside the valley |
 | 2026-12-31 | The local ghost keeps positions, not inputs | Still plays after the driving values change | Inputs: smaller, and planned for the weekly challenge, where the server checks them |
+| 2026-12-31 | Multiplayer on the same Wi-Fi: phones find each other, and each decides for its own car | Owner's direction: the easiest way in. Needs no server and nothing outside Godot | A code to type; rollback, still the candidate for the internet |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
 ## 10. Risks and technical debt
@@ -200,11 +202,12 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 
   | Script | Job |
   | --- | --- |
-  | `sandbox.gd` | Modes, garage, race, career, settings; joins the others |
+  | `sandbox.gd` | Modes, garage, race, career, multiplayer, settings; joins the others |
   | `controls.gd` | Fingers, keys, buttons |
   | `view_camera.gd` | Camera in a drive and on the menu |
   | `car_model.gd`, `ghost_model.gd`, `effects.gd`, `tyre_marks.gd` | A car as it looks, the ghost, particles, marks |
   | `hud.gd` | Everything drawn over the scene |
+  | `network.gd`, `rival.gd` | Other phones on the same Wi-Fi, and their cars |
   | `sky.gd` | Sky, sun, falling leaves |
   | `world.gd`, `places/` | The valley, the training ground and their places |
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test

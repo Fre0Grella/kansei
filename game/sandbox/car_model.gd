@@ -5,14 +5,17 @@ const World := preload("res://sandbox/world.gd")
 const Effects := preload("res://sandbox/effects.gd")
 const TyreMarks := preload("res://sandbox/tyre_marks.gd")
 
+## The first eight are also those of the bots.
 const PAINTS: Array[Color] = [
 	Color("8e1c17"), Color("b58a35"), Color("1f3f6b"), Color("c9c7c0"),
 	Color("2b5344"), Color("4b4358"), Color("9c5330"), Color("2b2d31"),
+	Color("6f8fa8"), Color("2f6a70"), Color("76803a"), Color("a0606c"),
 ]
 const MARK_STEP := 1.5 # Metres.
 
 var radius: float
 var wheels: Array[Node3D] = []
+var painted: Array[MeshInstance3D] = []
 var marks: Array[Vector3] = [Vector3.INF, Vector3.INF] # Where the open piece of each rear wheel starts.
 var smoke: GPUParticles3D
 var jet: GPUParticles3D
@@ -23,13 +26,13 @@ var landing: GPUParticles3D
 var confetti: GPUParticles3D
 
 
-func _init(model: Dictionary, paint: Color) -> void:
+func _init(model: Dictionary, color: Color) -> void:
 	radius = model.wheel
 	var middle: float = (model.axles.x + model.axles.y) / 2.0
 	var body: Node3D = load("res://assets/cars/%s.glb" % model.model).instantiate()
 	body.position.z = -middle
 	add_child(body)
-	_repaint(body, paint)
+	_cover(body)
 	for axle: float in [model.axles.x, model.axles.y]:
 		for x: float in [-0.83, 0.83]:
 			var hub := Node3D.new()
@@ -38,9 +41,10 @@ func _init(model: Dictionary, paint: Color) -> void:
 			var wheel: Node3D = load("res://assets/cars/wheel.glb").instantiate()
 			wheel.rotation.y = PI if x < 0 else 0.0
 			wheel.scale = Vector3.ONE * radius / 0.34
-			_repaint(wheel, paint)
+			_cover(wheel)
 			hub.add_child(wheel)
 			wheels.append(hub)
+	paint(color)
 	smoke = Effects.fading(Effects.particles(self, [Color("9c9a97"), Color("868482")], 15, 0.7, 2.1, Vector3(0, 0.3, -2.5)))
 	jet = Effects.fading(Effects.particles(self, [Color("9a9794"), Color("6f6c6b")], 8, 0.45, 1.2, Vector3(0, 0.5, -3.4)))
 	flame = Effects.flames(self, Vector3(0, 0.5, -2.1))
@@ -50,12 +54,19 @@ func _init(model: Dictionary, paint: Color) -> void:
 	confetti = Effects.burst(Effects.flakes(self, PAINTS.slice(0, 7), 90, 1.8, 0.45, Vector3(0, 1.0, 2.0), 13.0))
 
 
-## Parts named "paint" take the car's colour.
-func _repaint(model: Node3D, paint: Color) -> void:
+## Parts named "paint" wait for the car's colour, the others keep their own.
+func _cover(model: Node3D) -> void:
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var source: BaseMaterial3D = part.mesh.surface_get_material(0)
 		if not source.emission_enabled:
-			part.material_override = World._glossy(paint if source.resource_name.begins_with("paint") else source.albedo_color)
+			part.material_override = World._glossy(source.albedo_color)
+		if source.resource_name.begins_with("paint"):
+			painted.append(part)
+
+
+func paint(color: Color) -> void:
+	for part in painted:
+		part.material_override = World._glossy(color)
 
 
 ## `at` is the smoothed x, height, z and heading.

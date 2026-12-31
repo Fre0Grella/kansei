@@ -41,6 +41,8 @@ func _draw() -> void:
 		_draw_garage(buttons)
 	elif game.mode in [game.Mode.TRACKS, game.Mode.CAREER]:
 		_draw_choice()
+	elif game.mode in [game.Mode.GAMES, game.Mode.LOBBY]:
+		_draw_multiplayer()
 	elif game.mode == game.Mode.DRIVE:
 		_draw_controls()
 	elif race and race.has_finished(0):
@@ -53,7 +55,7 @@ func _draw() -> void:
 		_centred(word, Vector2(size.x / 2, size.y * 0.42), roundi(lerpf(230.0, 150.0, minf(1.0, part * 4.0))), Color(AMBER if race.has_started() else Color.WHITE, 1.0 - smoothstep(0.7, 1.0, part)))
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.55))
-		_centred(tr("PAUSED"), size / 2 - Vector2(0, 80), 60)
+		_centred(tr("RACE GOES ON" if game.rivals else "PAUSED"), size / 2 - Vector2(0, 80), 60)
 	if game.loading:
 		_centred(tr("LOADING"), size / 2, 48)
 	for button in buttons:
@@ -64,15 +66,26 @@ func _draw() -> void:
 			_draw_way_back(box)
 		elif button == "VALLEY":
 			_draw_track(box)
-		elif button not in ["PAUSE", "PREVIOUS", "NEXT"] and not button.is_valid_int():
+		elif button.begins_with("GAME "):
+			var found: Dictionary = game.network.games[button.to_int()]
+			_draw_player(box, found.slot, "%d/%d" % [found.players, game.network.MOST_PLAYERS])
+		elif button.begins_with("PAINT "):
+			_draw_paint(box, button.to_int())
+		elif has_text(button):
 			var in_use: bool = button == "USE" and game.shown_model == game.my_model
-			draw_rect(box, RED if button in ["SINGLE RACE", "USE", "RESUME", "NEXT RACE"] and not in_use or button == "RACE AGAIN" and not buttons.has("NEXT RACE") else Color(DARK, 0.8))
+			draw_rect(box, RED if button in ["SINGLE RACE", "USE", "RESUME", "NEXT RACE", "CREATE GAME", "START RACE"] and not in_use or button == "RACE AGAIN" and not buttons.has("NEXT RACE") else Color(DARK, 0.8))
 			var font_size := button_font_size(button)
 			_centred(tr("IN USE" if in_use else button), box.get_center() + Vector2(0, font_size * 0.36), font_size)
 
 
+## The others are drawn in their own way.
+static func has_text(button: String) -> bool:
+	return button not in ["LANGUAGE", "PAUSE", "PREVIOUS", "NEXT", "WAY BACK", "VALLEY"] and not button.is_valid_int() \
+		and not button.begins_with("PAINT ") and not button.begins_with("GAME ")
+
+
 static func button_font_size(button: String) -> int:
-	return 34 if button in ["CAREER", "SINGLE RACE", "TIME TRIAL", "FREE PLAY", "GARAGE", "USE"] else 24 if button == "YARD" else 30
+	return 34 if button in ["CAREER", "SINGLE RACE", "TIME TRIAL", "MULTIPLAYER", "FREE PLAY", "GARAGE", "USE", "CREATE GAME", "START RACE"] else 24 if button == "YARD" else 30
 
 
 ## All languages, with the one in use lit.
@@ -96,12 +109,53 @@ func _draw_way_back(box: Rect2) -> void:
 	_centred(tr("GO BACK"), box.position + Vector2(box.size.x / 2, 46), 16)
 
 
+## One colour for the car, with a frame round the one it has.
+func _draw_paint(box: Rect2, paint: int) -> void:
+	if game.my_paints[game.shown_model] == paint:
+		draw_rect(box.grow(5), Color.WHITE)
+	draw_rect(box, CarModel.PAINTS[paint])
+
+
+## Behind a choice, with its name on top. False while there is nothing to choose yet.
+func _draw_page() -> bool:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.45))
+	if not game.loading:
+		_centred(tr(game.event), Vector2(size.x / 2, 72), 48)
+	return not game.loading
+
+
+## The games nearby, or the players of this one.
+func _draw_multiplayer() -> void:
+	if not _draw_page():
+		return
+	var players: Dictionary[int, Vector2i] = game.network.players
+	var line := "SAME WIFI"
+	var middle := "SEARCHING" if game.network.games.is_empty() else ""
+	if game.mode == game.Mode.LOBBY:
+		line = "PLAYERS" if players else "CONNECTING"
+		middle = "" if not players or game.network.is_host() and players.size() > 1 else "WAIT PLAYERS" if game.network.is_host() else "WAIT HOST"
+	_centred(tr(line), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
+	_centred(tr(game.notice), Vector2(size.x / 2, 152), 24, AMBER)
+	_centred(tr(middle), Vector2(size.x / 2, size.y - 170), 24)
+	var n := 0
+	for id in players:
+		var row := Rect2(size.x / 2 - 420 + n % 2 * 430, 170 + n / 2 * 84, 410, 72)
+		_draw_player(row, players[id], tr("YOU") if id == game.network.me() else "")
+		n += 1
+
+
+## A paint, a car and a few words about it.
+func _draw_player(box: Rect2, slot: Vector2i, words: String) -> void:
+	draw_rect(box, Color(DARK, 0.85))
+	draw_rect(Rect2(box.position + Vector2(20, 20), Vector2(32, 32)), CarModel.PAINTS[slot.y])
+	_text(Cars.LIST[slot.x].name, box.position + Vector2(72, 47), 30)
+	_text(words, box.position + Vector2(box.size.x - 100, 47), 26, Color(1, 1, 1, 0.8))
+
+
 ## Behind the tracks and the races of the career.
 func _draw_choice() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.45))
-	if game.loading:
+	if not _draw_page():
 		return
-	_centred(tr(game.event), Vector2(size.x / 2, 72), 48)
 	if game.mode == game.Mode.TRACKS:
 		_centred(tr("CHOOSE TRACK"), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
 		return
@@ -161,7 +215,7 @@ func _draw_results() -> void:
 	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + rows * ROW_HEIGHT)
 	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
-	if cars.size() == 1:
+	if game.event == "TIME TRIAL":
 		_text(tr("TIME TRIAL"), Vector2(left, 92), 34, AMBER)
 	else:
 		_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
@@ -173,11 +227,12 @@ func _draw_results() -> void:
 		if i == 0:
 			draw_rect(Rect2(panel.position.x, y - 33, panel.size.x, ROW_HEIGHT), Color(1, 1, 1, 0.16))
 		_text(str(place + 1), Vector2(left, y), 28)
-		draw_rect(Rect2(left + 44, y - 22, 24, 24), CarModel.PAINTS[i])
-		var model: int = game.my_model if i == 0 else i % Cars.LIST.size()
-		_text(Cars.LIST[model].name + ("  " + tr("YOU") if i == 0 else ""), Vector2(left + 84, y), 26)
+		draw_rect(Rect2(left + 44, y - 22, 24, 24), CarModel.PAINTS[game.slots[i].y])
+		_text(Cars.LIST[game.slots[i].x].name + ("  " + tr("YOU") if i == 0 else ""), Vector2(left + 84, y), 26)
 		_text(_clock(race.best_laps[i]), Vector2(left + 350, y), 26)
 		_text(_clock(race.finishes[i]), Vector2(left + 510, y), 26)
+	if game.rivals and not game.network.is_host():
+		_centred(tr("WAIT HOST"), Vector2(size.x / 2, panel.end.y + 36), 24)
 	if game.ghost_model: # The time to beat.
 		var y := 146.0 + cars.size() * ROW_HEIGHT
 		draw_rect(Rect2(left + 44, y - 22, 24, 24), GhostModel.COLOR)
@@ -242,7 +297,7 @@ func _draw_map() -> void:
 	for i in range(cars.size() - 1, -1, -1):
 		var spot := to_map * Vector2(cars[i].x, cars[i].z)
 		draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)
-		draw_circle(spot, 6.0 if i == 0 else 3.5, CarModel.PAINTS[i])
+		draw_circle(spot, 6.0 if i == 0 else 3.5, CarModel.PAINTS[game.slots[i].y])
 
 
 func _draw_next_gate(to_map: Transform2D) -> void:

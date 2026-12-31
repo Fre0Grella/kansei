@@ -9,13 +9,14 @@ get past seven bots. *Kansei* (慣性) is Japanese for inertia, the idea behind 
 
 ![Eight cars drifting through the quarry](docs/images/quarry.jpg)
 
-| Race through the village | Wait at the training ground | Choose one of six cars |
+| Race through the village | Wait at the training ground | Choose one of six cars and its colour |
 | --- | --- | --- |
 | ![Cars on the cobbles](docs/images/village.jpg) | ![The menu](docs/images/menu.jpg) | ![The garage](docs/images/garage.jpg) |
 
 - **Career:** five races; finish in the first three to open the next one.
 - **Single race:** three laps of the sawmill valley, with shortcuts, a quarry and a crane to jump from.
 - **Time trial:** the same laps, alone against the clock and the ghost of your best drive.
+- **Multiplayer:** up to eight phones on the same Wi-Fi or hotspot, without accounts or codes.
 - **Free play:** an old airfield with a skid pad, ramps, a sprint and clay hairpins.
 
 ## Play
@@ -40,6 +41,7 @@ godot --path game
 godot --headless --path game -s tests/code.gd                   # rules of the architecture
 godot --headless --path game -s tests/run.gd                    # simulation
 godot --headless --fixed-fps 30 --path game -s tests/scene.gd   # a whole race in the real scene
+godot --headless --fixed-fps 30 --path game -s tests/multiplayer.gd  # three games that meet over the network
 ```
 
 Models are text: change a `.sculta` file, then rebuild it with

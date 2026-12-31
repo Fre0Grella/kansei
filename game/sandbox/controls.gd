@@ -1,7 +1,9 @@
 extends Node
 ## Fingers and keys: steering at the bottom, nitro above it, on both sides, and the buttons.
 
+const CarModel := preload("res://sandbox/car_model.gd")
 const SWIPE := 60.0 # Pixels.
+const ENTRIES: Array[String] = ["CAREER", "SINGLE RACE", "TIME TRIAL", "MULTIPLAYER", "FREE PLAY", "GARAGE"] # Of the menu.
 
 var game: Node3D
 var touches := {}
@@ -17,16 +19,29 @@ func buttons() -> Dictionary[String, Rect2]:
 	if game.loading:
 		return {}
 	if game.mode == game.Mode.MENU:
-		return {
-			"CAREER": Rect2(64, middle.y - 222, 340, 76), "SINGLE RACE": Rect2(64, middle.y - 130, 340, 76), "TIME TRIAL": Rect2(64, middle.y - 38, 340, 76),
-			"FREE PLAY": Rect2(64, middle.y + 54, 340, 76), "GARAGE": Rect2(64, middle.y + 146, 340, 76),
-			"LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
-		}
+		var languages := 72 * TranslationServer.get_loaded_locales().size()
+		var menu: Dictionary[String, Rect2] = { "LANGUAGE": Rect2(end.x - 64 - languages, 20, languages, 56) }
+		for n in ENTRIES.size():
+			menu[ENTRIES[n]] = Rect2(64, middle.y + (n - ENTRIES.size() / 2.0) * 86, 340, 72)
+		return menu
 	if game.mode == game.Mode.GARAGE:
-		return {
+		var garage: Dictionary[String, Rect2] = {
 			"MENU": Rect2(64, 20, 180, 56), "PREVIOUS": Rect2(64, middle.y - 48, 72, 96), "NEXT": Rect2(end.x - 136, middle.y - 48, 72, 96),
 			"USE": Rect2(end.x - 344, end.y - 132, 280, 92),
 		}
+		for n in CarModel.PAINTS.size(): # Two rows between the values and the button.
+			garage["PAINT %d" % n] = Rect2(middle.x - 168 + n % 6 * 66, end.y - 172 + n / 6 * 66, 56, 56)
+		return garage
+	if game.mode == game.Mode.GAMES:
+		var found: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56), "CREATE GAME": Rect2(middle.x - 170, end.y - 132, 340, 76) }
+		for number: int in game.network.games.keys().slice(0, 4):
+			found["GAME %d" % number] = row_box(found.size() - 2)
+		return found
+	if game.mode == game.Mode.LOBBY:
+		var lobby: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
+		if game.network.is_host() and game.network.players.size() > 1:
+			lobby["START RACE"] = Rect2(middle.x - 170, end.y - 132, 340, 76)
+		return lobby
 	if game.mode == game.Mode.TRACKS:
 		return { "MENU": Rect2(64, 20, 180, 56), "VALLEY": Rect2(middle.x - 256, middle.y - 150, 512, 352) }
 	if game.mode == game.Mode.CAREER:
@@ -35,9 +50,17 @@ func buttons() -> Dictionary[String, Rect2]:
 			open[str(n)] = career_box(n)
 		return open
 	if game.paused:
-		return { "RESUME": Rect2(middle.x - 130, middle.y - 30, 260, 64), "RESTART": Rect2(middle.x - 130, middle.y + 50, 260, 64), "MENU": Rect2(middle.x - 130, middle.y + 130, 260, 64) }
+		var choices: Array[String] = ["RESUME", "RESTART", "MENU"]
+		if game.rivals: # Nobody starts again alone.
+			choices.erase("RESTART")
+		var column: Dictionary[String, Rect2] = {}
+		for n in choices.size():
+			column[choices[n]] = Rect2(middle.x - 130, middle.y - 30 + n * 80, 260, 64)
+		return column
 	if game.mode == game.Mode.RACE and game.race.has_finished(0):
-		var names: Array[String] = ["MENU", "RACE AGAIN"]
+		var names: Array[String] = ["MENU"]
+		if game.rivals.is_empty() or game.network.is_host():
+			names.append("RACE AGAIN")
 		if game.event == "CAREER" and game.career_race <= game.career_won and game.career_race < game.CAREER_RACES:
 			names.append("NEXT RACE")
 		var row: Dictionary[String, Rect2] = {}
@@ -55,6 +78,11 @@ func buttons() -> Dictionary[String, Rect2]:
 func career_box(n: int) -> Rect2:
 	var middle: Vector2 = game.hud.size / 2.0
 	return Rect2(middle.x + (n - 1 - game.CAREER_RACES / 2.0) * 200 + 12, middle.y - 70, 176, 176)
+
+
+## Of a game found nearby: one below the other.
+func row_box(n: int) -> Rect2:
+	return Rect2(game.hud.size.x / 2 - 260, 170 + n * 84, 520, 72)
 
 
 ## True when the player steers.
@@ -143,7 +171,7 @@ func _key(key: Key, down: bool) -> void:
 		want_boost = true
 	else:
 		var shown := buttons()
-		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "NEXT RACE", "RACE AGAIN", "SINGLE RACE", "VALLEY", "USE"] }.get(key, []):
+		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "NEXT RACE", "RACE AGAIN", "SINGLE RACE", "VALLEY", "USE", "START RACE", "CREATE GAME"] }.get(key, []):
 			if shown.has(button):
 				game._press(button)
 				return

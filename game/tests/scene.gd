@@ -87,6 +87,10 @@ func _physics_process(_delta: float) -> bool:
 		_game._press("SINGLE RACE")
 		_game._press("VALLEY")
 		_check(_game.cars.size() == _game.CARS, "a race should have all the cars")
+		var paints: Dictionary[int, bool] = {}
+		for slot: Vector2i in _game.slots:
+			paints[slot.y] = true
+		_check(_game.slots[0].y == 3 and paints.size() == _game.CARS, "no bot should have the player's paint")
 		DirAccess.remove_absolute(SETTINGS)
 		print("FAILED: %d" % _failures if _failures else "All scene tests passed")
 		quit(1 if _failures else 0)
@@ -202,7 +206,10 @@ func _test_garage() -> void:
 	_back()
 	_check(_game.mode == _game.Mode.MENU and _game.shown_model == 0, "leaving the garage should bring the player's car back")
 	_game._press("GARAGE")
+	_game._press("PAINT 9")
+	_check(_game.models[0].painted[0].material_override.albedo_color == _game.CarModel.World._glossy(_game.CarModel.PAINTS[9]).albedo_color, "the car in the garage should take the paint at once")
 	_game._press("PREVIOUS")
+	_game._press("PAINT 3")
 	_game._press("USE")
 	_game._press("MENU")
 	TranslationServer.set_locale("en")
@@ -212,6 +219,7 @@ func _test_garage() -> void:
 	TranslationServer.set_locale("en")
 	_game._load_settings()
 	_check(_game.my_model == Cars.LIST.size() - 1 and TranslationServer.get_locale() == "it", "car and language should survive a restart")
+	_check(_game.my_paints[0] == 9 and _game.my_paints[_game.my_model] == 3 and _game.my_paints[1] == 0, "each car should keep its own paint")
 
 
 ## Every text in every language, and wide enough buttons on every screen.
@@ -230,7 +238,7 @@ func _test_texts() -> void:
 		_game.mode = mode
 		var buttons: Dictionary = _game.controls.buttons()
 		for button: String in buttons:
-			if button in ["LANGUAGE", "PAUSE", "PREVIOUS", "NEXT", "WAY BACK"] or button.is_valid_int(): # Without a text of their own.
+			if not _game.hud.has_text(button) and button != "VALLEY":
 				continue
 			_check(button in keys, "no text for the button " + button)
 			for language in TranslationServer.get_loaded_locales():

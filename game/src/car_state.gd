@@ -4,6 +4,12 @@ extends RefCounted
 
 enum Event { BOOST, JUMP, LAND, HIT, LAP }
 
+## All of the state but the events: what another phone needs to go on from here.
+const KEPT: Array[String] = [
+	"x", "z", "height", "in_air", "vx", "vz", "climb", "heading", "turn", "grip", "slip", "nitro", "boost_left", "charge_lock",
+	"off_road", "in_brush", "on_dirt", "strayed", "rest_x", "rest_z", "rest_time", "index", "progress", "furthest", "missed", "time",
+]
+
 var x: float
 var z: float
 var height := 0.0      ## Above sea level, not above the ground.
@@ -39,6 +45,20 @@ func _init(track: Track, tuning: Tuning) -> void:
 	z = track.zs[index]
 	height = track.ground(x, z)
 	heading = track.direction(index)
+
+
+func save() -> PackedFloat64Array:
+	return PackedFloat64Array(KEPT.map(func(name: String) -> float: return float(get(name))))
+
+
+func restore(saved: PackedFloat64Array) -> void:
+	for n in KEPT.size():
+		set(KEPT[n], type_convert(saved[n], typeof(get(KEPT[n]))))
+
+
+## x, height, z and heading, to draw it.
+func pose() -> Vector4:
+	return Vector4(x, height, z, heading)
 
 
 func speed() -> float:

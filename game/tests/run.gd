@@ -38,6 +38,7 @@ func _init() -> void:
 	_test_push_over_the_finish()
 	_test_race()
 	_test_ghost()
+	_test_shared_race()
 	_test_rejoins_the_road_far_ahead()
 	_test_training_ground()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
@@ -569,3 +570,35 @@ func _test_training_ground() -> void:
 		if lost.on_dirt:
 			break
 	_check(lost.on_dirt, "a car should get out of the hollow by itself")
+
+
+## Two phones: a saved car goes on exactly as the first one, and both agree on the grid and the clock.
+func _test_shared_race() -> void:
+	var tuning := Tuning.new()
+	var car := _car_at(40, 50.0)
+	for k in 200:
+		Driving.step(car, 1.0, false, _track, tuning)
+	var copy := CarState.new(_track, tuning)
+	copy.restore(car.save())
+	for k in 200:
+		Driving.step(car, -1.0, k == 0, _track, tuning)
+		Driving.step(copy, -1.0, k == 0, _track, tuning)
+	_check(car.save() == copy.save(), "a restored car should drive on exactly as the saved one")
+	for property in car.get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_check(property.name in CarState.KEPT or property.name == "events", "%s of a car should be kept" % property.name)
+
+	var mine: Array[CarState] = [_car_at(0), _car_at(0), _car_at(0)]
+	var theirs: Array[CarState] = [_car_at(0), _car_at(0), _car_at(0)]
+	var race := Race.new(mine, _track, [2, 0, 1])
+	Race.new(theirs, _track, [0, 1, 2])
+	for i in 3:
+		_check(mine[i].pose() == theirs[[2, 0, 1][i]].pose(), "both phones should line up the cars alike")
+	race.agree(5.0)
+	_check(race.time == 5.0, "a clock far off should jump")
+	race.agree(5.1)
+	_check(race.time > 5.0 and race.time < 5.05, "a clock nearly right should ease")
+	race.finishes[2] = 90.0
+	race.withdraw(1)
+	mine.remove_at(1)
+	_check(race.order(mine, _track) == [1, 0], "the others should keep their results when a car leaves")

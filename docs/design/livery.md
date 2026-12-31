@@ -1,6 +1,7 @@
 # Livery
 
-**Status:** draft, waiting for approval. Idea by the owner, 2026-12-31.
+**Status:** draft, waiting for approval. Idea by the owner, 2026-12-31. The [main colour](#main-colour) is
+implemented in the garage.
 
 Players paint their own cars, in the spirit of the emblem editor in Call of Duty. The
 paint used sets the price. This is what should make Kansei different from other racers.
@@ -13,6 +14,18 @@ paint used sets the price. This is what should make Kansei different from other 
 - Not included: images uploaded from the phone.
 
 ## Design
+
+### Main colour
+
+| Rule | Behaviour |
+| --- | --- |
+| Choice | Twelve muted paints below the car in the garage. A tap paints it at once |
+| Price | Free, until there are coins |
+| Memory | Each car keeps its own paint, on the phone |
+| Bots | The one with the same paint takes the red one, so that no two cars of a race look alike |
+| Others | In [multiplayer](online.md#same-wi-fi) everyone sees the paint; there two players can have the same |
+
+### Editor
 
 | Rule | Behaviour |
 | --- | --- |

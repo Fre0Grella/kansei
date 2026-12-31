@@ -28,6 +28,8 @@ stateDiagram-v2
   Career --> Menu: back
   Career --> Race: an open race
   Menu --> FreePlay: Free play
+  Menu --> Multiplayer: Multiplayer
+  Multiplayer --> Menu: back
   Menu --> Garage: Garage
   Menu --> Settings: Settings
   FreePlay --> Menu: back
@@ -66,6 +68,7 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | Single race | Three laps against seven bots |
 | Time trial | The same three laps, alone against the clock and the [ghost](race.md#ghost) |
 | Choice of track | After Career, Single race and Time trial: a picture and the name of each track. Only the sawmill valley for now |
+| Multiplayer | [Races with phones on the same Wi-Fi](online.md#same-wi-fi) |
 | Free play | Drives off from where the car stands |
 | Loading | The menu needs only the training ground; the valley is built at the first race, behind a loading text |
 
@@ -82,6 +85,7 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | --- | --- |
 | Choice | Swipe left or right; the chosen car slides into its pose |
 | Shown | Name, class, rarity and the bars that the race screen already has |
+| Paint | [Twelve colours](livery.md#main-colour) between the values and the Use button |
 | Owned car | Use, Upgrade, Paint |
 | Locked car | Dark outline and pieces collected, for example 7 of 20 |
 
@@ -104,12 +108,12 @@ Only what works is shown; a button that does nothing disappoints.
 
 | Part | Appears with |
 | --- | --- |
-| Career, Single race, Time trial, choice of track, Free play, Garage with all six cars unlocked, Settings, language button | **First version** |
+| Career, Single race, Time trial, Multiplayer on the same Wi-Fi, choice of track, Free play, Garage with colours and all six cars unlocked, Settings, language button | **First version** |
 | Coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
 | Shop | [Shop](shop.md) |
-| Paint | [Livery](livery.md) |
+| Paint editor | [Livery](livery.md) |
 | Weekly challenge | [Challenge](challenge.md) |
-| Multiplayer | [Online](online.md) |
+| Multiplayer over the internet | [Online](online.md) |
 
 In the first version Settings holds only sound,
 once there is any: until then its button stays hidden too.
