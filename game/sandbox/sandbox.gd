@@ -126,7 +126,8 @@ func _side(i: int, offset: float, y: float) -> Vector3:
 
 
 ## A way laid on the ground through these points. It leaves out what a bridge carries.
-## UV is metres across and along it, UV2.x half its width.
+## UV is metres across and along it, UV2 half its width and its surface (see the shader).
+## The dirt road has no straight edge.
 func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -> ArrayMesh:
 	const PIECES := 5 # Across, so that it follows the ground.
 	var st := SurfaceTool.new()
@@ -141,16 +142,28 @@ func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -
 			for at: Vector2i in [Vector2i(i, n), Vector2i(i, n + 1), Vector2i(i + 1, n + 1), Vector2i(i + 1, n)]:
 				var before := points[posmod(at.x - 1, last)] if closed else points[maxi(at.x - 1, 0)]
 				var after := points[(at.x + 1) % last] if closed else points[mini(at.x + 1, last)]
+				var surface := _surface(at.x % last) if closed else 0.0
 				var offset := (2.0 * at.y / PIECES - 1.0) * halves[at.x]
+				if at.y % PIECES == 0 and surface <= 1.0:
+					offset *= 1.0 + surface * (0.07 * sin(at.x * 2.1 + at.y) + 0.05 * sin(at.x * 5.3))
 				var p := points[at.x] + (after - before).normalized().orthogonal() * -offset
 				var y: float = maxf(track.heights[at.x % last], track.terrain(p.x, p.y)) if closed and track.is_viaduct(at.x % last, 46.0) else track.terrain(p.x, p.y)
-				corners.append([Vector3(p.x, y + lift, p.y), Vector2(offset, at.x * Track.STEP), Vector2(halves[at.x], 0)])
+				for d: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]: # No bump sticks out, slopes stay.
+					y = maxf(y, track.terrain(p.x + d.x, p.y + d.y) - 0.12)
+				corners.append([Vector3(p.x, y + lift, p.y), Vector2(offset, at.x * Track.STEP), Vector2(halves[at.x], surface)])
 			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_uv(corners[k][1])
 				st.set_uv2(corners[k][2])
 				st.add_vertex(corners[k][0])
 	st.generate_normals()
 	return st.commit()
+
+
+## Of the road at segment i: 0 asphalt, 1 dirt of the quarry, 2 deck of the viaduct.
+func _surface(i: int) -> float:
+	if track.is_viaduct(i, 46.0):
+		return 2.0
+	return smoothstep(118.0, 129.0, i) * smoothstep(320.0, 309.0, i)
 
 
 func _build_world() -> void:
@@ -188,13 +201,14 @@ func _build_world() -> void:
 	_add_mesh(_way(middle, track.halves + PackedFloat64Array([track.halves[0]]), 0.1), road)
 	middle = PackedVector2Array(track.path.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.y)))
 	var halves := PackedFloat64Array()
-	halves.resize(middle.size())
-	halves.fill(Track.LOGGING_WIDTH / 2.0)
-	_add_mesh(_way(middle, halves, 0.06), _matte(Color("6f5d45")))
+	for i in middle.size(): # A footpath, narrower than what cars may use, that opens at both ends.
+		halves.append(1.45 + 0.3 * sin(i * 0.9) + 0.25 * sin(i * 2.3) + 2.6 * maxf(smoothstep(22.0, 17.0, i), smoothstep(65.0, 69.0, i)))
+	_add_mesh(_way(middle, halves, 0.06), _matte(Color("62523e")))
 	_build_structures()
 	preload("res://sandbox/places/quarry.gd").build(self)
 	preload("res://sandbox/places/village.gd").build(self)
 	preload("res://sandbox/places/sawmill.gd").build(self)
+	preload("res://sandbox/places/road_details.gd").build(self)
 	_build_water(Rect2(-50, Track.DAM_Z, 800, 420), 0.0)
 	_build_water(Rect2(track.river_x(60) - 75, -50, 150, 50 + Track.DAM_Z), Track.LAKE_LEVEL)
 	for i in track.key_gates:
