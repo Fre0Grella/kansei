@@ -84,10 +84,10 @@ func order(cars: Array[CarState], track: Track) -> Array[int]:
 	return places
 
 
-## Segments driven, counted from the last gate passed.
+## Segments driven, counted from the last gate passed. A car can be just behind that gate.
 func _distance(car: CarState, track: Track) -> float:
 	var total := track.gates.size()
 	var gate := track.gates[posmod(car.progress, total)]
 	var way := track.direction(car.index)
 	var into := (car.x - track.xs[car.index]) * cos(way) + (car.z - track.zs[car.index]) * sin(way)
-	return floori(float(car.progress) / total) * track.count + gate + posmod(car.index - gate, track.count) + into / Track.STEP
+	return floori(float(car.progress) / total) * track.count + gate + wrapi(car.index - gate, -Track.SEARCH, track.count - Track.SEARCH) + into / Track.STEP

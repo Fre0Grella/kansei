@@ -35,6 +35,7 @@ func _init() -> void:
 	_test_gates()
 	_test_obstacle()
 	_test_touching_cars()
+	_test_push_over_the_finish()
 	_test_race()
 	_test_rejoins_the_road_far_ahead()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
@@ -461,12 +462,34 @@ func _test_touching_cars() -> void:
 			_check(slowest > 49.0, "rubbing should not cost speed")
 
 
+## A gate counts also when another car pushes this one over it.
+func _test_push_over_the_finish() -> void:
+	var lost := 0
+	for n in 40:
+		var cars: Array[CarState] = [_car_at(0, 45.0, 3.0 + n * 0.01), _car_at(0, 52.0, 6.0 + n * 0.01)]
+		for car in cars:
+			car.progress = _track.gates.size() - 1
+			car.furthest = car.progress
+		var laps := 0
+		for k in 40:
+			for car in cars:
+				Driving.step(car, 0.0, false, _track, Tuning.new())
+			Driving.touch(cars, _track)
+			for car in cars:
+				laps += car.events.count(CarState.Event.LAP)
+		lost += 2 - laps
+	_check(lost == 0, "%d of 80 laps were lost by a push at the finish" % lost)
+
+
 func _test_race() -> void:
 	var cars: Array[CarState] = [CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new())]
 	var race := Race.new(cars, _track)
 	_check(not race.has_started() and cars[0].index > _track.count - 7 and cars[0].index < _track.count, "cars should wait behind the line")
 	race.tick(Race.COUNTDOWN)
 	_check(race.has_started(), "the race should start after the countdown")
+	var car := _car_at(_track.gates[5], 0.0, 1.0)
+	car.progress = 5
+	_check(race._distance(car, _track) < _track.gates[5], "a car just behind its last gate should not gain a lap")
 	_check(race.order(cars, _track)[2] == 0, "the player should start last")
 	var grid: Array[CarState] = []
 	for i in 8:

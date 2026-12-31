@@ -243,8 +243,16 @@ static func touch(cars: Array[CarState], track: Track) -> void:
 					nz /= distance
 					var apart := (RADIUS * 2.0 - distance) * _ease(10.0)
 					var push := maxf(0.0, (b.vx - a.vx) * nx + (b.vz - a.vz) * nz) / 2.0 * _ease(30.0)
-					_shove(a, nx, nz, apart, push, track)
-					_shove(b, -nx, -nz, apart, push, track)
+					_lean(a, nx, nz, apart, push, track)
+					_lean(b, -nx, -nz, apart, push, track)
+
+
+## A push can carry a car over a gate between two steps, and that counts too.
+static func _lean(car: CarState, nx: float, nz: float, apart: float, push: float, track: Track) -> void:
+	var from_x := car.x
+	var from_z := car.z
+	_shove(car, nx, nz, apart, push, track)
+	_pass_gates(car, from_x, from_z, track)
 
 
 ## Never into a wall.
