@@ -2,13 +2,16 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 // The road in flat tones. UV is in metres: across the road from its centre, and along it
 // from the finish line. UV2.x is half the road width, UV2.y the surface:
-// 0 asphalt with clean painted lines, 1 packed dirt of the quarry, 2 the deck of the viaduct.
+// 0 asphalt with clean painted lines, 1 packed dirt of the quarry, 2 the deck of the viaduct,
+// -1 the paving stones of the village.
 
 uniform vec3 asphalt : source_color = vec3(0.355, 0.35, 0.345);
 uniform vec3 paint : source_color = vec3(0.78, 0.76, 0.71);
 uniform vec3 dirt : source_color = vec3(0.475, 0.43, 0.36);
 uniform vec3 rut : source_color = vec3(0.385, 0.34, 0.28);
 uniform vec3 gravel : source_color = vec3(0.43, 0.395, 0.335);
+uniform vec3 stone : source_color = vec3(0.51, 0.482, 0.431);
+uniform vec3 joint : source_color = vec3(0.365, 0.341, 0.306);
 uniform vec3 concrete : source_color = vec3(0.46, 0.45, 0.425);
 
 // A zigzag between -1 and 1: broken edges without a texture.
@@ -16,12 +19,36 @@ float zigzag(float x) {
 	return abs(fract(x) - 0.5) * 4.0 - 1.0;
 }
 
+float random(vec2 cell) {
+	return fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.58);
+}
+
+// Rows of stones across the road, each row and stone a little different.
+vec3 paving(vec2 at, float half_width) {
+	float row = floor(at.y / 1.15);
+	float x = at.x / 1.45 + random(vec2(row, 3.0)) * 7.0;
+	x += 0.16 * sin(x * 2.4 + row); // Uneven widths.
+	vec2 inside = abs(vec2(fract(x), fract(at.y / 1.15)) - 0.5) * vec2(1.45, 1.15); // From the middle of the stone.
+	vec2 gap = vec2(0.725, 0.575) - inside;
+	float width = fwidth(at.y) + 0.001;
+	float shade = 1.0 - 0.17 * random(vec2(floor(x), row));
+	if (abs(at.x) > half_width - 0.9) { // A gutter of long stones along both sides.
+		gap = vec2(half_width - 0.1 - abs(at.x), 0.0);
+		gap.x = min(gap.x, abs(at.x) - half_width + 0.9);
+		gap.y = (0.5 - abs(fract(at.y / 2.3) - 0.5)) * 2.3;
+		shade = 1.08 - 0.12 * random(vec2(floor(at.y / 2.3), sign(at.x)));
+	}
+	return mix(joint, stone * shade, smoothstep(0.07 - width, 0.07 + width, min(gap.x, gap.y)));
+}
+
 void fragment() {
 	float half_width = UV2.x;
 	float across = abs(UV.x);
 	float torn = 0.6 * zigzag(UV.x * 0.17 + 0.1) + 0.4 * zigzag(UV.x * 0.41 + UV.y * 0.03);
 	vec3 color;
-	if (UV2.y > 1.5) {
+	if (UV2.y < -0.5) {
+		color = paving(UV, half_width);
+	} else if (UV2.y > 1.5) {
 		// Concrete slabs, with a steel plate under each wheel track.
 		float plate = abs(across - 2.7);
 		color = plate < 1.15 ? asphalt * 1.12 : concrete;

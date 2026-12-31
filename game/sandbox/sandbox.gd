@@ -167,7 +167,7 @@ func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -
 				var after := points[(at.x + 1) % last] if closed else points[mini(at.x + 1, last)]
 				var surface := _surface(at.x % last) if closed else 0.0
 				var offset := (2.0 * at.y / PIECES - 1.0) * halves[at.x]
-				if at.y % PIECES == 0 and surface <= 1.0:
+				if at.y % PIECES == 0 and surface > 0.0 and surface <= 1.0:
 					offset *= 1.0 + surface * (0.07 * sin(at.x * 2.1 + at.y) + 0.05 * sin(at.x * 5.3))
 				var p := points[at.x] + (after - before).normalized().orthogonal() * -offset
 				var y: float = maxf(track.heights[at.x % last], track.terrain(p.x, p.y)) if closed and track.is_viaduct(at.x % last, 46.0) else track.terrain(p.x, p.y)
@@ -182,8 +182,10 @@ func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -
 	return st.commit()
 
 
-## Of the road at segment i: 0 asphalt, 1 dirt of the quarry, 2 deck of the viaduct.
+## Of the road at segment i: 0 asphalt, 1 dirt of the quarry, 2 deck of the viaduct, -1 paving of the village.
 func _surface(i: int) -> float:
+	if i >= 436 and i <= 541:
+		return -1.0
 	if track.is_viaduct(i, 46.0):
 		return 2.0
 	return smoothstep(118.0, 129.0, i) * smoothstep(320.0, 309.0, i)

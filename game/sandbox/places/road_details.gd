@@ -206,10 +206,10 @@ func _draw_wear() -> void:
 		_tyres(slide.x, slide.y, slide.z, slide.w, 0.34, 1.6, RUBBER)
 		_tyres(slide.x + 2.5, slide.y + 1.5, slide.z * 0.4, slide.w * 0.75, 0.3, 1.6, Color(RUBBER, 0.18))
 	for patch: Vector4 in [Vector4(41, 4, 7, 3.4), Vector4(61, -4, 5, 4), Vector4(327, 3.8, 6, 3.5), Vector4(390, -3.5, 9, 3),
-			Vector4(456, 3.6, 6, 3), Vector4(497, -3.6, 8, 3.2), Vector4(549, 4, 6, 4), Vector4(588, 4, 9, 3.4), Vector4(620, -4, 6, 4)]: # Repairs.
+			Vector4(549, 4, 6, 4), Vector4(588, 4, 9, 3.4), Vector4(620, -4, 6, 4)]: # Repairs.
 		_box(patch.x, patch.y, patch.z, patch.w, REPAIR, 0.05)
 		_box(patch.x + patch.z / 6.0 + 0.4, patch.y + 0.6, 2.6, patch.w * 0.6, REPAIR, 0.05)
-	for crack: Vector3 in [Vector3(43.5, 2, 5), Vector3(64, -2, -5), Vector3(330, -2, -6), Vector3(393, -2, 5), Vector3(499.5, -2, 5), Vector3(551.5, 2, 6), Vector3(591, 5, -5), Vector3(622, -6, 5)]:
+	for crack: Vector3 in [Vector3(43.5, 2, 5), Vector3(64, -2, -5), Vector3(330, -2, -6), Vector3(393, -2, 5), Vector3(551.5, 2, 6), Vector3(591, 5, -5), Vector3(622, -6, 5)]:
 		_crack(crack.x, crack.y, crack.z)
 	for puddle: Vector3 in [Vector3(58, 5.5, 3), Vector3(354.5, -6, 3.4), Vector3(405, 4.2, 3), Vector3(415, -4.6, 2.4), Vector3(480.5, 5.2, 2.6), Vector3(555, 6, 3), Vector3(616, 7, 3.6)]:
 		_puddle(puddle.x, puddle.y, puddle.z)
@@ -217,11 +217,8 @@ func _draw_wear() -> void:
 		_box(i, 0.0, 0.2, 2.0 * track.halves[i] - 1.8, REPAIR.darkened(0.2))
 
 
-## Paving at both ends and before the church, a zebra crossing and manholes.
+## A zebra crossing and manholes on the paving.
 func _draw_village() -> void:
-	for band: Vector2i in [Vector2i(449, 3), Vector2i(486, 9), Vector2i(511, 3)]: # Segment and rows of stones.
-		var half := track.halves[band.x] - 1.0
-		_paving(band.x, band.y, half)
 	for n in range(-6, 7):
 		if absf(n * 1.15) < track.halves[464] - 1.2:
 			_box(464.1, n * 1.15, 4.2, 0.6, PAINT)
@@ -230,18 +227,6 @@ func _draw_village() -> void:
 			_shape(hole.x, hole.y, range(10).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 10.0) * ring[0]), ring[1])
 		for s: float in [-0.25, 0.0, 0.25]:
 			_box(hole.x + s / Track.STEP, hole.y, 0.09, 0.7, Color("4a4946"))
-
-
-func _paving(i: float, rows: int, half: float) -> void:
-	const DEEP := 1.15
-	for n in rows: # The joints show between the stones.
-		var at := i + (n - (rows - 1) / 2.0) * DEEP / Track.STEP
-		_box(at, 0.0, DEEP + 0.02, half * 2.0, Color("5d574e"))
-		var across := -half + 0.08
-		while across < half - 0.4:
-			var width := minf(rng.randf_range(1.0, 1.9), half - 0.08 - across)
-			_box(at, across + width / 2.0, DEEP - 0.14, width - 0.12, Color("827b6e").darkened(rng.randf_range(0.0, 0.16)))
-			across += width
 
 
 ## Mud and straw that a tractor carries onto the road.
