@@ -4,7 +4,7 @@ extends SceneTree
 
 const FOLDERS: Array[String] = ["res://src", "res://sandbox", "res://sandbox/places", "res://tests"]
 ## The simulation, lowest first: a script may name itself and those before it.
-const SIMULATION: Array[String] = ["Tuning", "Cars", "Track", "TrainingGround", "CarState", "Driving", "Bot", "Race"]
+const SIMULATION: Array[String] = ["Tuning", "Cars", "Track", "TrainingGround", "CarState", "Driving", "Bot", "Race", "Ghost"]
 ## What the simulation may not know: the scene, the screen, the phone and the clock.
 const OUTSIDE := "Input|FileAccess|ConfigFile|DisplayServer|Engine|OS|Time|Node|Node2D|Node3D|Control|SceneTree|get_tree"
 const COPY := 6 # Lines in a row that may not appear twice.

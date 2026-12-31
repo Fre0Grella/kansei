@@ -37,6 +37,7 @@ func _init() -> void:
 	_test_touching_cars()
 	_test_push_over_the_finish()
 	_test_race()
+	_test_ghost()
 	_test_rejoins_the_road_far_ahead()
 	_test_training_ground()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
@@ -502,6 +503,15 @@ func _test_race() -> void:
 		_check(race.has_finished(1) == (n == Race.LAPS - 1), "a race should last %d laps" % Race.LAPS)
 	_check(race.finishes[1] == 93.0 and race.best_laps[1] == 30.0, "times should add up")
 	_check(race.order(cars, _track)[0] == 1 and race.lap(1, cars, _track) == Race.LAPS, "the first to finish should win")
+
+
+func _test_ghost() -> void:
+	var ghost := Ghost.new()
+	for n in 121: # One second, a metre every step.
+		ghost.record(n / 120.0, Vector4(n, 0, 0, 0))
+	_check(ghost.poses.size() == 31, "a ghost should keep 30 poses a second, not %d" % ghost.poses.size())
+	_check(absf(ghost.at(0.51).x - 61.2) < 1.0, "a ghost should be where the player was")
+	_check(ghost.at(-3.0).x == 0.0 and ghost.at(9.0).x == 120.0, "a ghost should wait at the start and stop at the end")
 
 
 ## Cars stay in, fly from ramp to ramp, are slower in the field and are helped only when stuck.

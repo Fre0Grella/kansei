@@ -1,6 +1,7 @@
 # Career
 
-**Status:** draft, waiting for approval. Structure discussed with the owner on 2026-12-31.
+**Status:** the [first version](#first-version) is implemented as the owner chose on 2026-12-31; the rest is
+a draft, waiting for approval. Structure discussed with the owner on 2026-12-31.
 
 Races against bots, where the player learns the maps and earns the first cars.
 
@@ -10,6 +11,18 @@ Races against bots, where the player learns the maps and earns the first cars.
 - Quick rewards at the start, more effort later.
 - Works without a connection.
 - Not included: online leagues ([Online](online.md)), rewards in detail ([Progression](progression.md)).
+
+## First version
+
+| Rule | Behaviour |
+| --- | --- |
+| Races | Five in the sawmill valley, 3 laps against the usual 7 bots. They are all alike until there are more maps or kinds of bots |
+| Going on | Finishing in the first three opens the next race, also straight from the results |
+| Autopilot | A race that the player never touched opens nothing |
+| Repeating | Open races can always be driven again |
+| Memory | On the phone |
+
+No chapters, rival, rewards or growing difficulty yet.
 
 ## Design
 

@@ -11,8 +11,9 @@ get past seven bots. *Kansei* (慣性) is Japanese for inertia, the idea behind 
 | --- | --- | --- |
 | ![Cars on the cobbles](docs/images/village.jpg) | ![The menu](docs/images/menu.jpg) | ![The garage](docs/images/garage.jpg) |
 
+- **Career:** five races; finish in the first three to open the next one.
 - **Single race:** three laps of the sawmill valley, with shortcuts, a quarry and a crane to jump from.
-- **Time trial:** the same laps, alone against the clock.
+- **Time trial:** the same laps, alone against the clock and the ghost of your best drive.
 - **Free play:** an old airfield with a skid pad, ramps, a sprint and clay hairpins.
 
 ## Play

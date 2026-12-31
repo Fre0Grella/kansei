@@ -3,6 +3,8 @@ extends Control
 ## the game. Texts are keys of texts.csv.
 
 const CarModel := preload("res://sandbox/car_model.gd")
+const GhostModel := preload("res://sandbox/ghost_model.gd")
+const VALLEY := preload("res://assets/valley.jpg")
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const DARK := Color(0.1, 0.11, 0.14, 0.6)
@@ -37,6 +39,8 @@ func _draw() -> void:
 	var buttons: Dictionary[String, Rect2] = game.controls.buttons()
 	if game.mode == game.Mode.GARAGE:
 		_draw_garage(buttons)
+	elif game.mode in [game.Mode.TRACKS, game.Mode.CAREER]:
+		_draw_choice()
 	elif game.mode == game.Mode.DRIVE:
 		_draw_controls()
 	elif race and race.has_finished(0):
@@ -58,15 +62,17 @@ func _draw() -> void:
 			_draw_languages(box)
 		elif button == "WAY BACK":
 			_draw_way_back(box)
-		elif button not in ["PAUSE", "PREVIOUS", "NEXT"]:
+		elif button == "VALLEY":
+			_draw_track(box)
+		elif button not in ["PAUSE", "PREVIOUS", "NEXT"] and not button.is_valid_int():
 			var in_use: bool = button == "USE" and game.shown_model == game.my_model
-			draw_rect(box, RED if button in ["SINGLE RACE", "USE", "RESUME", "RACE AGAIN"] and not in_use else Color(DARK, 0.8))
+			draw_rect(box, RED if button in ["SINGLE RACE", "USE", "RESUME", "NEXT RACE"] and not in_use or button == "RACE AGAIN" and not buttons.has("NEXT RACE") else Color(DARK, 0.8))
 			var font_size := button_font_size(button)
 			_centred(tr("IN USE" if in_use else button), box.get_center() + Vector2(0, font_size * 0.36), font_size)
 
 
 static func button_font_size(button: String) -> int:
-	return 34 if button in ["SINGLE RACE", "TIME TRIAL", "FREE PLAY", "GARAGE", "USE"] else 24 if button == "YARD" else 30
+	return 34 if button in ["CAREER", "SINGLE RACE", "TIME TRIAL", "FREE PLAY", "GARAGE", "USE"] else 24 if button == "YARD" else 30
 
 
 ## All languages, with the one in use lit.
@@ -88,6 +94,42 @@ func _draw_way_back(box: Rect2) -> void:
 	draw_rect(box, RED)
 	_centred(tr(reason), box.position + Vector2(box.size.x / 2, 24), 22)
 	_centred(tr("GO BACK"), box.position + Vector2(box.size.x / 2, 46), 16)
+
+
+## Behind the tracks and the races of the career.
+func _draw_choice() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.45))
+	if game.loading:
+		return
+	_centred(tr(game.event), Vector2(size.x / 2, 72), 48)
+	if game.mode == game.Mode.TRACKS:
+		_centred(tr("CHOOSE TRACK"), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
+		return
+	_centred(tr("VALLEY"), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
+	_centred(tr("OPENS NEXT"), Vector2(size.x / 2, size.y / 2 + 170), 24)
+	for n in range(1, game.CAREER_RACES + 1):
+		_draw_career_race(n)
+
+
+## Red is the one to win now, a tick is won, a lock is not open yet.
+func _draw_career_race(n: int) -> void:
+	var box: Rect2 = game.controls.career_box(n)
+	var middle := box.get_center()
+	var locked: bool = n > game.career_won + 1
+	draw_rect(box, RED if n == game.career_won + 1 else Color(DARK, 0.45 if locked else 0.85))
+	_centred(str(n), middle + Vector2(0, 14), 84, Color(1, 1, 1, 0.35 if locked else 1.0))
+	if locked:
+		draw_rect(Rect2(middle.x - 13, middle.y + 46, 26, 20), Color(1, 1, 1, 0.5))
+		draw_arc(middle + Vector2(0, 46), 8, PI, TAU, 16, Color(1, 1, 1, 0.5), 4.0, true)
+	elif n <= game.career_won:
+		draw_polyline([middle + Vector2(-16, 52), middle + Vector2(-4, 64), middle + Vector2(18, 40)], AMBER, 7.0, true)
+
+
+## A picture of the track with its name below.
+func _draw_track(box: Rect2) -> void:
+	draw_rect(box, Color(DARK, 0.9))
+	draw_texture_rect(VALLEY, Rect2(box.position, Vector2(box.size.x, box.size.x * 9.0 / 16.0)), false)
+	_centred(tr("VALLEY"), Vector2(box.get_center().x, box.end.y - 22), 30)
 
 
 ## The name of the car, its values and an arrow on each side.
@@ -115,7 +157,8 @@ func _draw_garage(buttons: Dictionary[String, Rect2]) -> void:
 func _draw_results() -> void:
 	const ROW_HEIGHT := 46.0
 	var order := race.order(cars, track)
-	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + cars.size() * ROW_HEIGHT)
+	var rows := cars.size() + int(game.ghost_model != null)
+	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + rows * ROW_HEIGHT)
 	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
 	if cars.size() == 1:
@@ -135,6 +178,11 @@ func _draw_results() -> void:
 		_text(Cars.LIST[model].name + ("  " + tr("YOU") if i == 0 else ""), Vector2(left + 84, y), 26)
 		_text(_clock(race.best_laps[i]), Vector2(left + 350, y), 26)
 		_text(_clock(race.finishes[i]), Vector2(left + 510, y), 26)
+	if game.ghost_model: # The time to beat.
+		var y := 146.0 + cars.size() * ROW_HEIGHT
+		draw_rect(Rect2(left + 44, y - 22, 24, 24), GhostModel.COLOR)
+		_text(tr("GHOST"), Vector2(left + 84, y), 26)
+		_text(_clock(game.ghost.time), Vector2(left + 510, y), 26)
 
 
 ## Faint arrows and nitro buttons that light up when touched, and the boost bar.

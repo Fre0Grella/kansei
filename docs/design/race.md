@@ -9,7 +9,7 @@ Three laps against seven bots, from a countdown to a table of results.
 
 - One tap from a finished race to the next one.
 - The race goes on behind the results.
-- Not included yet: ghost, difficulty, points, choice of track.
+- Not included yet: difficulty, points.
 
 ## Flow
 
@@ -37,6 +37,22 @@ stateDiagram-v2
 | Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it opens the [menu](menu.md) |
 | Best lap | Only laps that the player drove with the present car |
 
+## Ghost
+
+In a time trial the player drives beside their best one, as a grey-blue car that can be seen through.
+
+| Rule | Behaviour |
+| --- | --- |
+| What it repeats | The whole trial, all three laps from the grid |
+| Which one | The fastest with the present car. Each car has its own, on the phone |
+| Contact | None. It fades out where it would cover the player's car |
+| Results | Its time stands below the player's |
+| Autopilot | A trial that the player never touched leaves no ghost |
+
+[ghost.gd](../../game/src/ghost.gd) keeps 30 positions a second, about 50 KB a trial. Unlike the inputs
+planned for the [weekly challenge](challenge.md#times-and-ghosts), they still play after a change of the
+driving values.
+
 ## Interface
 
 ```gdscript
@@ -49,7 +65,7 @@ order(cars, track) -> Array[int]
 ## Testing
 
 Start behind the line, countdown, lap count, times, end after three laps and
-order. `tests/scene.gd` runs a whole race of eight bots in the real
+order. A ghost is where the player was. `tests/scene.gd` runs a whole race of eight bots in the real
 scene without drawing: all finish within 10 s of each other.
 
 ## Open questions

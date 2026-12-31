@@ -1,20 +1,23 @@
 extends Node3D
-## The game on the screen: menu, garage, free play and race, with input, cars and camera.
+## The game on the screen: menu, garage, choice of track, career, free play and race, with input, cars and camera.
 ## The valley is in world.gd, the training ground in places/training.gd, what is drawn over them in hud.gd. Design: docs/design/menu.md
 ## In a race the player car drives itself until the screen is touched, and again after the finish.
 
-enum Mode { MENU, GARAGE, DRIVE, RACE }
+enum Mode { MENU, GARAGE, TRACKS, CAREER, DRIVE, RACE }
 
 const World := preload("res://sandbox/world.gd")
 const TrainingWorld := preload("res://sandbox/places/training.gd")
 const SkyView := preload("res://sandbox/sky.gd")
 const CarModel := preload("res://sandbox/car_model.gd")
+const GhostModel := preload("res://sandbox/ghost_model.gd")
 const TyreMarks := preload("res://sandbox/tyre_marks.gd")
 const ViewCamera := preload("res://sandbox/view_camera.gd")
 const Controls := preload("res://sandbox/controls.gd")
 const Hud := preload("res://sandbox/hud.gd")
 
 const CARS := 8
+const CAREER_RACES := 5
+const CAREER_PLACES := 3 # The first ones open the next race.
 const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so that a close race does not flicker.
 
 var training := TrainingWorld.new() # The menu is here too.
@@ -31,6 +34,12 @@ var yard := randi() % TrainingGround.STARTS.size() # Where the car waits; anothe
 var settings_path := "user://settings.cfg"
 var language := "" # Empty until the player chooses one.
 var race: Race # Only during a race.
+var event := "" # What was chosen in the menu: SINGLE RACE, TIME TRIAL or CAREER.
+var career_race := 1
+var career_won := 0 # Races won in a row; the next one is open too.
+var ghost: Ghost # The best time trial with this car, empty until there is one.
+var ghost_model: GhostModel # Only in a time trial with a ghost.
+var recording: Ghost
 var paused := false
 var shown_place := 0
 var place_age := 0.0 # Seconds since the real place differs from the shown one.
@@ -77,6 +86,7 @@ func _load_settings() -> void:
 	var phone := OS.get_locale_language()
 	TranslationServer.set_locale(language if language in known else phone if phone in known else "en")
 	var car: String = file.get_value("player", "car", "")
+	career_won = file.get_value("career", "valley", 0)
 	_use(maxi(0, Cars.LIST.find_custom(func(c: Dictionary) -> bool: return c.model == car)))
 
 
@@ -84,7 +94,28 @@ func _save_settings() -> void:
 	var file := ConfigFile.new()
 	file.set_value("player", "language", language)
 	file.set_value("player", "car", Cars.LIST[my_model].model)
+	file.set_value("career", "valley", career_won)
 	file.save(settings_path)
+
+
+## One file for each car.
+func _ghost_path() -> String:
+	return "%s_valley_%s.ghost" % [settings_path.get_basename(), Cars.LIST[my_model].model]
+
+
+func _load_ghost() -> void:
+	ghost = Ghost.new()
+	var file := FileAccess.open(_ghost_path(), FileAccess.READ)
+	var saved: Variant = file.get_var() if file else null
+	if saved is Dictionary and saved.get("time") is float and saved.get("poses") is PackedVector4Array and saved.poses: # Not cut short.
+		ghost.time = saved.time
+		ghost.poses = saved.poses
+
+
+func _save_ghost() -> void:
+	var file := FileAccess.open(_ghost_path(), FileAccess.WRITE)
+	if file:
+		file.store_var({ "time": recording.time, "poses": recording.poses })
 
 
 # ---------- Menu, garage and free play ----------
@@ -92,6 +123,7 @@ func _save_settings() -> void:
 func _open_menu() -> void:
 	mode = Mode.MENU
 	race = null
+	_call_ghost(false)
 	_pause(false)
 	cars.resize(1)
 	_stop_effects()
@@ -172,8 +204,9 @@ func _use(model: int) -> void:
 
 # ---------- Cars ----------
 
-## Against seven bots, or alone against the clock.
-func _start_race(alone := false) -> void:
+## Against seven bots, or alone against the clock and the ghost.
+func _start_race() -> void:
+	var alone := event == "TIME TRIAL"
 	if valley == null:
 		loading = true
 		for n in 2: # Shows it before the work starts.
@@ -187,6 +220,7 @@ func _start_race(alone := false) -> void:
 	race = Race.new(cars, track)
 	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
 	_stop_effects()
+	_call_ghost(alone)
 	shown_place = race.order(cars, track).find(0)
 	place_age = 0.0
 	models[0].warm_up(true)
@@ -194,6 +228,32 @@ func _start_race(alone := false) -> void:
 	controls.release()
 	controls.touched = false
 	_pause(false)
+
+
+## Before each time trial. Anywhere else it only sends the last one away.
+func _call_ghost(on: bool) -> void:
+	if ghost_model:
+		ghost_model.queue_free()
+		ghost_model = null
+	if not on:
+		return
+	recording = Ghost.new()
+	_load_ghost()
+	if ghost.poses:
+		ghost_model = GhostModel.new(Cars.LIST[my_model])
+		add_child(ghost_model)
+
+
+## Keeps the best time trial and the way through the career. Drives of the autopilot do not count.
+func _keep_result() -> void:
+	if not controls.touched:
+		return
+	if event == "TIME TRIAL" and race.finishes[0] < ghost.time:
+		recording.time = race.finishes[0]
+		_save_ghost()
+	elif event == "CAREER" and career_race > career_won and race.order(cars, track).find(0) < CAREER_PLACES:
+		career_won = career_race
+		_save_settings()
 
 
 ## Ends what the drive before left on, and hides the cars that do not take part.
@@ -259,7 +319,12 @@ func _physics_process(delta: float) -> void:
 	if CarState.Event.LAP in cars[0].events and not race.has_finished(0):
 		if controls.touched:
 			best = minf(best, race.lap_time(0))
+	var racing := not race.has_finished(0)
 	race.close_laps(cars, track)
+	if event == "TIME TRIAL" and racing:
+		recording.record(race.time, Vector4(cars[0].x, cars[0].height, cars[0].z, cars[0].heading))
+	if racing and race.has_finished(0):
+		_keep_result()
 	var place := race.order(cars, track).find(0)
 	place_age = 0.0 if place == shown_place else place_age + delta
 	if place_age > PLACE_DELAY:
@@ -272,10 +337,16 @@ func _press(button: String) -> void:
 	match button:
 		"PAUSE": _pause(true)
 		"RESUME": _pause(false)
-		"RESTART", "RACE AGAIN": _start_race(cars.size() == 1)
+		"RESTART", "RACE AGAIN": _start_race()
 		"WAY BACK" when mode == Mode.RACE: Driving.respawn(cars[0], track)
-		"SINGLE RACE": _start_race()
-		"TIME TRIAL": _start_race(true)
+		"SINGLE RACE", "TIME TRIAL", "CAREER":
+			event = button
+			mode = Mode.TRACKS
+		"VALLEY" when event == "CAREER": mode = Mode.CAREER
+		"VALLEY": _start_race()
+		"NEXT RACE":
+			career_race += 1
+			_start_race()
 		"FREE PLAY": _start_drive()
 		"YARD", "WAY BACK": _park_in_yard()
 		"GARAGE": mode = Mode.GARAGE
@@ -299,6 +370,9 @@ func _press(button: String) -> void:
 			else:
 				_use(my_model) # Puts back the car that was only looked at.
 			_open_menu()
+		_ when button.is_valid_int(): # On the career page.
+			career_race = button.to_int()
+			_start_race()
 	if button != "WAY BACK": # A finger that steers goes on steering.
 		controls.release()
 
@@ -317,7 +391,9 @@ func _process(delta: float) -> void:
 	if mode == Mode.GARAGE:
 		models[0].position += models[0].basis.z.normalized() * slide
 		models[0].roll(slide - rolled)
-	if mode == Mode.MENU or mode == Mode.GARAGE:
+	if ghost_model:
+		ghost_model.haunt(ghost, race.time, models[0].position)
+	if mode != Mode.DRIVE and mode != Mode.RACE:
 		if controls.swipe_from.is_empty(): # No finger on the screen.
 			camera.go_round(cars[0], track, delta)
 		camera.show_off(cars[0], mode == Mode.MENU, track, delta)

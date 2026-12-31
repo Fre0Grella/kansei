@@ -85,11 +85,11 @@ An arrow means "uses". Online is left out until it is designed.
 | Driving | Moves a car by one fixed step: drift, nitro, jumps, obstacles, gates | [Implemented](design/driving.md) |
 | Track | Centreline, ground height, obstacles, gates | [First map approved](design/track.md): drivable with its models, waiting for the next drive |
 | Training ground | Open map to try the cars | [Built](design/training-ground.md), waiting for approval |
-| Race | Countdown, laps, order, results; the ghost later | [Implemented](design/race.md), waiting for approval |
+| Race | Countdown, laps, order, results, ghost | [Implemented](design/race.md), waiting for approval |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
 | Progression | Classes, pieces, chests, upgrades, coins | [Draft](design/progression.md) |
-| Career | Chapters of races against bots | [Draft](design/career.md) |
+| Career | Chapters of races against bots | [Simple first version](design/career.md#first-version), the rest is a draft |
 | Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
 | Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
 | Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
@@ -141,7 +141,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | Rule | Check, in CI |
 | --- | --- |
 | The simulation (`src`) does not know the scene, the screen, the phone or the clock | `tests/code.gd` |
-| Inside it, a script uses only those before it: Tuning, Cars, Track, TrainingGround, CarState, Driving, Bot, Race | `tests/code.gd` |
+| Inside it, a script uses only those before it: Tuning, Cars, Track, TrainingGround, CarState, Driving, Bot, Race, Ghost | `tests/code.gd` |
 | No six equal lines in two places | `tests/code.gd` |
 | No unused function, constant or variable | `tests/code.gd` |
 | No warnings; every variable has a type | Godot, set to errors in `project.godot`; `tests/code.gd` loads every script |
@@ -178,6 +178,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | 2026-12-31 | Every change of the game on `main` becomes a release; linear history | Owner's direction: a fresh APK at hand | Releases by tag |
 | 2026-12-31 | Code rules checked by Godot itself and one test script | No new tools; the engine already has a linter | gdlint, jscpd |
 | 2026-12-31 | A second, open map to try the cars | Owner's direction: a training ground | A yard inside the valley |
+| 2026-12-31 | The local ghost keeps positions, not inputs | Still plays after the driving values change | Inputs: smaller, and planned for the weekly challenge, where the server checks them |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
 ## 10. Risks and technical debt
@@ -199,10 +200,10 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 
   | Script | Job |
   | --- | --- |
-  | `sandbox.gd` | Modes, garage, race, settings; joins the others |
+  | `sandbox.gd` | Modes, garage, race, career, settings; joins the others |
   | `controls.gd` | Fingers, keys, buttons |
   | `view_camera.gd` | Camera in a drive and on the menu |
-  | `car_model.gd`, `effects.gd`, `tyre_marks.gd` | A car as it looks, its particles, its marks |
+  | `car_model.gd`, `ghost_model.gd`, `effects.gd`, `tyre_marks.gd` | A car as it looks, the ghost, particles, marks |
   | `hud.gd` | Everything drawn over the scene |
   | `sky.gd` | Sky, sun, falling leaves |
   | `world.gd`, `places/` | The valley, the training ground and their places |
@@ -222,7 +223,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | Boost | The short speed gain from firing nitro |
 | Verge | Slow, drivable strip beside the road |
 | Key gate | Checkpoint that must be passed for a lap to count |
-| Ghost | Replay of a lap, the player's or someone else's; it cannot be hit |
+| Ghost | Replay of a drive, the player's or someone else's; it cannot be hit |
 | Class | How strong a car is: C, B or A |
 | Rarity | How hard a car is to find within its class; rarer is also faster |
 | Piece | Part of the puzzle that unlocks a car |

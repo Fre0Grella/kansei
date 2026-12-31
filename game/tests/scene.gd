@@ -32,6 +32,8 @@ func _physics_process(_delta: float) -> bool:
 	if _steps == 1:
 		_check(_game.mode == _game.Mode.MENU and _game.track is TrainingGround and _game.valley == null, "every launch should open the menu, on the training ground")
 		_game._press("SINGLE RACE")
+		_check(_game.mode == _game.Mode.TRACKS and "VALLEY" in _game.controls.buttons(), "a race should start from the choice of track")
+		_game._press("VALLEY")
 		_check(_game.loading and _game.controls.buttons().is_empty(), "the first race should say that it is loading")
 	if _game.race == null and _restarted_at == 0:
 		return false
@@ -74,17 +76,68 @@ func _physics_process(_delta: float) -> bool:
 		_check(_start == Vector2(_game.cars[0].x, _game.cars[0].z), "the car should go back to the yard")
 		_back()
 		_game._press("TIME TRIAL")
+		_game._press("VALLEY")
 		_check(not _game.track is TrainingGround and _game.cars.size() == 1 and _game.shown_place == 0, "a time trial should be alone in the valley")
 		_game._press("RESTART")
 		_check(_game.cars.size() == 1, "a time trial should start again alone")
+		_test_ghost()
 		_game._press("MENU")
 		_check(_game.track is TrainingGround, "the menu should be on the training ground")
+		_test_career()
 		_game._press("SINGLE RACE")
+		_game._press("VALLEY")
 		_check(_game.cars.size() == _game.CARS, "a race should have all the cars")
 		DirAccess.remove_absolute(SETTINGS)
 		print("FAILED: %d" % _failures if _failures else "All scene tests passed")
 		quit(1 if _failures else 0)
 	return false
+
+
+## Ends the race now, with the player in front.
+func _finish(seconds: float) -> void:
+	_game.race.finishes[0] = seconds
+	_game._keep_result()
+
+
+## The best drive of the player comes back, also after a restart; the autopilot's and slower ones do not.
+func _test_ghost() -> void:
+	DirAccess.remove_absolute(_game._ghost_path())
+	for drive: Array in [[false, 40.0, INF], [true, 50.0, 50.0], [true, 60.0, 50.0], [true, 45.0, 45.0]]:
+		_game._press("RESTART")
+		_game.controls.touched = drive[0]
+		_game.recording.record(0.0, Vector4(1, 2, 3, 4))
+		_finish(drive[1])
+		_game._press("RACE AGAIN")
+		_check(_game.ghost.time == drive[2] and (_game.ghost_model != null) == (drive[2] < INF), "after a drive of %d s the ghost should be of %s s" % [drive[1], drive[2]])
+	_check(_game.ghost.at(0.0) == Vector4(1, 2, 3, 4), "the ghost should drive as the player did")
+	var file := FileAccess.open(_game._ghost_path(), FileAccess.WRITE)
+	file.store_var("no ghost")
+	file.close()
+	_game._load_ghost()
+	_check(_game.ghost.time == INF, "a file of something else should be no ghost")
+	DirAccess.remove_absolute(_game._ghost_path())
+
+
+## Only the first three places open the next race, and it stays open.
+func _test_career() -> void:
+	_game._press("CAREER")
+	_game._press("VALLEY")
+	_check("1" in _game.controls.buttons() and "2" not in _game.controls.buttons(), "only the first race should be open")
+	_game._press("1")
+	_check(_game.cars.size() == _game.CARS and _game.ghost_model == null, "a career race should be against bots, without a ghost")
+	_game.controls.touched = true
+	for n: int in [1, 2, 3]:
+		_game.race.finishes[n] = 90.0
+	_finish(100.0)
+	_check(_game.career_won == 0 and "NEXT RACE" not in _game.controls.buttons(), "the fourth place should open nothing")
+	_finish(80.0)
+	_check("NEXT RACE" in _game.controls.buttons(), "a win should open the next race")
+	_game._press("NEXT RACE")
+	_check(_game.career_race == 2 and _game.race.time < 0.0, "the next race should start")
+	_game.career_won = 0
+	_game._load_settings()
+	_check(_game.career_won == 1, "the career should survive a restart")
+	_game._press("MENU")
 
 
 func _back() -> void:
@@ -177,7 +230,7 @@ func _test_texts() -> void:
 		_game.mode = mode
 		var buttons: Dictionary = _game.controls.buttons()
 		for button: String in buttons:
-			if button in ["LANGUAGE", "PAUSE", "PREVIOUS", "NEXT", "WAY BACK"]: # Without a text of their own.
+			if button in ["LANGUAGE", "PAUSE", "PREVIOUS", "NEXT", "WAY BACK"] or button.is_valid_int(): # Without a text of their own.
 				continue
 			_check(button in keys, "no text for the button " + button)
 			for language in TranslationServer.get_loaded_locales():

@@ -18,8 +18,8 @@ func buttons() -> Dictionary[String, Rect2]:
 		return {}
 	if game.mode == game.Mode.MENU:
 		return {
-			"SINGLE RACE": Rect2(64, middle.y - 176, 340, 76), "TIME TRIAL": Rect2(64, middle.y - 84, 340, 76),
-			"FREE PLAY": Rect2(64, middle.y + 8, 340, 76), "GARAGE": Rect2(64, middle.y + 100, 340, 76),
+			"CAREER": Rect2(64, middle.y - 222, 340, 76), "SINGLE RACE": Rect2(64, middle.y - 130, 340, 76), "TIME TRIAL": Rect2(64, middle.y - 38, 340, 76),
+			"FREE PLAY": Rect2(64, middle.y + 54, 340, 76), "GARAGE": Rect2(64, middle.y + 146, 340, 76),
 			"LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
 		}
 	if game.mode == game.Mode.GARAGE:
@@ -27,16 +27,34 @@ func buttons() -> Dictionary[String, Rect2]:
 			"MENU": Rect2(64, 20, 180, 56), "PREVIOUS": Rect2(64, middle.y - 48, 72, 96), "NEXT": Rect2(end.x - 136, middle.y - 48, 72, 96),
 			"USE": Rect2(end.x - 344, end.y - 132, 280, 92),
 		}
+	if game.mode == game.Mode.TRACKS:
+		return { "MENU": Rect2(64, 20, 180, 56), "VALLEY": Rect2(middle.x - 256, middle.y - 150, 512, 352) }
+	if game.mode == game.Mode.CAREER:
+		var open: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
+		for n in range(1, mini(game.career_won + 1, game.CAREER_RACES) + 1):
+			open[str(n)] = career_box(n)
+		return open
 	if game.paused:
 		return { "RESUME": Rect2(middle.x - 130, middle.y - 30, 260, 64), "RESTART": Rect2(middle.x - 130, middle.y + 50, 260, 64), "MENU": Rect2(middle.x - 130, middle.y + 130, 260, 64) }
 	if game.mode == game.Mode.RACE and game.race.has_finished(0):
-		return { "MENU": Rect2(middle.x - 270, end.y - 92, 260, 64), "RACE AGAIN": Rect2(middle.x + 10, end.y - 92, 260, 64) }
+		var names: Array[String] = ["MENU", "RACE AGAIN"]
+		if game.event == "CAREER" and game.career_race <= game.career_won and game.career_race < game.CAREER_RACES:
+			names.append("NEXT RACE")
+		var row: Dictionary[String, Rect2] = {}
+		for n in names.size():
+			row[names[n]] = Rect2(middle.x + 10 + (n - names.size() / 2.0) * 280, end.y - 92, 260, 64)
+		return row
 	var shown: Dictionary[String, Rect2] = { "PAUSE": Rect2(end.x - 128, 20, 64, 64) }
 	if game.mode == game.Mode.DRIVE:
 		shown = { "MENU": Rect2(64, 20, 140, 56), "YARD": Rect2(216, 20, 330, 56) }
 	if _needs_way_back():
 		shown["WAY BACK"] = Rect2(middle.x - 150, 88, 300, 56)
 	return shown
+
+
+func career_box(n: int) -> Rect2:
+	var middle: Vector2 = game.hud.size / 2.0
+	return Rect2(middle.x + (n - 1 - game.CAREER_RACES / 2.0) * 200 + 12, middle.y - 70, 176, 176)
 
 
 ## True when the player steers.
@@ -125,7 +143,7 @@ func _key(key: Key, down: bool) -> void:
 		want_boost = true
 	else:
 		var shown := buttons()
-		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "RACE AGAIN", "SINGLE RACE", "USE"] }.get(key, []):
+		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "NEXT RACE", "RACE AGAIN", "SINGLE RACE", "VALLEY", "USE"] }.get(key, []):
 			if shown.has(button):
 				game._press(button)
 				return

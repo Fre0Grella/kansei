@@ -9,7 +9,7 @@ The first thing the player sees: their car, in a place of the game, ready to dri
 ## Goals and non-goals
 
 - The player's car is the centre of the screen.
-- One tap to the next race.
+- One tap from a finished race to the next one.
 - The first look convinces, also in videos and store images.
 - English and Italian, changed with one button.
 - Not included: controls during a race ([View](view.md#controls)); how cars are earned and
@@ -20,8 +20,13 @@ The first thing the player sees: their car, in a place of the game, ready to dri
 ```mermaid
 stateDiagram-v2
   [*] --> Menu
-  Menu --> Race: Single race
-  Menu --> TimeTrial: Time trial
+  Menu --> Tracks: Career, Single race, Time trial
+  Tracks --> Menu: back
+  Tracks --> Race: Single race
+  Tracks --> TimeTrial: Time trial
+  Tracks --> Career: Career
+  Career --> Menu: back
+  Career --> Race: an open race
   Menu --> FreePlay: Free play
   Menu --> Garage: Garage
   Menu --> Settings: Settings
@@ -57,8 +62,10 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | Car | The camera goes round it slowly, also in the garage, and turns back at an obstacle. Dragging turns the view, and it waits meanwhile. It never starts a drive by mistake |
 | Camera | Low and close; rises to the race camera when driving starts |
 | Entries | One column on the left, named as in SkidStorm. Single race, the usual choice, is red |
+| Career | [Races that open one after the other](career.md#first-version) |
 | Single race | Three laps against seven bots |
-| Time trial | The same three laps, alone against the clock |
+| Time trial | The same three laps, alone against the clock and the [ghost](race.md#ghost) |
+| Choice of track | After Career, Single race and Time trial: a picture and the name of each track. Only the sawmill valley for now |
 | Free play | Drives off from where the car stands |
 | Loading | The menu needs only the training ground; the valley is built at the first race, behind a loading text |
 
@@ -97,8 +104,8 @@ Only what works is shown; a button that does nothing disappoints.
 
 | Part | Appears with |
 | --- | --- |
-| Single race, Time trial, Free play, Garage with all six cars unlocked, Settings, language button | **First version** |
-| Career; coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
+| Career, Single race, Time trial, choice of track, Free play, Garage with all six cars unlocked, Settings, language button | **First version** |
+| Coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
 | Shop | [Shop](shop.md) |
 | Paint | [Livery](livery.md) |
 | Weekly challenge | [Challenge](challenge.md) |
