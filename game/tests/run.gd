@@ -235,7 +235,7 @@ func _test_shortcuts() -> void:
 				best = i
 		return best
 	var ways := [
-		["crane", near.call(479, 322), near.call(440, 116), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(509, 171), Vector2(521, 115), Vector2(500, 106)]],
+		["crane", near.call(479, 322), near.call(440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(512, 156), Vector2(525, 97), Vector2(496, 90)]],
 		["trail", near.call(78, 154), near.call(160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
 	]
 	var results: Array[Dictionary] = [{}, {}, {}, {}]
@@ -270,12 +270,12 @@ func _crane_jump(off: float, turning: float) -> float:
 	car.x = 502.0
 	car.z = 204.0
 	car.height = 27.0
-	car.heading = atan2(-42.0, 9.0) + deg_to_rad(off)
+	car.heading = atan2(-61.0, 13.0) + deg_to_rad(off)
 	car.vx = cos(car.heading) * 50.0
 	car.vz = sin(car.heading) * 50.0
 	var air := 0.0
 	var landed := false
-	while car.time < 10.0 and Vector2(car.x - 440.0, car.z - 116.0).length() > 14.0:
+	while car.time < 10.0 and Vector2(car.x - 440.0, car.z - 112.0).length() > 14.0:
 		var goal := (car.index + 8) % _track.count
 		var error := wrapf(atan2(_track.zs[goal] - car.z, _track.xs[goal] - car.x) - atan2(car.vz, car.vx) - car.slip * 0.6, -PI, PI)
 		var steer := signf(error) if absf(error) > 0.08 else 0.0
