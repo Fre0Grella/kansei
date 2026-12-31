@@ -33,6 +33,7 @@ stateDiagram-v2
 | Results | Half-transparent table over the race: place, car, best lap, time. Times appear as cars finish |
 | After the finish | The player's car drives itself and the camera follows it |
 | Before the first touch | The car drives itself too |
+| Bots | [bot.gd](../../game/src/bot.gd) steers them along four lanes, and the player's car when it drives itself. The simulation tests use the same driver |
 | Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it opens the [menu](menu.md) |
 | Best lap | Only laps that the player drove with the present car |
 

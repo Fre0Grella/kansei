@@ -141,7 +141,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | Rule | Check, in CI |
 | --- | --- |
 | The simulation (`src`) does not know the scene, the screen, the phone or the clock | `tests/code.gd` |
-| Inside it, a script uses only those before it: Tuning, Cars, Track, TrainingGround, CarState, Driving, Race | `tests/code.gd` |
+| Inside it, a script uses only those before it: Tuning, Cars, Track, TrainingGround, CarState, Driving, Bot, Race | `tests/code.gd` |
 | No six equal lines in two places | `tests/code.gd` |
 | No unused function, constant or variable | `tests/code.gd` |
 | No warnings; every variable has a type | Godot, set to errors in `project.godot`; `tests/code.gd` loads every script |
@@ -195,14 +195,19 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | R9 | Hits between cars look unfair online | Research netcode first; keep the simulation repeatable and apart from the scene |
 | R10 | Google asks new personal accounts for 12 testers over 14 days in a row | Gather friends with Android phones early |
 
-- `game/sandbox/` holds the playable scene until the View design is approved: menu, race and
-  input (`sandbox.gd`), valley (`world.gd`), training ground (`places/training.gd`), particles (`effects.gd`), HUD (`hud.gd`).
+- `game/sandbox/` holds the playable scene until the View design is approved:
+
+  | Script | Job |
+  | --- | --- |
+  | `sandbox.gd` | Modes, garage, race, settings; joins the others |
+  | `controls.gd` | Fingers, keys, buttons |
+  | `view_camera.gd` | Camera in a drive and on the menu |
+  | `car_model.gd`, `effects.gd`, `tyre_marks.gd` | A car as it looks, its particles, its marks |
+  | `hud.gd` | Everything drawn over the scene |
+  | `sky.gd` | Sky, sun, falling leaves |
+  | `world.gd`, `places/` | The valley, the training ground and their places |
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
   covers them.
-- `sandbox.gd` does several jobs: menu, garage, race, input, tyre marks. Split it when the View is built.
-- The bots steer in `sandbox.gd`, and `tests/run.gd` has its own driver with slightly different numbers, so
-  the simulation tests do not cover the real bots; only the scene test does. Move the rule to `src`.
-- `sawmill.gd` and `quarry.gd` each keep plants off their props in their own way (`_put`).
 - Local test APKs were built with Android build tools 35 standing in for 36. Install the
   real SDK 36 before any release.
 

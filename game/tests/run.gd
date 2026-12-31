@@ -99,7 +99,7 @@ func _test_drift_starts_late_and_runs_out() -> void:
 func _test_bot_laps() -> void:
 	var results: Array[Dictionary] = []
 	results.resize(Cars.LIST.size())
-	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: results[n] = _bot(Cars.tuning(Cars.LIST[n])), results.size())
+	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: results[n] = _bot(Cars.tuning(Cars.LIST[n]), n), results.size())
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	var averages: Array[float] = []
 	for n in results.size():
@@ -116,8 +116,8 @@ func _test_bot_laps() -> void:
 	_check(averages.max() < averages.min() * 1.06, "no car should be more than 6% slower than another")
 
 
-## Drives 3 laps along the road, or once through `line` instead of the road where given.
-func _bot(tuning: Tuning, from := 2, to := -1, line: Array[Vector2] = []) -> Dictionary:
+## The bot of the game drives 3 laps along the road, or once through `line` instead of the road where given.
+func _bot(tuning: Tuning, lane: int, from := 2, to := -1, line: Array[Vector2] = []) -> Dictionary:
 	var track := Track.new()
 	var car := CarState.new(track, tuning)
 	car.index = from
@@ -134,15 +134,12 @@ func _bot(tuning: Tuning, from := 2, to := -1, line: Array[Vector2] = []) -> Dic
 	var start := 0.0
 	var next := 0
 	for k in 120 * 150:
-		var goal := (car.index + 8) % track.count
-		var aim := Vector2(track.xs[goal], track.zs[goal])
+		var wish := Bot.follow(car, track, lane)
 		if next < line.size():
-			aim = line[next]
-			if aim.distance_to(Vector2(car.x, car.z)) < 14.0:
+			wish = Bot.towards(car, line[next])
+			if line[next].distance_to(Vector2(car.x, car.z)) < 14.0:
 				next += 1
-		var travel := atan2(car.vz, car.vx) if car.speed() > 0.1 else car.heading
-		var error := wrapf(atan2(aim.y - car.z, aim.x - car.x) - travel - car.slip * 0.6, -PI, PI)
-		Driving.step(car, signf(error) if absf(error) > 0.08 else 0.0, to < 0 and absf(error) < 0.2, track, tuning)
+		Driving.step(car, wish.x, to < 0 and wish.y > 0.0, track, tuning)
 		if Driving.needs_respawn(car):
 			Driving.respawn(car, track)
 			result.respawns += 1
@@ -248,7 +245,7 @@ func _test_shortcuts() -> void:
 		var line: Array[Vector2] = []
 		if n % 2:
 			line.assign(way[3])
-		results[n] = _bot(Tuning.new(), way[1], way[2], line), 4)
+		results[n] = _bot(Tuning.new(), 1, way[1], way[2], line), 4)
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	for n in 2:
 		var road := results[n * 2]
@@ -286,8 +283,7 @@ func _crane_jump(from: Vector2, off: float, turning: float) -> Vector2:
 	var hits := 0
 	while car.time < 10.0 and Vector2(car.x - 440.0, car.z - 112.0).length() > 14.0:
 		var goal := (car.index + 8) % _track.count
-		var error := wrapf(atan2(_track.zs[goal] - car.z, _track.xs[goal] - car.x) - atan2(car.vz, car.vx) - car.slip * 0.6, -PI, PI)
-		var steer := signf(error) if absf(error) > 0.08 else 0.0
+		var steer := Bot.towards(car, Vector2(_track.xs[goal], _track.zs[goal])).x
 		if not landed:
 			steer = -1.0 if air > 0.0 and air < turning else 0.0
 		air += Driving.DT if car.in_air else 0.0
@@ -551,11 +547,9 @@ func _test_training_ground() -> void:
 	while next < place.loop.size() * 2 and steps < 120 * 60:
 		steps += 1
 		var aim := place.loop[(next + 2) % place.loop.size()]
-		var way := Vector2(middle.x + aim.x - racer.x, middle.y + aim.y - racer.z)
 		if Vector2(middle.x + place.loop[next % place.loop.size()].x - racer.x, middle.y + place.loop[next % place.loop.size()].y - racer.z).length() < 16.0:
 			next += 1
-		var error := wrapf(way.angle() - atan2(racer.vz, racer.vx) - racer.slip * 0.6, -PI, PI)
-		Driving.step(racer, signf(error) if absf(error) > 0.08 else 0.0, false, place, Tuning.new())
+		Driving.step(racer, Bot.towards(racer, middle + Vector2(aim.x, aim.y)).x, false, place, Tuning.new())
 		wide += int(racer.off_road)
 	print("Clay loop: %.1f s a lap, %.1f nitro, %d%% off it" % [steps / 240.0, racer.nitro, 100 * wide / steps])
 	_check(steps < 120 * 40 and racer.nitro >= 1.0 and wide < steps / 5, "the clay loop should be driven in drifts")

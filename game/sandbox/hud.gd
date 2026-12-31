@@ -2,6 +2,7 @@ extends Control
 ## Everything drawn over the valley: menu, garage, controls, lap, times, map, results. It only reads
 ## the game. Texts are keys of texts.csv.
 
+const CarModel := preload("res://sandbox/car_model.gd")
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const DARK := Color(0.1, 0.11, 0.14, 0.6)
@@ -33,7 +34,7 @@ func _draw() -> void:
 	race = game.race
 	cars = game.cars
 	track = game.world.track
-	var buttons: Dictionary[String, Rect2] = game._buttons()
+	var buttons: Dictionary[String, Rect2] = game.controls.buttons()
 	if game.mode == game.Mode.GARAGE:
 		_draw_garage(buttons)
 	elif game.mode == game.Mode.DRIVE:
@@ -129,7 +130,7 @@ func _draw_results() -> void:
 		if i == 0:
 			draw_rect(Rect2(panel.position.x, y - 33, panel.size.x, ROW_HEIGHT), Color(1, 1, 1, 0.16))
 		_text(str(place + 1), Vector2(left, y), 28)
-		draw_rect(Rect2(left + 44, y - 22, 24, 24), game.PAINTS[i])
+		draw_rect(Rect2(left + 44, y - 22, 24, 24), CarModel.PAINTS[i])
 		var model: int = game.my_model if i == 0 else i % Cars.LIST.size()
 		_text(Cars.LIST[model].name + ("  " + tr("YOU") if i == 0 else ""), Vector2(left + 84, y), 26)
 		_text(_clock(race.best_laps[i]), Vector2(left + 350, y), 26)
@@ -144,10 +145,10 @@ func _draw_controls() -> void:
 		var d := -1.0 if side == "L" else 1.0
 		var at := Vector2(size.x / 2 + d * (size.x / 2 - 110), size.y - 95)
 		var arrow: PackedVector2Array = [Vector2(40, 0), Vector2(2, -34), Vector2(2, -14), Vector2(-34, -14), Vector2(-34, 14), Vector2(2, 14), Vector2(2, 34)]
-		draw_colored_polygon(Transform2D(0, Vector2(d, 1), 0, at) * arrow, Color(1, 1, 1, 0.65 if game._pressed(side) else 0.25))
+		draw_colored_polygon(Transform2D(0, Vector2(d, 1), 0, at) * arrow, Color(1, 1, 1, 0.65 if game.controls.pressed(side) else 0.25))
 		var nitro := at - Vector2(0, 165)
 		var tone := Color(AMBER, 0.75) if charged else Color(1, 1, 1, 0.25)
-		if game._pressed("N" + side):
+		if game.controls.pressed("N" + side):
 			tone.a = 1.0
 		draw_circle(nitro, 36, Color(tone, tone.a * 0.3))
 		draw_arc(nitro, 36, 0, TAU, 40, tone, 4.0, true)
@@ -193,7 +194,7 @@ func _draw_map() -> void:
 	for i in range(cars.size() - 1, -1, -1):
 		var spot := to_map * Vector2(cars[i].x, cars[i].z)
 		draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)
-		draw_circle(spot, 6.0 if i == 0 else 3.5, game.PAINTS[i])
+		draw_circle(spot, 6.0 if i == 0 else 3.5, CarModel.PAINTS[i])
 
 
 func _draw_next_gate(to_map: Transform2D) -> void:

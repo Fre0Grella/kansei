@@ -32,7 +32,7 @@ func _physics_process(_delta: float) -> bool:
 	if _steps == 1:
 		_check(_game.mode == _game.Mode.MENU and _game.track is TrainingGround and _game.valley == null, "every launch should open the menu, on the training ground")
 		_game._press("SINGLE RACE")
-		_check(_game.loading and _game._buttons().is_empty(), "the first race should say that it is loading")
+		_check(_game.loading and _game.controls.buttons().is_empty(), "the first race should say that it is loading")
 	if _game.race == null and _restarted_at == 0:
 		return false
 	if _restarted_at == 0:
@@ -48,7 +48,7 @@ func _physics_process(_delta: float) -> bool:
 	elif _steps == _restarted_at + 60:
 		for i in range(1, _game.CARS): # The player's own effects are warming up, unseen.
 			for effect: String in ["smoke", "flame", "jet", "dirt"]:
-				_check(not _game.nodes[i][effect].emitting, "a car on the grid should not make " + effect)
+				_check(not _game.models[i][effect].emitting, "a car on the grid should not make " + effect)
 		_check(_game.shown_place == _game.CARS - 1, "the player should start last again")
 		_game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 		_check(_game.paused, "back should pause a race, not close the game")
@@ -95,7 +95,7 @@ func _finger(at: Vector2, down: bool) -> void:
 	var event := InputEventScreenTouch.new()
 	event.position = at
 	event.pressed = down
-	_game._input(event)
+	_game.controls._input(event)
 
 
 ## At every start the camera has room all around, and a car that goes straight on hits nothing at first.
@@ -105,7 +105,7 @@ func _test_starts() -> void:
 		_game.yard = n
 		_game._park_in_yard()
 		for k in 24:
-			_check(_game._is_clear(k * TAU / 24.0), "the camera should see the car at start %d from %d degrees" % [n, k * 15])
+			_check(_game.camera.is_clear(k * TAU / 24.0, _game.cars[0], _game.track), "the camera should see the car at start %d from %d degrees" % [n, k * 15])
 		var car: CarState = _game.cars[0]
 		var from := Vector2(car.x, car.z)
 		for k in 120 * 3:
@@ -118,23 +118,23 @@ func _test_starts() -> void:
 
 ## The camera goes round the car by itself, waits for a finger, and turns back at an obstacle.
 func _test_menu_camera() -> void:
-	var before: float = _game.menu_turn
+	var before: float = _game.camera.menu_turn
 	_game._process(0.1)
-	_check(_game.menu_turn != before, "the menu camera should go round the car")
+	_check(_game.camera.menu_turn != before, "the menu camera should go round the car")
 	_finger(Vector2(900, 300), true)
-	before = _game.menu_turn
+	before = _game.camera.menu_turn
 	_game._process(0.1)
-	_check(_game.menu_turn == before, "the menu camera should wait for the finger")
+	_check(_game.camera.menu_turn == before, "the menu camera should wait for the finger")
 	_finger(Vector2(900, 300), false)
 	var car: CarState = _game.cars[0]
 	var at := Vector2(car.x, car.z)
 	car.x = TrainingGround.MIDDLE.x + TrainingGround.TOWER.x # In front of the tower.
 	car.z = TrainingGround.MIDDLE.y + TrainingGround.TOWER.y + 9.0
-	_game.menu_turn = _game._clear_turn()
+	_game.camera.face(car, _game.track)
 	var blocked := 0
 	for n in 1200:
-		_game._turn_menu(0.1)
-		blocked += int(not _game._is_clear(_game.menu_turn))
+		_game.camera.go_round(car, _game.track, 0.1)
+		blocked += int(not _game.camera.is_clear(_game.camera.menu_turn, car, _game.track))
 	_check(blocked == 0, "the menu camera should not go through the tower")
 	car.x = at.x
 	car.z = at.y
@@ -175,7 +175,7 @@ func _test_texts() -> void:
 	var before: int = _game.mode
 	for mode: int in _game.Mode.values():
 		_game.mode = mode
-		var buttons: Dictionary = _game._buttons()
+		var buttons: Dictionary = _game.controls.buttons()
 		for button: String in buttons:
 			if button in ["LANGUAGE", "PAUSE", "PREVIOUS", "NEXT", "WAY BACK"]: # Without a text of their own.
 				continue
