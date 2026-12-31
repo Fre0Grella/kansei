@@ -1,0 +1,6 @@
+# One 5 m piece of the crane jib (along y) with open sides, for its last part: only a striped kerb at the deck's edge.
+chords = union([box(0.3,5.02,0.3,at=(sx*4.75,0,-0.14)) for sx in [-1,1]] + [box(0.42,5.02,0.42,at=(0,0,-3.1))]) | mat("yellow",color=(0.76,0.53,0.1)) | flat()
+webs = union([box(5.45,0.2,0.2,at=(sx*2.35,-2.4,-1.65),rot=(0,-sx*32,0)) for sx in [-1,1]] + [box(9.4,0.24,0.24,at=(0,-2.4,-0.3))] + [box(0.14,2.7,0.14,at=(sx*4.2,s*1.25,-0.14),rot=(0,0,sx*s*20)) for sx in [-1,1] for s in [-1,1]]) | mat("yellow",color=(0.68,0.47,0.09)) | flat()
+plates = union([box(7.4,1.17,0.14,at=(0,-1.875+k*1.25,-0.02)) for k in range(0,4)]) | mat("steel",color=(0.38,0.39,0.4)) | flat()
+red = union([box(0.5,1.25,0.1,at=(sx*4.4,-1.875+k*2.5,0.04)) for sx in [-1,1] for k in range(0,2)]) | mat("red",color=(0.66,0.2,0.14)) | flat()
+white = union([box(0.5,1.25,0.1,at=(sx*4.4,-0.625+k*2.5,0.04)) for sx in [-1,1] for k in range(0,2)]) | mat("white",color=(0.85,0.83,0.78)) | flat()

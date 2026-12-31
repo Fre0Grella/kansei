@@ -75,6 +75,7 @@ static func _build_crane(world: Node3D) -> void:
 	const FIRST := 12.0 # Metres along the deck, where it is clear of the road.
 	const MAST := 27.0 # There the crag has dropped away, so that the mast is seen.
 	const APEX := 14.2
+	const OPEN := 3 # Pieces without sides at the end, as in Track.
 	var deck: Dictionary = world.track.decks.filter(func(d: Dictionary) -> bool: return d.look == "crane")[0]
 	var ahead: Vector3 = (deck.b - deck.a).normalized()
 	var right := ahead.cross(Vector3.UP)
@@ -85,8 +86,10 @@ static func _build_crane(world: Node3D) -> void:
 	var length: float = deck.a.distance_to(deck.b) - FIRST
 	world._place("hook", [Transform3D(basis, on_jib.call(length + FIRST - 6.0, 5.6))])
 	var amount := roundi(length / 5.0)
-	world._place("boom", range(amount).map(func(n: int) -> Transform3D:
-		return Transform3D(basis * Basis.from_scale(Vector3(1, 1, length / amount / 5.0)), on_jib.call(FIRST + (n + 0.5) * length / amount, 0.0, 0.05))))
+	var pieces_at := range(amount).map(func(n: int) -> Transform3D:
+		return Transform3D(basis * Basis.from_scale(Vector3(1, 1, length / amount / 5.0)), on_jib.call(FIRST + (n + 0.5) * length / amount, 0.0, 0.05)))
+	world._place("boom", pieces_at.slice(0, -OPEN))
+	world._place("boomtip", pieces_at.slice(-OPEN))
 	var top: Vector3 = on_jib.call(MAST, 0.0, -4.8)
 	var height: float = top.y - world.track.terrain(top.x, top.z) + 1.0
 	var pieces := ceili(height / 5.0)
@@ -96,7 +99,7 @@ static func _build_crane(world: Node3D) -> void:
 
 	var bars: Array = []
 	for s: float in [-1.0, 1.0]:
-		for end: Vector2 in [Vector2(MAST - 10.0, 1.9), Vector2(MAST + 16.0, 1.4), Vector2(length + FIRST - 2.0, 1.4)]:
+		for end: Vector2 in [Vector2(MAST - 10.0, 1.9), Vector2(MAST + 16.0, 1.4), Vector2(length + FIRST - 16.5, 1.4)]:
 			var from: Vector3 = on_jib.call(MAST, s * 2.7, APEX)
 			var to: Vector3 = on_jib.call(end.x, s * 4.75, end.y)
 			bars.append(Transform3D(Basis.looking_at(to - from) * Basis.from_scale(Vector3(0.24, 0.24, from.distance_to(to))), (from + to) / 2.0))

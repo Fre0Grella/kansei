@@ -60,9 +60,9 @@ const PIT_FLOOR := 2.0
 const HILL := Vector2(504, 212)        ## The crag that carries the highest bend.
 const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the road climbs around it.
 const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
-const LANDING: Array[Vector2] = [Vector2(513, 152), Vector2(525, 97), Vector2(523, 66), Vector2(484, 82)] ## Clear way from the tip of the crane to the road, and room beyond it.
-const CLEARING := 14.0                 ## Metres without trees on each side of it.
-const GROVE := Vector2(515, 112)       ## Middle of the wood around it.
+const LANDING: Array[Vector2] = [Vector2(514, 110), Vector2(525, 110), Vector2(527, 95), Vector2(496, 82)] ## The only gap in the wood under the crane: cars that leave the last quarter of its arm come down here.
+const CLEARING := 8.0                  ## Metres without trees on each side of it.
+const GROVE := Vector2(518, 102)       ## Middle of the wood around it.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
 ## Size of each kind of village house: along its front, height of its walls, depth.
 const HOUSE_SIZES := {
@@ -94,7 +94,7 @@ const FILE_CELL := 8.0                 ## Of the lookup of solid things.
 const SHOULDER := 5.0                  ## Level ground beside the road; less in the quarry.
 
 const GATE_SPACING := 62.0
-const SHORTCUT_GATES: Array[int] = [278, 552] ## Just before the crane and the trail, so that a failed try costs little.
+const SHORTCUT_GATES: Array[int] = [264, 552] ## In the middle of the viaduct before the crane, and just before the trail.
 const GATE_REACH := 28.0               ## Metres each side of the centreline, so well beyond the road.
 ## A lap needs the finish and the gates nearest to these points; all others may be skipped.
 const KEY_POINTS: Array[Vector2] = [Vector2(592, 310), Vector2(455, 111), Vector2(204, 100), Vector2(72, 130)]
@@ -281,19 +281,21 @@ func _build_bridge_and_dam() -> void:
 	add_deck(_at(middle + gap + 1, 0.0, 11.0), _at(east + 3, 0.0, heights[east + 3]), 15.0, 1.0, "planks")
 	# The level arm of a tower crane at the highest bend: cars fly off its tip to the dam road.
 	add_deck(Vector3(500, 27.0, 213), Vector3(513, 27.0, 152), 9.0, 1.0, "crane")
-	for side: float in [-4.6, 4.6]: # Its lattice keeps cars on the arm: the only way off is the tip.
+	for side: float in [-4.6, 4.6]: # Its lattice keeps cars on the arm, up to the last quarter.
 		var across := Vector3(61, 0, 13).normalized() * side
-		add_deck(Vector3(502.1, 28.2, 203) + across, Vector3(513, 28.2, 152) + across, 0.8, 2.0, "crane")
-	# A wood around a wide landing: a crooked jump costs some time, but a car can always drive out.
+		add_deck(Vector3(502.1, 28.2, 203) + across, Vector3(509.7, 28.2, 167.5) + across, 0.8, 2.0, "crane")
+	# A dense wood up to the road and beyond its bend: only a jump off the end of the arm, turned in time, gets through.
 	var random := RandomNumberGenerator.new()
-	random.seed = 7
-	const ROOM := 6.3
+	random.seed = 26 # Of 40 tried, the one that best lets good jumps through and stops the others.
+	const ROOM := 4.7
 	for column in int(112 / ROOM):
-		for row in int(126 / ROOM):
-			var at := Vector2(462 + (column + (row % 2) * 0.5) * ROOM, 48 + row * ROOM) + Vector2(random.randf(), random.randf()) * 3.4
-			if landing_distance(at.x, at.y) > CLEARING and at.y < 180.0 and random.randf() * 26.0 < 64.0 - at.distance_to(GROVE) - noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 34.0 and not is_way(at.x, at.y, 3.5) and terrain(at.x, at.y) < 16.0:
+		for row in int(150 / ROOM):
+			var at := Vector2(462 + (column + (row % 2) * 0.5) * ROOM, 26 + row * ROOM) + Vector2(random.randf(), random.randf()) * 3.2
+			var from_middle := at.distance_to(Geometry2D.get_closest_point_to_segment(at, GROVE, Vector2(508, 145)))
+			var chance := random.randf() # Drawn for every place, so that one tree less does not move the others.
+			if landing_distance(at.x, at.y) > CLEARING and at.y < 180.0 and chance * 18.0 < 58.0 - from_middle - noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 30.0 and not is_way(at.x, at.y, 5.5) and terrain(at.x, at.y) < 16.0:
 				grove.append(at)
-				add_obstacle(at.x, at.y, 0.7)
+				add_obstacle(at.x, at.y, 1.0)
 	for i in count:
 		if is_viaduct(i, 46.0): # Rests on solid ground at both ends. Slabs overlap, to close the bend.
 			var along := (_at(i + 1, 0.0, heights[i + 1]) - _at(i, 0.0, heights[i])) * 0.25

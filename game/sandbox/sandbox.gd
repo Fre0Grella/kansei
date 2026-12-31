@@ -734,12 +734,12 @@ func _build_model(model: Dictionary, paint: Color) -> Dictionary:
 			wheels.append(hub)
 	return {
 		"root": root, "wheels": wheels, "marks": [Vector3.INF, Vector3.INF], "radius": model.wheel,
-		"smoke": _particles(root, [Color("9c9a97"), Color("868482")], 15, 0.7, 2.1, Vector3(0, 0.3, -2.5)),
-		"jet": _particles(root, [Color("9a9794"), Color("6f6c6b")], 8, 0.45, 1.2, Vector3(0, 0.5, -3.4)),
+		"smoke": _fading(_particles(root, [Color("9c9a97"), Color("868482")], 15, 0.7, 2.1, Vector3(0, 0.3, -2.5))),
+		"jet": _fading(_particles(root, [Color("9a9794"), Color("6f6c6b")], 8, 0.45, 1.2, Vector3(0, 0.5, -3.4))),
 		"flame": _flames(root, Vector3(0, 0.5, -2.1)),
 		"dirt": _flakes(root, [Color("4c5a2b"), Color("6b5a45"), Color("4d4033")], 50, 0.7, 0.55, Vector3(0, 0.2, -1.5), 5.0),
 		"sparks": _burst(_flakes(root, [Color("fff3b0"), Color("ffb02e")], 22, 0.45, 0.28, Vector3(0, 0.6, 1.4), 11.0)),
-		"landing": _burst(_particles(root, [Color("a89a82"), Color("8f836e")], 18, 0.6, 1.2, Vector3(0, 0.2, 0), 7.0, 85.0)),
+		"landing": _burst(_fading(_particles(root, [Color("a89a82"), Color("8f836e")], 18, 0.6, 1.2, Vector3(0, 0.2, 0), 7.0, 85.0))),
 		"confetti": _burst(_flakes(root, PAINTS.slice(0, 7), 90, 1.8, 0.45, Vector3(0, 1.0, 2.0), 13.0)),
 	}
 
@@ -857,6 +857,20 @@ func _gem(size: Vector3, sides: int, rings: int) -> ArrayMesh:
 		st.add_vertex(v * size)
 	st.generate_normals()
 	return st.commit()
+
+
+## Makes puffs start solid and fade to nothing.
+func _fading(particles: GPUParticles3D) -> GPUParticles3D:
+	var fade := GradientTexture1D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.6, 1.0])
+	fade.gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)])
+	particles.process_material.color_ramp = fade
+	var material: StandardMaterial3D = particles.draw_pass_1.surface_get_material(0)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS # Puffs hide those behind them, so that a group does not add up to white.
+	material.render_priority = 1 # After the tyre marks, or it would cut holes in them.
+	return particles
 
 
 ## Long shards out of the exhausts, yellow then red, that move with the car.
@@ -1070,6 +1084,11 @@ func _process(delta: float) -> void:
 		if not race.has_started():
 			continue
 		node.smoke.emitting = drifting
+		var crowd := 0.0 # Cars close by: their smoke adds up, so each puff lives shorter.
+		for other in cars:
+			crowd += clampf(1.5 - Vector2(other.x - car.x, other.z - car.z).length() / 20.0, 0.0, 1.0)
+		node.smoke.speed_scale = minf(1.0 + 0.4 * (crowd - 1.0), 2.2) # The car itself counts as 1.
+		node.smoke.amount_ratio = 1.0 / node.smoke.speed_scale
 		node.jet.emitting = car.boost_left > 0.0
 		node.flame.emitting = car.boost_left > 0.0
 		node.dirt.emitting = car.off_road and not car.in_air and car.speed() > 10.0

@@ -8,7 +8,7 @@ varying flat float strength;
 
 void vertex() {
 	float age = mod(now - INSTANCE_CUSTOM.r + clock, clock);
-	strength = 0.5 * (1.0 - smoothstep(5.0, 14.0, age));
+	strength = 0.5 * (1.0 - smoothstep(3.0, 9.0, age));
 }
 
 void fragment() {

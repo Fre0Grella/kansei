@@ -256,28 +256,32 @@ func _test_shortcuts() -> void:
 		_check(road.time - cut.time > 0.2 and road.time - cut.time < 2.0, ways[n][0] + " should save up to 2 s")
 
 
-## Off the crane, turning in the air always pays off; forgetting to costs little.
+## Only a jump off the end of the crane, turned in the air, gets through the wood.
 func _test_crane_jump() -> void:
 	const ROAD := 5.8 # Seconds along the road between the same places.
-	for off: float in [-8.0, -3.0, 0.0, 3.0, 8.0]:
-		var turned := _crane_jump(off, 1.0)
-		var straight := _crane_jump(off, 0.0)
-		print("Crane jump, %+d degrees: turned %.1f s, not turned %.1f s" % [off, turned, straight])
-		_check(turned < ROAD - 0.3 and turned > ROAD - 2.0, "a turned jump should save up to 2 s")
-		_check(straight > turned + 0.2 and straight < ROAD + 1.5, "a jump without turning should cost at most 1.5 s")
+	const START := Vector2(502, 204)
+	for off: float in [-2.0, 1.0, 4.0]:
+		var turned := _crane_jump(START, off, 1.0)
+		var straight := _crane_jump(START, off, 0.0)
+		print("Crane jump, %+d degrees: turned %.1f s, not turned %.1f s" % [off, turned.x, straight.x])
+		_check(turned.y == 0 and turned.x < ROAD - 0.3 and turned.x > ROAD - 2.0, "a turned jump should be clean and save up to 2 s")
+		_check(straight.x > turned.x + 1.2, "a jump without turning should cost the gain")
+	for beside: Vector2 in [Vector2(500, 182), Vector2(512, 185)]: # Half way along the arm.
+		_check(_crane_jump(beside, 0.0, 1.0).x > ROAD + 2.0, "a car that leaves the arm early should not get through")
 
 
-## Seconds from the arm to the dam road, leaving `off` degrees askew and steering left for `turning` s in the air.
-func _crane_jump(off: float, turning: float) -> float:
+## Seconds from the arm to the dam road and trees hit, `off` degrees askew and steering left for `turning` s in the air.
+func _crane_jump(from: Vector2, off: float, turning: float) -> Vector2:
 	var car := _car_at(290)
-	car.x = 502.0
-	car.z = 204.0
+	car.x = from.x
+	car.z = from.y
 	car.height = 27.0
 	car.heading = atan2(-61.0, 13.0) + deg_to_rad(off)
 	car.vx = cos(car.heading) * 50.0
 	car.vz = sin(car.heading) * 50.0
 	var air := 0.0
 	var landed := false
+	var hits := 0
 	while car.time < 10.0 and Vector2(car.x - 440.0, car.z - 112.0).length() > 14.0:
 		var goal := (car.index + 8) % _track.count
 		var error := wrapf(atan2(_track.zs[goal] - car.z, _track.xs[goal] - car.x) - atan2(car.vz, car.vx) - car.slip * 0.6, -PI, PI)
@@ -286,8 +290,9 @@ func _crane_jump(off: float, turning: float) -> float:
 			steer = -1.0 if air > 0.0 and air < turning else 0.0
 		air += Driving.DT if car.in_air else 0.0
 		Driving.step(car, steer, false, _track, Tuning.new())
+		hits += car.events.count(CarState.Event.HIT)
 		landed = landed or air > 0.5 and not car.in_air
-	return car.time
+	return Vector2(car.time, hits)
 
 
 ## The way back is offered only when the car is stuck, far away or missed a key gate.

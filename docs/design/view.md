@@ -21,9 +21,9 @@ close camera and controls that almost disappear.
 | Light | High warm sun from the far right of the screen, as in the reference videos: short shadows fall towards the viewer. Bluish fill light, so shadows are never black |
 | Materials | Everything matte except car paint, glass and rims, which mirror the sky |
 | Road | Two flat greys, clean lines, kerbs only in corners |
-| Particles | Smoke, boost flame and landing dust are solid lumps with flat faces that shrink away; dirt, sparks, leaves and lap confetti are small scraps |
+| Particles | Smoke, boost flame and landing dust are lumps with flat faces that shrink away; smoke and dust start solid and fade out, smoke up to about twice as fast when cars are close together; dirt, sparks, leaves and lap confetti are small scraps |
 | Roofs and tops | Carry the detail, because the camera looks down |
-| Tyre marks | Stay dark for 5 s, then fade until 14 s |
+| Tyre marks | Stay dark for 3 s, then fade until 9 s |
 | Triangles | Car body 700 to 1,500, wheel 666: lighter models were tried and looked poor; tree under 350, building under 500 |
 
 ## Camera
