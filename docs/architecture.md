@@ -23,7 +23,7 @@ and purchases.
 ## 2. Constraints
 
 - Native Android app, not a web app. Other platforms are not planned.
-- Reference phone: Realme 9 Pro (Snapdragon 695, Adreno 619, 120 Hz screen).
+- Reference phone: Realme 9 Pro+ (RMX3393: Dimensity 920, Mali-G68 MC4, 90 Hz screen, Android 14).
 - Works fully offline.
 - Original name, art, sounds and tracks. No real car brands or recognisable models.
 - Low-poly look: realistic car proportions, faceted surfaces, flat colours,
@@ -121,7 +121,7 @@ key never enters the repository.
 
 | ID | Risk | Response |
 | --- | --- | --- |
-| R1 | Godot 3D is too slow or stutters on mid-range phones | First task: one track, 8 cars of 3,000 triangles, shadows, smoke and trails on the reference phone, with both the Mobile and Compatibility renderers. If it misses the smoothness target after optimisation, repeat in Unity. **Status:** scene and APKs ready in `game/spike/`, not yet measured on the phone |
+| R1 | Godot 3D is too slow or stutters on mid-range phones | First task: one track, 8 cars of 3,000 triangles, shadows, smoke and trails on the reference phone, with both the Mobile and Compatibility renderers. If it misses the smoothness target after optimisation, repeat in Unity. **Status:** open. One-minute runs on 2026-12-31, phone at 11% battery with power saving on, so indicative only: Mobile (Vulkan) 27.8 FPS, 98% of frames over 20 ms; Compatibility (OpenGL) 55.8 FPS, 9.4% over 20 ms. Both froze once for over 3 s, cause unknown. Next: 10-minute runs, charged, power saving off |
 | R2 | Sculta is weeks old and may break or vanish | Pinned version; exported models committed |
 | R3 | The feel is lost in the port | Replay test against the prototype, then a side-by-side drive |
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
