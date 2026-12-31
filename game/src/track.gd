@@ -60,6 +60,7 @@ const PIT_FLOOR := 2.0
 const HILL := Vector2(504, 212)        ## The crag that carries the highest bend.
 const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the road climbs around it.
 const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
+const LANDING: Array[Vector2] = [Vector2(509, 171), Vector2(521, 115), Vector2(505, 104)] ## Clear way from the tip of the crane to the road.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
 const BOUNDS := Rect2(12, 12, 639, 438)
 
@@ -87,6 +88,7 @@ var columns := int(BOUNDS.size.x / CELL) + 1
 var rows := int(BOUNDS.size.y / CELL) + 1
 var ground_points := PackedFloat32Array()
 var noise := FastNoiseLite.new()
+var grove: Array[Vector2] = [] ## Trees that punish a bad jump off the crane.
 
 var _obstacles := {} # File cell -> Array of Vector3(x, z, radius).
 var _decks := {}     # File cell -> Array of deck.
@@ -249,8 +251,20 @@ func _build_bridge_and_dam() -> void:
 	var gap := roundi(7.0 / STEP)
 	add_deck(_at(west - 3, 0.0, heights[west - 3]), _at(middle - gap, 0.0, 12.2), 15.0, 1.0, "planks")
 	add_deck(_at(middle + gap + 1, 0.0, 11.0), _at(east + 3, 0.0, heights[east + 3]), 15.0, 1.0, "planks")
-	# The arm of a tower crane, from the highest bend over the plunge to the dam road.
-	add_deck(Vector3(502, 26.9, 211), Vector3(528, 14.5, 127), 10.0, 1.0, "crane")
+	# The level arm of a tower crane at the highest bend: cars fly off its tip to the dam road.
+	add_deck(Vector3(500, 27.0, 213), Vector3(509, 27.0, 171), 9.0, 1.0, "crane")
+	# A dense wood around the landing, so that only a jump that is straight and turned in time pays off.
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	for column in 28:
+		for row in 29:
+			var at := Vector2(462 + column * 3.9, 66 + row * 3.9) + Vector2(random.randf(), random.randf()) * 1.6
+			var free := INF
+			for n in LANDING.size() - 1:
+				free = minf(free, at.distance_to(Geometry2D.get_closest_point_to_segment(at, LANDING[n], LANDING[n + 1])))
+			if free > (3.0 if at.y > 135.0 else 7.5) and at.y < 180.0 and not is_way(at.x, at.y, 3.0) and terrain(at.x, at.y) < 16.0:
+				grove.append(at)
+				add_obstacle(at.x, at.y, 1.1)
 	for i in count:
 		if is_viaduct(i, 46.0): # Rests on solid ground at both ends. Slabs overlap, to close the bend.
 			var along := (_at(i + 1, 0.0, heights[i + 1]) - _at(i, 0.0, heights[i])) * 0.25

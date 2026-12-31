@@ -9,6 +9,7 @@ const HOP := 0.03      ## Smaller drops in one step keep the wheels on the groun
 const STUCK_TIME := 2.5
 const TOO_FAR := 60.0  ## Metres from the road.
 const FALLEN := 7.0    ## Metres below it.
+const TREETOPS := 6.0  ## A car this high above the ground flies over everything solid.
 const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
 
@@ -185,6 +186,8 @@ static func _hit_wall(car: CarState, track: Track) -> void:
 
 ## Pushes the car out of solid obstacles.
 static func _bump(car: CarState, track: Track) -> void:
+	if car.in_air and car.height - track.terrain(car.x, car.z) > TREETOPS:
+		return
 	for obstacle: Vector3 in track.obstacles_near(car.x, car.z):
 		var nx := car.x - obstacle.x
 		var nz := car.z - obstacle.y

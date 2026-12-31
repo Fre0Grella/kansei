@@ -220,6 +220,8 @@ func _build_world() -> void:
 	rng.seed = 11
 	# The wood, thick on both sides of the trail.
 	_scatter("pine", 260, rng, 1.0, 1.8, Rect2(24, 130, 220, 215), 4.0, 3.4, Color("37482f"))
+	taken.append_array(track.grove)
+	_place("pine", track.grove.map(func(at: Vector2) -> Transform3D: return _spot(Vector3(at.x, track.terrain(at.x, at.y) - 0.2, at.y), rng, 0.8, 1.2)), { "leaf": Color("37482f") })
 	# Broad trees where people live: around the village and the mill.
 	for color in LEAVES:
 		_scatter("tree", 18, rng, 0.9, 1.5, Rect2(24, 26, 290, 100), 6.0, 5.0, color)
