@@ -88,12 +88,12 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           END
           sed -i "s/^version\/code=.*/version\/code=$GITHUB_RUN_NUMBER/; s/^version\/name=.*/version\/name=\"$VERSION\"/" game/export_presets.cfg
-          godot --headless --path game --export-release sandbox "$PWD/build/kansei-$VERSION.apk"
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify "build/kansei-$VERSION.apk"
-      - name: Publish the release
+          godot --headless --path game --export-release sandbox "$PWD/build/kansei.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify "build/kansei.apk"
+      - name: Publish the release # The README links to kansei.apk of the latest one.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           last=$(git describe --tags --abbrev=0 2>/dev/null || true)
           git log --format='- %s' ${last:+$last..}HEAD > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" "build/kansei-$VERSION.apk" --target "$GITHUB_SHA" --title "Kansei $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "build/kansei.apk" --target "$GITHUB_SHA" --title "Kansei $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

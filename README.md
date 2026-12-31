@@ -5,6 +5,8 @@
 **An arcade drift racer for Android.** Steer with two thumbs, drift to charge nitro, spend it to
 get past seven bots. *Kansei* (慣性) is Japanese for inertia, the idea behind the kansei drift.
 
+[![Download the latest APK](https://img.shields.io/badge/Download-latest_APK-d2452b?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Fre0Grella/kansei/releases/latest/download/kansei.apk)
+
 ![Eight cars drifting through the quarry](docs/images/quarry.jpg)
 
 | Race through the village | Wait at the training ground | Choose one of six cars |
@@ -18,8 +20,8 @@ get past seven bots. *Kansei* (慣性) is Japanese for inertia, the idea behind 
 
 ## Play
 
-Download the APK from the [latest release](https://github.com/Fre0Grella/kansei/releases/latest)
-on an arm64 Android phone and open it.
+[Download the latest APK](https://github.com/Fre0Grella/kansei/releases/latest/download/kansei.apk) on an
+arm64 Android phone and open it. Older versions are in the [releases](https://github.com/Fre0Grella/kansei/releases).
 
 | | Phone | Keyboard |
 | --- | --- | --- |
