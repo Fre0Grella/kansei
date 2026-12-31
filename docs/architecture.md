@@ -92,7 +92,7 @@ An arrow means "uses". Online is left out until it is designed.
 | Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
 | Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
 | Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
-| Menu | Lobby, drivable yard, first launch | [Draft](design/menu.md) |
+| Menu | Lobby, garage, free drive, language | [Approved](design/menu.md), not implemented |
 | Storage | Progress, settings, account | [Draft](design/storage.md), all proposals |
 | Online | Live races and leagues | [Idea](design/online.md), after the first release |
 
@@ -128,6 +128,7 @@ key never enters the repository.
 - **Tuning:** all driving values sit in one resource, editable while playing in
   debug builds.
 - **Tests:** simulation tests run headless, without a screen.
+- **Language:** every text is in one translation file, in English and Italian.
 - **Assets:** commit both the `.sculta` source and the exported `.glb`.
 
 ## 9. Decision log
@@ -153,6 +154,7 @@ key never enters the repository.
 | 2026-12-31 | Players paint their own cars and pay for the paint | Something other racers rarely have | Ready-made liveries only |
 | 2026-12-31 | Only classic races in the career | Special races are rarely fun; decide after testing | Elimination, drift for points |
 | 2026-12-31 | Weekly time trial before live online | Real rivals without race servers | Live online at once |
+| 2026-12-31 | Menu over the live map, with free drive in the whole valley | The first look matters, and the valley already exists | Neutral stage; drive in the yard only |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
 ## 10. Risks and technical debt

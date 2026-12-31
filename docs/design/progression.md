@@ -129,3 +129,5 @@ The hours above assume 24 races an hour at that average.
 3. How likely is each rarity in a chest?
 4. `driving.md` keeps all cars within 6% of each other. With classes this can only hold
    between cars of the same class and rarity: change the rule and its test together.
+5. Are there daily goals? Proposal: three small ones for coins, with no penalty for
+   missing a day.

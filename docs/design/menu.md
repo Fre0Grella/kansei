@@ -1,62 +1,120 @@
-# Menu
+# Menu and garage
 
-**Status:** draft, waiting for approval. Layout and yard approved by the owner on 2026-12-31.
+**Status:** approved 2026-12-31, not implemented yet.
 
 The first thing the player sees: their car, in a place of the game, ready to drive.
 
 ## Goals and non-goals
 
-- The player's car and livery are the centre of the screen.
+- The player's car is the centre of the screen.
 - One tap to the next race.
 - The first look convinces, also in videos and store images.
-- Not included: controls during a race ([View](view.md#controls)).
+- English and Italian, changed with one button.
+- Not included: controls during a race ([View](view.md#controls)); how cars are earned and
+  upgraded ([Progression](progression.md)); the paint editor ([Livery](livery.md)).
 
-## Design
-
-| Place | Content |
-| --- | --- |
-| Left | Classic lobby list: career, weekly challenge, garage, shop |
-| Centre and right | The car, turned with a finger; from here customisation |
-| Top | Coins, class and daily chest |
-| Bottom right | A large **Race** button, which opens the next career race |
-
-Online appears only once it exists: a button that does nothing disappoints.
-
-### The yard
-
-The menu lies over a real place of the game, the sawmill yard at first.
+## Flow
 
 ```mermaid
 stateDiagram-v2
-  Menu --> Yard: tap the car
-  Yard --> Menu: back, the car stays where it is
-  Menu --> Race: Race button
-  Race --> Menu: after the results
+  [*] --> Race: first launch
+  [*] --> Menu: later launches
+  Menu --> Race: Race
+  Menu --> FreeDrive: Drive
+  Menu --> Garage: Garage
+  Menu --> Settings: Settings
+  FreeDrive --> Menu: back
+  Garage --> Menu: back
+  Settings --> Menu: back
+  Race --> Menu: from pause or results
 ```
 
-- In the yard the player drives freely, with no race or clock: to try an upgrade, look
-  at the livery or just drift.
-- Proposed: the car slides into its pose when it is chosen or painted, and the place
-  changes with the class.
-- Later the yard may become a meeting place for friends.
+The Android back button does the same as "back". On the menu it closes the game. During a
+race it still pauses; on the pause and results screens it now goes to the menu.
 
-### First launch
+## Menu
 
-Proposed: no menu. The player starts in a race, learns by driving, and sees the menu
-after the first result.
+```text
+ [Coins]  [Class C]                [EN | IT]  [Settings]
+
+  CAREER
+  WEEKLY CHALLENGE                  the car
+  GARAGE                          in the yard
+  SHOP                         (a finger turns it)
+
+  [Daily chest]                  [DRIVE]  [  RACE  ]
+```
+
+| Element | Behaviour |
+| --- | --- |
+| Background | The sawmill yard of the [first map](track.md#first-map-the-sawmill-valley), live, not a picture |
+| Car | Dragging turns the view around it. It never starts a drive by mistake |
+| Camera | Low and close; rises to the race camera when driving starts |
+| Race | Large, under the right thumb; starts the next race |
+| Drive | Hides the menu and starts the free drive |
+
+## Free drive
+
+- The whole valley, with no race, clock or bots. No invisible walls: the limits are the
+  natural ones of the map.
+- A button takes the car back to the yard; the usual way back is offered when it is stuck,
+  because there is no reverse gear.
+- Going back to the menu leaves the car where it is, and the camera comes down to it.
+
+## Garage
+
+| Element | Behaviour |
+| --- | --- |
+| Choice | Swipe left or right; the chosen car slides into its pose |
+| Shown | Name, class, rarity and the bars that the race screen already has |
+| Owned car | Use, Upgrade, Paint |
+| Locked car | Dark outline and pieces collected, for example 7 of 20 |
+
+The garage replaces changing car by tapping its name during a race.
+
+## Language
+
+| Rule | Behaviour |
+| --- | --- |
+| Languages | English and Italian for now; others can be added without changing code |
+| Button | On the menu, shows both and lights the one in use. A tap changes every text at once, without a restart |
+| First launch | The phone's language if it is Italian, otherwise English |
+| Memory | The choice is saved on the phone and wins over the phone's language |
+| Texts | All in one translation file, including those of the race, pause and results, now fixed in [hud.gd](../../game/sandbox/hud.gd) |
+| Names of cars | Not translated |
+
+## What to build first
+
+Only what works is shown; a button that does nothing disappoints.
+
+| Part | Appears with |
+| --- | --- |
+| Race, Drive, Garage with all six cars unlocked, Settings, language button | **First version** |
+| Career; coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
+| Shop | [Shop](shop.md) |
+| Paint | [Livery](livery.md) |
+| Weekly challenge | [Challenge](challenge.md) |
+| Online | [Online](online.md) |
+
+In the first version Race starts the present three-lap race, and Settings holds only sound,
+once there is any: until then its button stays hidden too.
 
 ## Alternatives
 
 - **Car on a neutral stage:** cheaper, but says nothing about the game.
+- **Free drive in the yard only:** needs made-up walls, and the car gets stuck easily.
+- **Tapping the car to drive:** clashes with turning it by finger.
+- **Language inside Settings:** hard to find for someone who cannot read the menu.
 
 ## Testing
 
 - From launch to driving in under 15 s, also through the menu.
-- Going from yard to menu and back keeps the car in place.
-- Frame rate with the menu over the yard.
+- Every path in the flow, with the buttons and with the Android back button.
+- Free drive: no lap, result or best time is recorded; the car stays in place on the way back.
+- Every text exists in both languages and fits its button.
+- The language survives a restart and changes without one.
+- Frame rate with the menu over the yard on the reference phone.
 
 ## Open questions
 
-1. Is the first launch without a menu approved?
-2. Are there daily goals? Proposal: three small ones for coins, with no penalty for
-   missing a day.
+None. Daily goals are left for [Progression](progression.md#open-questions).
