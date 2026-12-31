@@ -17,14 +17,14 @@ func _init(cars: Array[CarState], track: Track) -> void:
 		finishes.append(INF)
 		best_laps.append(INF)
 		_lap_starts.append(0.0)
-		_line_up(cars[i], i, track)
+		_line_up(cars[i], posmod(i - 1, cars.size()), track) # The first car, the player's, starts last.
 
 
 ## Two by two behind the finish line, in the painted boxes.
 func _line_up(car: CarState, place: int, track: Track) -> void:
 	var at := Vector2(track.xs[0], track.zs[0])
 	var i := 0
-	var left := ROW * (place / 2 + 1) - 0.5
+	var left := ROW * (place / 2 + 1) - 0.5 + 0.8 * (place % 2) # The second of a row a little behind.
 	while left > 0.0: # Back along the road.
 		i -= 1
 		var before := Vector2(track.xs[i], track.zs[i])
@@ -85,7 +85,9 @@ func order(cars: Array[CarState], track: Track) -> Array[int]:
 
 
 ## Segments driven, counted from the last gate passed.
-func _distance(car: CarState, track: Track) -> int:
+func _distance(car: CarState, track: Track) -> float:
 	var total := track.gates.size()
 	var gate := track.gates[posmod(car.progress, total)]
-	return floori(float(car.progress) / total) * track.count + gate + posmod(car.index - gate, track.count)
+	var way := track.direction(car.index)
+	var into := (car.x - track.xs[car.index]) * cos(way) + (car.z - track.zs[car.index]) * sin(way)
+	return floori(float(car.progress) / total) * track.count + gate + posmod(car.index - gate, track.count) + into / Track.STEP

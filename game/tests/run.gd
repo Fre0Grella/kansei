@@ -459,10 +459,14 @@ func _test_touching_cars() -> void:
 func _test_race() -> void:
 	var cars: Array[CarState] = [CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new())]
 	var race := Race.new(cars, _track)
-	_check(not race.has_started() and cars[0].index > _track.count - 5, "cars should wait behind the line")
+	_check(not race.has_started() and cars[0].index > _track.count - 7 and cars[0].index < _track.count, "cars should wait behind the line")
 	race.tick(Race.COUNTDOWN)
 	_check(race.has_started(), "the race should start after the countdown")
-	_check(race.order(cars, _track)[0] < 2 and race.order(cars, _track)[2] == 2, "the front row should lead")
+	_check(race.order(cars, _track)[2] == 0, "the player should start last")
+	var grid: Array[CarState] = []
+	for i in 8:
+		grid.append(CarState.new(_track, Tuning.new()))
+	_check(Race.new(grid, _track).order(grid, _track) == [1, 2, 3, 4, 5, 6, 7, 0], "the order at the start should be that of the grid")
 	var whole := range(_track.count - 2, _track.count) + range(0, _track.count)
 	for n in Race.LAPS:
 		race.tick(30.0 + n)

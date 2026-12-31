@@ -26,7 +26,8 @@ stateDiagram-v2
 
 | Rule | Behaviour |
 | --- | --- |
-| Order | Finished cars by time, then the others by gates passed and distance |
+| Grid | Two by two in the painted boxes; the player starts last |
+| Order | Finished cars by time, then the others by gates passed and distance. The place on screen changes only after 0.5 s, so a close race does not flicker |
 | Results | Half-transparent table over the race: place, car, best lap, time. Times appear as cars finish |
 | After the finish | The player's car drives itself and the camera follows it |
 | Before the first touch | The car drives itself too |
@@ -49,4 +50,4 @@ finish within 4.3 s of each other.
 
 ## Open questions
 
-1. Should the player start from the back row? Now it is the front row.
+None.

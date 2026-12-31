@@ -52,7 +52,7 @@ const HOUSE_PAINT := {
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const FAR := 40.0
-const PLACES: Array[String] = ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH"]
+const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so that a close race does not flicker.
 
 var track := Track.new()
 var tunings: Array[Tuning] = []
@@ -60,6 +60,8 @@ var my_model := 0
 var show_stats := 8.0 # Seconds left.
 var race: Race
 var paused := false
+var shown_place := 0
+var place_age := 0.0 # Seconds since the real place differs from the shown one.
 var clock := 0.0 # Seconds shown; stands still during a pause.
 var cars: Array[CarState] = []
 var previous: Array[Vector4] = [] # x, height, z, heading one step ago
@@ -682,6 +684,8 @@ func _start_race() -> void:
 	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
 	for node in nodes:
 		node.marks = [Vector3.INF, Vector3.INF]
+	shown_place = race.order(cars, track).find(0)
+	place_age = 0.0
 	_warm_up(true)
 	focus = Vector3(cars[0].x, cars[0].height, cars[0].z)
 	touches.clear()
@@ -730,8 +734,8 @@ func _build_model(model: Dictionary, paint: Color) -> Dictionary:
 			wheels.append(hub)
 	return {
 		"root": root, "wheels": wheels, "marks": [Vector3.INF, Vector3.INF], "radius": model.wheel,
-		"smoke": _particles(root, [Color("9c9a97"), Color("868482")], 44, 0.7, 1.1, Vector3(0, 0.3, -2.2)),
-		"jet": _particles(root, [Color("9a9794"), Color("6f6c6b")], 22, 0.45, 0.7, Vector3(0, 0.5, -3.2)),
+		"smoke": _particles(root, [Color("9c9a97"), Color("868482")], 15, 0.7, 2.1, Vector3(0, 0.3, -2.5)),
+		"jet": _particles(root, [Color("9a9794"), Color("6f6c6b")], 8, 0.45, 1.2, Vector3(0, 0.5, -3.4)),
 		"flame": _flames(root, Vector3(0, 0.5, -2.1)),
 		"dirt": _flakes(root, [Color("4c5a2b"), Color("6b5a45"), Color("4d4033")], 50, 0.7, 0.55, Vector3(0, 0.2, -1.5), 5.0),
 		"sparks": _burst(_flakes(root, [Color("fff3b0"), Color("ffb02e")], 22, 0.45, 0.28, Vector3(0, 0.6, 1.4), 11.0)),
@@ -959,6 +963,10 @@ func _physics_process(delta: float) -> void:
 	Driving.touch(cars, track)
 	race.close_laps(cars, track)
 	best = minf(best, race.best_laps[0])
+	var place := race.order(cars, track).find(0)
+	place_age = 0.0 if place == shown_place else place_age + delta
+	if place_age > PLACE_DELAY:
+		shown_place = place
 
 
 # ---------- Touch: steering at the bottom, nitro above it, on both sides ----------
@@ -1111,7 +1119,7 @@ func _draw_results() -> void:
 	var panel := Rect2(hud.size.x / 2 - 340, 40, 680, 116 + CARS * ROW_HEIGHT)
 	hud.draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
-	_text("%s PLACE" % PLACES[order.find(0)], Vector2(left, 92), 40, AMBER)
+	_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
 	_text("BEST LAP", Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
 	_text("TIME", Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
 	for place in CARS:
@@ -1161,9 +1169,8 @@ func _draw_race() -> void:
 	hud.draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
 	_text("BEST " + _clock(best), Vector2(162, 95), 20)
 	hud.draw_rect(Rect2(64, 104, 262, 52), Color(0.1, 0.11, 0.14, 0.6))
-	var place := race.order(cars, track).find(0)
-	_text(PLACES[place], Vector2(78, 144), 38, AMBER if place == 0 else Color.WHITE)
-	_text("OF %d" % CARS, Vector2(162, 141), 22, Color(1, 1, 1, 0.7))
+	_place_text(shown_place, Vector2(80, 148), 50, AMBER if shown_place == 0 else Color.WHITE)
+	_text("of %d" % CARS, Vector2(162, 146), 22, Color(1, 1, 1, 0.7))
 
 	# Tap the name to change car; its values show for a while.
 	var middle := size.x / 2
@@ -1215,6 +1222,13 @@ func _pill(corner: Vector2, width: float, color: Color) -> void:
 
 func _text(text: String, at: Vector2, font_size: int, color := Color.WHITE) -> void:
 	hud.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## A big number with small letters: 1st, 2nd...
+func _place_text(place: int, at: Vector2, font_size: int, color: Color) -> void:
+	var number := str(place + 1)
+	_text(number, at, font_size, color)
+	_text(["st", "nd", "rd"][place] if place < 3 else "th", at + Vector2(font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2, 0), roundi(font_size * 0.45), color)
 
 
 func _centred(text: String, at: Vector2, font_size: int, color := Color.WHITE) -> void:
