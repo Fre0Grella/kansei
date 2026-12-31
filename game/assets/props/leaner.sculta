@@ -1,0 +1,5 @@
+# Pine blown over the road (+x), 23 m long: caught by a forked trunk, it hangs 6 m above the ground from x=6 on.
+bark = union([cone(0.75,0.5,14,8) | rot(0,55,0) | move(5.4,0,4.6), cone(0.5,0.22,9,7) | rot(0,55,0) | move(14.6,0,11.05), cone(0.6,0.45,8.4,8,at=(4.2,0.9,3.8)) | rot(0,0,0), cone(0.35,0.22,3.4,6) | rot(24,10,0) | move(4.6,0.1,8.4), cone(0.32,0.2,3.0,6) | rot(-22,0,0) | move(4.2,1.7,8.8)] + [box(0.3,2.4,0.3,at=(-0.7,0,0.8),rot=(a,-35,0)) for a in [0,45,90,135]] + [box(0.16,0.16,1.8,at=(x,s*0.7,0.2+x*0.7),rot=(-s*50,20,0)) for (x,s) in [(8,1),(9.5,-1),(11,1)]]) | mat("log",color=(0.36,0.26,0.18)) | flat()
+soil = cone(1.5,1.1,0.7,9) | rot(0,55,0) | move(-0.9,0,0.35) | mat("soil",color=(0.32,0.23,0.15)) | flat()
+needles = union([cone(r,0.15,h,7) | rot(0,62,0) | move(x,0,z) for (r,h,x,z) in [(1.9,3.2,13.4,10.1),(1.6,3.0,15.4,11.4),(1.25,2.8,17.2,12.7),(0.85,2.6,18.9,13.9)]]) | mat("leaf",color=(0.23,0.33,0.19)) | flat()
+moss = union([box(3.2,0.7,0.3,at=(3.6,0,3.75),rot=(0,-35,0)), box(1.6,0.6,0.3,at=(8.6,0,7.2),rot=(0,-35,0))]) | mat("moss",color=(0.42,0.50,0.22)) | flat()

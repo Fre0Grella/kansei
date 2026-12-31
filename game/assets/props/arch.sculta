@@ -1,0 +1,7 @@
+# Log arch over the wood trail, 10 m wide (x), 5.4 m clear, lanterns and a carved pine as its sign.
+logs = union([cone(0.45,0.36,6.4,8,at=(sx*4.6,0,3.1)) for sx in [-1,1]] + [cyl(0.4,11.6,8,axis="x",at=(0,0,6.1)), cyl(0.28,9.4,8,axis="x",at=(0,0,8.0))] + [cone(0.24,0.2,2.9,6) | rot(0,-sx*42,0) | move(sx*3.7,0,5.0) for sx in [-1,1]] + [cyl(0.2,2.0,6,at=(x,0,7.1)) for x in [-3.4,-1.6,1.6,3.4]]) | mat("log",color=(0.42,0.28,0.18)) | flat()
+cuts = union([cyl(0.3,11.7,8,axis="x",at=(0,0,6.1)), cyl(0.2,9.5,8,axis="x",at=(0,0,8.0)), cyl(1.35,0.5,12,axis="y",at=(0,0,7.4))]) | mat("cut",color=(0.72,0.56,0.37)) | flat()
+sign = union([extrude2d([(-0.75,6.75),(0.75,6.75),(0.35,7.35),(0.6,7.35),(0,8.5),(-0.6,7.35),(-0.35,7.35)],-0.34,0.34,plane="xz")]) | mat("leaf",color=(0.23,0.33,0.19)) | flat()
+stones = union([icosphere(0.65,0,at=(sx*4.6+dx,dy,0.2)) for sx in [-1,1] for (dx,dy) in [(0.6,-0.3),(-0.5,-0.5),(0,0.6)]]) | mat("stone",color=(0.50,0.48,0.44)) | flat()
+lamps = union([box(0.42,0.42,0.6,at=(x,-0.1,5.0)) for x in [-3.0,3.0]]) | mat("lamp",color=(0.95,0.72,0.28)) | flat()
+iron = union([box(0.54,0.54,0.12,at=(x,-0.1,z)) for x in [-3.0,3.0] for z in [4.68,5.36]] + [box(0.06,0.06,0.5,at=(x,-0.1,5.6)) for x in [-3.0,3.0]]) | mat("steel",color=(0.18,0.18,0.19)) | flat()

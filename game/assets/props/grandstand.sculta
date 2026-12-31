@@ -1,0 +1,5 @@
+# Small timber grandstand, 11 m wide (x), four rows looking to the front (-y).
+frame = union([box(0.35,5.6,0.35,at=(x,0,0.9),rot=(24,0,0)) for x in [-5.2,0,5.2]] + [box(0.35,0.35,5.6,at=(x,2.9,2.8)) for x in [-5.3,-1.8,1.8,5.3]] + [box(0.3,0.3,1.0+k*0.75,at=(x,-1.9+k*1.4,0.4+k*0.35)) for x in [-5.2,0,5.2] for k in range(0,4)] + [box(0.18,5.0,0.2,at=(sx*5.55,0.3,3.0),rot=(24,0,0)) for sx in [-1,1]] + [box(0.2,0.2,1.8,at=(sx*5.55,-1.9,1.2)) for sx in [-1,1]]) | mat("timber",color=(0.36,0.25,0.16)) | flat()
+seats = union([box(11,0.75,0.16,at=(0,-1.9+k*1.4,1.0+k*0.75)) for k in range(0,4)] + [box(11,0.7,0.14,at=(0,-2.5+k*1.4,0.45+k*0.75)) for k in range(0,4)]) | mat("board",color=(0.66,0.48,0.30)) | flat()
+back = union([box(11.2,0.2,1.7,at=(0,3.1,4.6)), box(11.2,0.18,0.8,at=(0,-2.95,0.6))]) | mat("shirt",color=(0.62,0.22,0.15)) | flat()
+stripe = union([box(1.2,0.26,1.7,at=(-4.4+k*2.2,3.1,4.6)) for k in range(0,5)] + [box(1.2,0.24,0.8,at=(-4.4+k*2.2,-2.95,0.6)) for k in range(0,5)]) | mat("white",color=(0.82,0.77,0.66)) | flat()

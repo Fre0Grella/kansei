@@ -1,0 +1,3 @@
+# Three red mushrooms, up to 0.9 m so that they read from the car.
+stem = union([cone(0.13,0.09,0.6,7,at=(0,0,0.3)), cone(0.09,0.06,0.4,7,at=(0.5,0.1,0.2)), cone(0.08,0.05,0.3,7,at=(-0.3,-0.4,0.15))]) | mat("white",color=(0.85,0.80,0.70)) | flat()
+cap = union([cone(0.44,0.12,0.34,8,at=(0,0,0.72)), cone(0.3,0.08,0.24,8,at=(0.5,0.1,0.48)), cone(0.24,0.06,0.2,8,at=(-0.3,-0.4,0.36))]) | mat("red",color=(0.62,0.22,0.15)) | flat()

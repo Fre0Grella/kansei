@@ -1,0 +1,6 @@
+# Signpost with three arms, no writing, 3.2 m.
+post = union([box(0.24,0.24,3.2,at=(0,0,1.6)), cone(0.24,0.02,0.3,4,at=(0,0,3.35)), icosphere(0.35,0,at=(0.25,0.1,0.15)), icosphere(0.3,0,at=(-0.25,-0.1,0.12))]) | mat("timber",color=(0.36,0.25,0.16)) | flat()
+arm = extrude2d([(-0.4,-0.24),(1.5,-0.24),(1.95,0),(1.5,0.24),(-0.4,0.24)],-0.06,0.06,plane="xz")
+arms = union([arm | rot(0,0,-12) | move(0,-0.16,2.8), arm | rot(0,0,195) | move(0,-0.16,2.2)]) | mat("cut",color=(0.76,0.58,0.36)) | flat()
+arm2 = arm | rot(0,0,14) | move(0,-0.16,1.6) | mat("red",color=(0.68,0.22,0.15)) | flat()
+del("arm")

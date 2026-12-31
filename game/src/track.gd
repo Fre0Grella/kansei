@@ -299,8 +299,8 @@ func _build_places() -> void:
 				houses.append(spot)
 				var along := Vector3(cos(direction(i)), 0, sin(direction(i))) * 5.5
 				add_deck(at - along, at + along, 9.0, 8.0, "house")
-	# Sawmill: the hall opens on the start, log stacks stand inside the first bend.
-	add_deck(Vector3(191, 10.5, 366), Vector3(138, 10.5, 351), 13.5, 7.0, "mill")
+	# Sawmill: the hall opens to the south, on the start; log stacks stand inside the first bend.
+	add_deck(Vector3(138, 10.5, 351), Vector3(191, 10.5, 366), 13.5, 7.0, "mill")
 	for k in 4:
 		add_deck(Vector3(205 + k * 4.5, 9.8, 357 - k * 4.5), Vector3(195 + k * 4.5, 9.8, 347 - k * 4.5), 5.5, 5.0, "logs")
 

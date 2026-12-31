@@ -1,0 +1,5 @@
+# Hunter's lookout, 7.5 m tall, 3.2 m wide, ladder and window to the front (-y).
+frame = union([box(0.3,0.3,5.0,at=(sx*1.45,sy*1.45,2.2),rot=(sy*5,-sx*5,0)) for sx in [-1,1] for sy in [-1,1]] + [box(3.9,0.16,0.18,at=(0,sy*1.55,1.9),rot=(0,s*38,0)) for sy in [-1,1] for s in [-1,1]] + [box(0.16,3.9,0.18,at=(sx*1.55,0,1.9),rot=(s*38,0,0)) for sx in [-1,1] for s in [-1,1]] + [box(0.13,0.13,5.2,at=(sx*0.4,-2.4,2.2),rot=(-16,0,0)) for sx in [-1,1]] + [box(0.9,0.12,0.12,at=(0,-3.05+k*0.17,0.4+k*0.6)) for k in range(0,7)]) | mat("timber",color=(0.36,0.25,0.16)) | flat()
+cabin = union([box(3.0,2.6,1.0,at=(0,0.2,5.1)), box(3.0,2.6,0.35,at=(0,0.2,6.35)), box(3.5,3.6,0.18,at=(0,-0.1,4.55)), box(3.5,0.1,0.14,at=(0,-1.85,5.4))] + [box(0.3,0.3,1.7,at=(sx*1.35,sy*1.15+0.2,5.6)) for sx in [-1,1] for sy in [-1,1]] + [box(0.12,0.12,0.9,at=(x,-1.85,5.0)) for x in [-1.65,-0.6,0.6,1.65]]) | mat("board",color=(0.58,0.42,0.27)) | flat()
+dark = box(2.8,2.4,0.8,at=(0,0.2,5.85)) | mat("pane",color=(0.13,0.13,0.13)) | flat()
+roof = union([box(3.9,4.0,0.22,at=(0,0,6.95),rot=(10,0,0)), box(3.95,0.24,0.34,at=(0,-1.95,6.6))]) | mat("leaf",color=(0.31,0.38,0.22)) | flat()

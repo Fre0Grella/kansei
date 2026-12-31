@@ -24,6 +24,14 @@ const SOLID := {
 	"crusher": [Vector3(0, 0, 4.2), Vector3(6.5, 0, 3.4), Vector3(-6, 0, 1.6), Vector3(-9, 0, 1.6), Vector3(-12, 0, 1.6)],
 	"digger": [Vector3(0, 0, 2.9)], "dumper": [Vector3(0, -2.4, 2.1), Vector3(0, 0, 2.1), Vector3(0, 2.4, 2.1)],
 	"heap": [Vector3(0, 0, 4.4), Vector3(3, -1.6, 2.6)],
+	# Sawmill, meadow and wood.
+	"grapple": [Vector3(0, 0, 2.4)], "gantry": [Vector3(-14.4, 0, 1.4), Vector3(14.4, 0, 1.4)],
+	"grandstand": [Vector3(-3.6, 0, 2.8), Vector3(0, 0, 2.8), Vector3(3.6, 0, 2.8)],
+	"boards": [Vector3(-1.5, 0, 1.6), Vector3(1.5, 0, 1.6)], "forklift": [Vector3(0, 0, 1.4)],
+	"logtruck": [Vector3(-4.5, 0, 1.5), Vector3(-1.5, 0, 1.5), Vector3(1.5, 0, 1.5), Vector3(5, 0, 1.5)],
+	"wagon": [Vector3(-1.3, 0, 1.4), Vector3(1.3, 0, 1.4)], "tractor": [Vector3(-0.6, 0, 1.2), Vector3(1, 0, 0.9)],
+	"shrine": [Vector3(0, 0, 0.9)], "logs": [Vector3(0, -4.5, 2.4), Vector3(0, 0, 2.4), Vector3(0, 4.5, 2.4)], "camp": [Vector3(-1.8, -1.5, 2.2)], "hide": [Vector3(0, 0, 2.0)],
+	"leaner": [Vector3(0, 0, 1.2), Vector3(4.2, -0.9, 0.7)], "arch": [Vector3(-4.6, 0, 0.9), Vector3(4.6, 0, 0.9)],
 }
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
@@ -414,7 +422,7 @@ func _build_structures() -> void:
 					_build_slab(a + side + Vector3.UP * 0.3, b + side + Vector3.UP * 0.3, 0.4, 1.1, Color("9c7426"))
 				_build_piers(a, b, deck.width, 9.0)
 			"house": houses[int(a.x + a.z) % 4].append(Transform3D(facing.basis, Vector3(at.x, a.y - 6.2, at.z)))
-			"mill": other.mill.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), at))
+			"mill": other.mill.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), at)) # Its front to the south.
 			_: other[deck.look].append(facing)
 	var walls: Array[Color] = [Color("8f8672"), Color("8a6f52"), Color("93897f"), Color("7f7a62")]
 	var roofs: Array[Color] = [Color("6b382b"), Color("57342b"), Color("4b4a4c"), Color("744331")]
@@ -481,6 +489,7 @@ func _build_planks(deck: Dictionary) -> void:
 		for n in int(a.distance_to(b) / 4.0):
 			posts.append(Transform3D(Basis.from_scale(Vector3(0.3, 1.5, 0.3)), a + along * (n * 4.0 + 1.0) + side * s * 7.6 + Vector3.UP * 0.6))
 		posts.append(Transform3D(Basis(side, Vector3.UP, -along) * Basis.from_scale(Vector3(0.18, 0.28, a.distance_to(b) - 5.0)), a + along * (a.distance_to(b) - 5.0) / 2.0 + side * s * 7.6 + Vector3.UP * 1.1))
+	_place("splinters", [Transform3D(Basis(-side, Vector3.UP, along), b)])
 	_boxes(beams, Color("4a3a2c"))
 	_boxes(posts, Color("54442f"))
 	_build_piers(a, b, deck.width, 11.0)
@@ -582,14 +591,7 @@ func _place(prop: String, spots: Array, paint := {}) -> void:
 
 ## Marks a key gate. Cars drive through it.
 func _build_flag(at: Vector3) -> void:
-	for part: Array in [[Vector3(0.12, 4.4, 0.12), Vector3(0, 2.2, 0), Color("b9b6ad")], [Vector3(1.5, 0.9, 0.06), Vector3(0.8, 3.8, 0), RED]]:
-		var box := BoxMesh.new()
-		box.size = part[0]
-		var node := MeshInstance3D.new()
-		node.mesh = box
-		node.material_override = _matte(part[2])
-		node.position = at + part[1]
-		add_child(node)
+	_place("pennant", [Transform3D(Basis(), at)])
 
 
 func _within(root: Node3D, node: Node3D) -> Transform3D:
