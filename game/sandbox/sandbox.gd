@@ -23,7 +23,7 @@ const SOLID := {
 	"tree": [Vector3(0, 0, 0.5)], "pine": [Vector3(0, 0, 0.7)], "rock": [Vector3(0, 0, 1.0)],
 	"crusher": [Vector3(0, 0, 4.2), Vector3(6.5, 0, 3.4), Vector3(-6, 0, 1.6), Vector3(-9, 0, 1.6), Vector3(-12, 0, 1.6)],
 	"digger": [Vector3(0, 0, 2.9)], "dumper": [Vector3(0, -2.4, 2.1), Vector3(0, 0, 2.1), Vector3(0, 2.4, 2.1)],
-	"fountain": [Vector3(0, 0, 2.4)], "stall": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)], "well": [Vector3(0, 0, 1.2)],
+	"watermill": [Vector3(0, 0, 3.6)], "fountain": [Vector3(0, 0, 2.4)], "stall": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)], "well": [Vector3(0, 0, 1.2)],
 	"van": [Vector3(0, -1.2, 1.0), Vector3(0, 1.2, 1.0)], "handcart": [Vector3(0, 0, 0.9)], "woodpile": [Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8)],
 	"guard": [Vector3(-1, 0, 0.5), Vector3(0, 0, 0.5), Vector3(1, 0, 0.5)],
 	"trailer": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)],
@@ -249,7 +249,11 @@ func _build_world() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	taken.append_array(track.grove)
-	_place("pine", track.grove.map(func(at: Vector2) -> Transform3D: return _spot(Vector3(at.x, track.terrain(at.x, at.y) - 0.2, at.y), rng, 0.8, 1.2)), { "leaf": Color("37482f") })
+	for k in 7: # Mostly pines of every size, some broad trees between them.
+		var some := range(k, track.grove.size(), 7).map(func(n: int) -> Transform3D:
+			var at := track.grove[n]
+			return _spot(Vector3(at.x, track.terrain(at.x, at.y) - 0.2, at.y), rng, 0.6, 1.35))
+		_place("tree" if k == 0 else "pine", some, { "leaf": LEAVES[1] if k == 0 else Color("37482f").lerp(Color("4a5a34"), k / 7.0) })
 	var wood := Rect2(14, 110, 240, 240)
 	var village := Rect2(20, 20, 300, 120)
 	var east := Rect2(400, 20, 245, 220)
@@ -305,9 +309,9 @@ func _build_ground() -> void:
 					color = _vivid(color)
 					color.a = smoothstep(0.9, 0.76, normal.y)
 					var middle := (points[face[0]] + points[face[1]] + points[face[2]]) / 3.0
-					if normal.z > 0.35 and middle.z > Track.DAM_Z and middle.z < 140.0: # The dam is concrete.
+					if normal.z > 0.35 and middle.z > Track.DAM_Z and middle.z < 140.0: # The dam is of field stones.
 						var dam := smoothstep(Track.LAKE_HALF + 4.0, Track.RIVER_HALF + 4.0, absf(middle.x - track.river_x(middle.z)))
-						color = color.lerp(Color("a39f95") * (1.0 if normal.z > 0.6 else 0.8), dam * color.a)
+						color = color.lerp(Color("8a7f6b") * (1.0 if normal.z > 0.6 else 0.8), dam * color.a)
 						color.a *= 1.0 - dam
 					st.set_normal(normal)
 					st.set_color(color)
@@ -451,12 +455,6 @@ func _build_structures() -> void:
 		_build_piers(from[n].a, from[n].b, from[n].width, 20.0, "bent")
 	for deck: Dictionary in from: # Steel girders under the viaduct.
 		_build_slab(deck.a + Vector3.DOWN * 1.2, deck.b + Vector3.DOWN * 1.2, deck.width * 0.8, 1.4, Color("55585a"))
-
-
-## x, z and turn in degrees, standing on the ground.
-func _spots(places: Array[Vector3]) -> Array:
-	return places.map(func(p: Vector3) -> Transform3D:
-		return Transform3D(Basis(Vector3.UP, deg_to_rad(p.z)), Vector3(p.x, track.terrain(p.x, p.y) - 0.1, p.y)))
 
 
 ## A block between two heights, down to its thickness.

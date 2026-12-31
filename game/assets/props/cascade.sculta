@@ -1,0 +1,8 @@
+# Old stone weir, 12.6 m wide (x): water falls over rough steps down the face of the dam, away from the road (-y).
+steps = union([box(11.6,2.6,3.0,at=(0.3*(k%2)-0.15,-0.6-2.15*k,-1.35-2.55*k),rot=(0,0,(k%3-1)*2)) for k in range(0,6)]) | mat("stone",color=(0.41,0.37,0.30)) | flat()
+sides = union([box(1.5+0.3*(k%2),2.4,2.6,at=(sx*(6.3+0.25*(k%3)),0.2-1.95*k,-0.35-2.3*k),rot=(4*(k%3-1),3*sx,7*(k%2)-3)) for sx in [-1,1] for k in range(0,7)]) | mat("stone2",color=(0.50,0.46,0.38)) | flat()
+water = union([box(9.6-0.4*(k%2),2.5,0.3,at=(0.3*(k%2)-0.15,-0.75-2.15*k,0.22-2.55*k)) for k in range(0,6)]) | mat("water",color=(0.29,0.42,0.44)) | flat()
+falls = union([box(1.25,0.3,2.0+0.35*(n%3),at=(-4.1+n*1.38+0.2*(k%2),-2.12-2.15*k,-0.85-2.55*k-0.1*(n%2)),rot=(-9,0,0)) for k in range(0,6) for n in range(0,7)]) | mat("fall",color=(0.90,0.96,0.95)) | flat()
+foam = union([icosphere(0.32+0.1*((n*3+k)%4),1,at=(-4.2+n*1.4,-2.55-2.15*k,-2.15-2.55*k)) for k in range(0,6) for n in range(0,7)] + [icosphere(0.9+0.2*(n%3),1,at=(-4.6+n*1.5,-15.2-0.7*(n%2),-14.3)) for n in range(0,7)]) | mat("white",color=(0.80,0.84,0.82)) | flat()
+moss = union([box(1.3,1.3,0.3,at=(sx*(6.2+0.25*(k%3)),0.3-1.95*k,0.95-2.3*k),rot=(4,3*sx,12*k)) for sx in [-1,1] for k in range(0,7,2)]) | mat("moss",color=(0.33,0.38,0.19)) | flat()
+beam = union([box(11.4,0.35,0.35,at=(0,0.9,1.25))] + [box(0.35,0.35,1.6,at=(-5.4+k*3.6,0.9,0.6)) for k in range(0,4)]) | mat("timber",color=(0.36,0.26,0.17)) | flat()

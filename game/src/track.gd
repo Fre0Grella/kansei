@@ -195,11 +195,9 @@ func _shape_ground() -> void:
 			_stamp(Vector3(xs[i], zs[i], INF), Vector3(xs[j], zs[j], INF), halves[i], distances, targets)
 	# The road below a bridge takes back the ground that the bridge kept free.
 	for i in count:
-		for j in count:
-			if is_bridge(j) and not is_bridge(i) and heights[j] - heights[i] > 8.0 and Vector2(xs[j] - xs[i], zs[j] - zs[i]).length() < 25.0:
-				var next := (i + 1) % count
-				_stamp(Vector3(xs[i], zs[i], heights[i]), Vector3(xs[next], zs[next], heights[next]), halves[i], distances, targets, true)
-				break
+		if not is_bridge(i) and heights[i] < 10.0 and Vector2(xs[i], zs[i]).distance_to(CROSSING) < 45.0:
+			var next := (i + 1) % count
+			_stamp(Vector3(xs[i], zs[i], heights[i]), Vector3(xs[next], zs[next], heights[next]), halves[i], distances, targets, true)
 	_carve(distances, targets)
 
 
@@ -282,16 +280,16 @@ func _build_bridge_and_dam() -> void:
 	add_deck(Vector3(500, 27.0, 213), Vector3(513, 27.0, 152), 9.0, 1.0, "crane")
 	# A dense wood around the landing, so that only a jump that is straight and turned in time pays off.
 	var random := RandomNumberGenerator.new()
-	random.seed = 5
-	for column in 28:
-		for row in 32:
-			var at := Vector2(462 + column * 3.9, 48 + row * 3.9) + Vector2(random.randf(), random.randf()) * 1.6
+	random.seed = 12
+	for column in 24:
+		for row in 27:
+			var at := Vector2(462 + column * 4.7 + (row % 2) * 2.3, 48 + row * 4.7) + Vector2(random.randf(), random.randf()) * 3.4
 			var free := INF
 			for n in LANDING.size() - 1:
 				free = minf(free, at.distance_to(Geometry2D.get_closest_point_to_segment(at, LANDING[n], LANDING[n + 1])))
-			if free > (3.0 if at.y > 118.0 else 7.5) and at.y < 180.0 and not is_way(at.x, at.y, 3.5) and terrain(at.x, at.y) < 16.0:
+			if free > (3.0 if at.y > 118.0 else 7.5) and at.y < 180.0 and random.randf() * 26.0 < 64.0 - at.distance_to(Vector2(515, 112)) - noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 34.0 and not is_way(at.x, at.y, 3.5) and terrain(at.x, at.y) < 16.0:
 				grove.append(at)
-				add_obstacle(at.x, at.y, 1.1)
+				add_obstacle(at.x, at.y, 1.4)
 	for i in count:
 		if is_viaduct(i, 46.0): # Rests on solid ground at both ends. Slabs overlap, to close the bend.
 			var along := (_at(i + 1, 0.0, heights[i + 1]) - _at(i, 0.0, heights[i])) * 0.25

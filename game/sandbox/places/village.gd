@@ -27,7 +27,6 @@ const BESIDE := {
 	"laundry": [Vector3(465, 8, 10), Vector3(474.4, 8, 0), Vector3(521.2, 8, 0), Vector3(465, -7, -20), Vector3(496.6, -6, 0), Vector3(537, -5, 10), Vector3(382, 15, 20)],
 	"well": [Vector3(441, 9, 0), Vector3(499.3, 7, 0), Vector3(514.4, -6, 0), Vector3(388.4, 13, 0)],
 	"van": [Vector3(447, 6.6, 70), Vector3(474.6, 5.4, 80), Vector3(525, 4.6, 95), Vector3(485, -11, 90), Vector3(428.6, -6.4, 70)],
-	"valve": [Vector3(404, -3.4, 180), Vector3(408.5, -3.4, 180), Vector3(421, -3.2, 180), Vector3(403.6, 4.4, 0), Vector3(421.6, 4.2, 0)],
 	"angler": [Vector3(400.4, 6, 170), Vector3(405, 6, 190), Vector3(420.2, 6, 175)],
 	"reeds": [
 		Vector3(398, 16, 30), Vector3(399, 14, 90), Vector3(400, 12.4, 200), Vector3(401.4, 9.6, 60), Vector3(402, 10.2, 140), Vector3(404.6, 9.8, 0),
@@ -49,8 +48,8 @@ const BESIDE := {
 const ROWS := {
 	"guard": [3.0, [445, 446, 2.4], [474, 475, 2.4], [480, 481, 2.3], [484, 488, 2.3], [510, 512, 3.6], [529, 530, 2.5], [541, 545, 2.6],
 		[447, 448, -2.4], [458, 460, -2.4], [475, 476, -2.4], [483, 485, -5.8], [495, 496, -2.4], [521, 523, -2.5]],
-	"fence": [4.0, [393, 398, 4.2], [383, 393, -4.2]],
-	"railing": [3.0, [402, 428, 1.0], [402, 428, -1.0]],
+	"fence": [4.0, [393, 398, 4.2], [383, 393, -4.2],
+		[402, 428, 1.0], [402, 428, -1.0]],
 }
 ## Lines of flags over the street, at these segments.
 const BUNTING: Array[int] = [447, 458, 474, 481, 489, 499, 512, 529, 541]
@@ -85,7 +84,7 @@ static func build(world: Node3D) -> void:
 			return Transform3D(Basis(Vector3.UP, deg_to_rad(p.z)), Vector3(p.x, Track.LAKE_LEVEL - 0.15, p.y))))
 	world._place("angler", [Transform3D(Basis(Vector3.UP, 2.6), Vector3(383, Track.LAKE_LEVEL + 0.5, 94))])
 	# Built into the dam, level with its road.
-	for part: Array in [["intake", Vector3(408, 5.6, 0)], ["sluice", Vector3(415, 5.4, 0)], ["spillway", Vector3(415, -4.2, 180)]]:
+	for part: Array in [["intake", Vector3(408, 5.6, 0)], ["sluice", Vector3(415, 5.4, 0)], ["cascade", Vector3(415, -5.9, 180)], ["watermill", Vector3(410.6, -6.2, 0)]]:
 		var spot := _beside(world, part[1])
 		spot.origin.y = world.track.heights[int(part[1].x)]
 		world._place(part[0], [spot])

@@ -1,0 +1,9 @@
+# Water mill beside the weir: stone below, timber above, its wheel at +x hangs in the falling water. Road at -y.
+stone = union([box(7.4,6.0,7.0,at=(0,0,-2.0)), box(1.0,1.0,2.4,at=(-2.2,1.4,6.6)), box(1.2,1.8,8.0,at=(6.2,1.0,-5.0))]) | mat("stone",color=(0.47,0.43,0.36)) | flat()
+wall = union([box(7.0,5.6,1.6,at=(0,0,2.2)), extrude2d([(-2.8,3.0),(2.8,3.0),(0,5.7)],-3.5,3.5,plane="yz")]) | mat("wall",color=(0.52,0.40,0.27)) | flat()
+trim = union([box(0.25,5.8,0.25,at=(sx*3.5,0,3.0)) for sx in [-1,1]] + [box(0.25,0.25,1.7,at=(sx*3.5,sy*2.8,2.2)) for sx in [-1,1] for sy in [-1,1]] + [box(1.5,0.2,2.3,at=(0.4,-3.05,1.2)), box(1.3,0.3,0.15,at=(-2.0,3.0,1.6))]) | mat("timber",color=(0.33,0.23,0.15)) | flat()
+pane = union([box(1.0,0.2,0.9,at=(-2.0,sy*2.85,2.2)) for sy in [-1,1]] + [box(0.2,1.0,0.9,at=(-3.5,0,3.6))]) | mat("pane",color=(0.15,0.17,0.19)) | flat()
+roof = union([box(8.4,4.4,0.24,at=(0,s*1.65,4.45),rot=(-s*44,0,0)) for s in [-1,1]] + [box(8.5,0.4,0.3,at=(0,0,5.95))]) | mat("roof",color=(0.40,0.25,0.17)) | flat()
+wheel = union([pipe(3.5,3.1,0.16,axis="x",at=(4.35+e*1.15,1.0,0.2),segs=14) for e in [0,1]] + [box(0.18,6.4,0.2,at=(4.35+e*1.15,1.0,0.2),rot=(a,0,0)) for e in [0,1] for a in [0,45,90,135]] + [box(1.35,0.95,0.12,at=(4.92,1.0+3.2*cos(a),0.2+3.2*sin(a)),rot=(a,0,0)) for a in range(0,360,26)] + [cyl(0.24,3.4,8,axis="x",at=(4.9,1.0,0.2))]) | mat("timber2",color=(0.42,0.30,0.19)) | flat()
+flume = union([box(1.3,5.2,0.15,at=(4.95,-2.3,3.75)), box(0.12,5.2,0.5,at=(4.3,-2.3,3.95)), box(0.12,5.2,0.5,at=(5.6,-2.3,3.95)), box(0.2,0.2,4.4,at=(4.3,-3.6,1.7)), box(0.2,0.2,4.4,at=(5.6,-3.6,1.7))]) | mat("timber3",color=(0.50,0.37,0.24)) | flat()
+water = union([box(1.1,5.1,0.12,at=(4.95,-2.3,3.95)), box(1.05,0.25,3.4,at=(4.95,4.4,-1.6),rot=(8,0,0)), box(1.05,0.9,0.3,at=(4.95,0.5,3.8),rot=(-18,0,0))]) | mat("fall",color=(0.90,0.96,0.95)) | flat()

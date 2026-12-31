@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgsrnptkr6xa5"
-path="res://.godot/imported/spillway.glb-a04fb81a34bdcb52c7829243f5e1f2bc.scn"
+uid="uid://ccxlaqfohmp15"
+path="res://.godot/imported/cascade.glb-29a491ba07194690186253db0e8df4b9.scn"
 
 [deps]
 
-source_file="res://assets/props/spillway.glb"
-dest_files=["res://.godot/imported/spillway.glb-a04fb81a34bdcb52c7829243f5e1f2bc.scn"]
+source_file="res://assets/props/cascade.glb"
+dest_files=["res://.godot/imported/cascade.glb-29a491ba07194690186253db0e8df4b9.scn"]
 
 [params]
 

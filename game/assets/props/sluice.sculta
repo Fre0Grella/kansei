@@ -1,5 +1,5 @@
-# Three lifting gates between concrete piers, 12.6 m wide (x), hand wheels on the gangway above.
-stone = union([box(0.9,3.0,7.0,at=(-5.85+k*3.9,0,-1.2)) for k in range(0,4)] + [box(12.6,1.2,0.35,at=(0,0,2.35)), box(12.6,3.0,3.2,at=(0,0,-3.3))]) | mat("stone",color=(0.62,0.6,0.55)) | flat()
-gates = union([box(3.1,0.25,2.4,at=(-3.9+k*3.9,0,0.0+0.4*(k%2))) for k in range(0,3)] + [box(3.1,0.4,0.16,at=(-3.9+k*3.9,0,z+0.4*(k%2))) for k in range(0,3) for z in [-0.5,0.3,1.0]]) | mat("gate",color=(0.25,0.38,0.39)) | flat()
-steel = union([box(0.14,0.14,2.2,at=(-3.9+k*3.9,0,2.6)) for k in range(0,3)] + [box(12.4,0.07,0.07,at=(0,0.55,z)) for z in [3.0,3.45]] + [box(0.08,0.08,1.0,at=(-6+k*2.4,0.55,2.95)) for k in range(0,6)]) | mat("steel",color=(0.25,0.27,0.28)) | flat()
-wheels = union([pipe(0.62,0.46,0.12,axis="y",at=(-3.9+k*3.9,-0.3,3.3),segs=10) for k in range(0,3)] + [box(1.1,0.1,0.1,at=(-3.9+k*3.9,-0.3,3.3),rot=(0,a,0)) for k in range(0,3) for a in [20,110]]) | mat("red",color=(0.68,0.2,0.14)) | flat()
+# Old plank gates between timber posts, 12.6 m wide (x), a walkway above and a winch for each.
+stone = union([box(1.1,2.6,6.4,at=(-5.85+k*3.9,0,-1.9),rot=(0,0,(k%2)*4)) for k in range(0,4)] + [box(12.6,2.8,3.0,at=(0,0,-3.4))]) | mat("stone",color=(0.48,0.44,0.37)) | flat()
+gates = union([box(0.58,0.2,2.6+0.12*(n%3),at=(-5.1+k*3.9+n*0.6,0.2,-0.1+0.45*(k%2))) for k in range(0,3) for n in range(0,5)]) | mat("board",color=(0.52,0.40,0.27)) | flat()
+timber = union([box(0.4,0.4,3.6,at=(-5.85+k*3.9,0.2,2.2)) for k in range(0,4)] + [box(12.6,0.4,0.35,at=(0,0.2,4.0)), box(12.6,1.2,0.16,at=(0,-0.9,1.5))] + [box(3.2,0.3,0.24,at=(-3.9+k*3.9,0.0,z+0.45*(k%2))) for k in range(0,3) for z in [-0.4,0.8]] + [box(0.14,0.14,2.8,at=(-3.9+k*3.9,0.2,2.5)) for k in range(0,3)]) | mat("timber",color=(0.35,0.25,0.16)) | flat()
+winch = union([cyl(0.28,1.9,8,axis="x",at=(-3.9+k*3.9,0.2,4.45)) for k in range(0,3)] + [box(0.1,1.4,0.12,at=(-2.85+k*3.9,0.2,4.45),rot=(a,0,0)) for k in range(0,3) for a in [20,110]]) | mat("log",color=(0.44,0.31,0.20)) | flat()

@@ -29,15 +29,15 @@ logs and stone between them. A lap is about 2 km and 32 to 42 s
 | Sawmill yard (start) | Wide, so that trucks can turn; the first bend goes around the log stacks | Fast S, room for 8 cars |
 | Broken bridge | 10 m above the river, which took its middle; the rising deck is the ramp | The main jump, 14 m gap |
 | Quarry | The road drops into the pit, winds up around a stone pillar crosses its own entrance on a viaduct, then plunges along the edge of the pit. A site road: dirt, not asphalt | One long drift, 25 m of climb, then a blind fast descent with a cliff outside |
-| Dam | The only way back over the river | Narrow and straight, for a boost |
-| Village | Main street between houses, the highest place; the church tower is the landmark | Linked bends, walls close by |
+| Dam | The only way back over the river: an old stone weir with a water mill | Narrow and almost straight, for a boost |
+| Village | Paved main street between houses, the highest place; the church tower is the landmark | Linked bends, walls close by |
 | Pine wood | The road winds down the slope to the mill | Long flowing drifts |
 
 Shortcuts:
 
 | Shortcut | What it is | Price | Saves |
 | --- | --- | --- | --- |
-| Crane | The lowered arm of a crane, from the top of the quarry over its last bend | Narrow, high, ends in a jump | 1.6 s |
+| Crane | The level arm of a tower crane, from the top of the quarry to just past the middle of its last bend. It ends in a 15 m drop | Leave straight and turn while in the air; anything else ends among the trees | 1.3 s |
 | Trail | Footpath down the wood | 5.5 m wide, slower ground, trees close by | 0.9 s |
 
 A shortcut may save at most 2 s a lap.
@@ -55,6 +55,7 @@ A shortcut may save at most 2 s a lap.
 7. The camera looks from the south and shows about 22 m to each side. Put models within
    14 m of the road, best on its north side; keep the south side low.
 8. Surfaces and biomes change gradually, never along a line.
+9. The valley is rural: stone, timber and animals. Machines belong to the quarry only.
 
 ## Checkpoints
 
@@ -94,7 +95,8 @@ one in the part it would skip.
 | Grass | 60% | No | Cutting corners: pays off only with nitro |
 | Water, outside the map | Respawn | No | Natural borders |
 
-Solid objects (rocks, trunks, buildings) stop the car.
+Solid objects (rocks, trunks, buildings) stop the car, unless it flies more than 6 m above
+the ground.
 Bushes and grass tufts are soft. Fences appear only where the place needs one.
 
 ## Building it
@@ -102,7 +104,7 @@ Bushes and grass tufts are soft. Fences appear only where the place needs one.
 1. **Grey model:** ground, road, jumps and gates in plain shapes, driven on the phone
    until the lap is fun.
 2. **Dressing:** buildings, trees, colours and moving details, once the owner approves
-   the grey model.
+   the grey model. Each place has its own script in `game/sandbox/places/`.
 
 ## Interface
 
@@ -139,6 +141,7 @@ Chosen: the map is shaped from data in code.
 - Laps: normal, skipping a key gate, cutting between key gates, circling the
   finish, going back over it.
 - Shortcuts: a bot drives each one; it must count and save less than 2 s.
+- Crane: a straight, turned jump saves time; one 12° askew is slower than the road.
 - Bridge: a fast car clears the gap, a slow one falls in.
 - Walls: rock and houses stop the car.
 - Levels: where the road crosses itself, each car stays on its own road.

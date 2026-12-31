@@ -1,3 +1,0 @@
-# Street lamp, 6 m, its arm reaches over the road (-y).
-post = union([cyl(0.1,5.8,6,at=(0,0,2.9)), box(0.12,2.0,0.12,at=(0,-0.9,5.8)), cyl(0.22,0.5,6,at=(0,0,0.25))]) | mat("steel",color=(0.2,0.22,0.22)) | flat()
-light = box(0.4,0.8,0.16,at=(0,-1.8,5.7)) | mat("white",color=(0.9,0.86,0.7)) | flat()
