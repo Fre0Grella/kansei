@@ -39,7 +39,7 @@ by 0.26 s of travel across the screen and 0.16 s up and down.
 - Arrows and N buttons at 25% opacity that light up when touched. The N turns amber
   when a boost is ready.
 - Pause at the top right corner, next to the map.
-- Lap, lap time and best time at the top left.
+- Race position, lap, lap time and best time at the top left.
 - Car name at the top centre: tap to change car and see its values.
 - Map of the track with all cars at the top right.
 - Boost bar at the bottom centre: three segments, red while charging, amber when full.

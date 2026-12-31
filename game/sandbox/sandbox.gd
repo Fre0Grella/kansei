@@ -52,6 +52,7 @@ const HOUSE_PAINT := {
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const FAR := 40.0
+const PLACES: Array[String] = ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH"]
 
 var track := Track.new()
 var tunings: Array[Tuning] = []
@@ -681,11 +682,20 @@ func _start_race() -> void:
 	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
 	for node in nodes:
 		node.marks = [Vector3.INF, Vector3.INF]
+	_warm_up(true)
 	focus = Vector3(cars[0].x, cars[0].height, cars[0].z)
 	touches.clear()
 	touched = false
 	want_boost = false
 	_pause(false)
+
+
+## Runs every effect once with nothing to see, or the phone stops at the first drift to build its shaders.
+func _warm_up(on: bool) -> void:
+	for effect: Variant in nodes[0].values():
+		if effect is GPUParticles3D:
+			effect.amount_ratio = 0.0 if on else 1.0
+			effect.emitting = on
 
 
 func _pause(on: bool) -> void:
@@ -720,7 +730,7 @@ func _build_model(model: Dictionary, paint: Color) -> Dictionary:
 			wheels.append(hub)
 	return {
 		"root": root, "wheels": wheels, "marks": [Vector3.INF, Vector3.INF], "radius": model.wheel,
-		"smoke": _particles(root, [Color("b9b8b5"), Color("a5a4a3")], 60, 0.8, 1.5, Vector3(0, 0.4, -1.6)),
+		"smoke": _particles(root, [Color("9c9a97"), Color("868482")], 44, 0.7, 1.1, Vector3(0, 0.3, -2.2)),
 		"jet": _particles(root, [Color("9a9794"), Color("6f6c6b")], 22, 0.45, 0.7, Vector3(0, 0.5, -3.2)),
 		"flame": _flames(root, Vector3(0, 0.5, -2.1)),
 		"dirt": _flakes(root, [Color("4c5a2b"), Color("6b5a45"), Color("4d4033")], 50, 0.7, 0.55, Vector3(0, 0.2, -1.5), 5.0),
@@ -918,9 +928,12 @@ func _bot(i: int) -> Vector2: # steer, boost
 
 
 func _physics_process(delta: float) -> void:
+	var waiting := not race.has_started()
 	race.tick(delta)
 	if not race.has_started():
 		return
+	if waiting:
+		_warm_up(false)
 	for i in CARS:
 		var car := cars[i]
 		previous[i] = Vector4(car.x, car.height, car.z, car.heading)
@@ -1046,6 +1059,8 @@ func _process(delta: float) -> void:
 			var hub: Node3D = node.wheels[w]
 			hub.rotation = Vector3(hub.rotation.x + car.speed() * delta / node.radius, clampf(car.slip * 0.6, -0.5, 0.5) if w > 1 else 0.0, 0)
 		var drifting := not car.in_air and absf(car.slip) > 0.15 and car.speed() > 12.0
+		if not race.has_started():
+			continue
 		node.smoke.emitting = drifting
 		node.jet.emitting = car.boost_left > 0.0
 		node.flame.emitting = car.boost_left > 0.0
@@ -1096,7 +1111,7 @@ func _draw_results() -> void:
 	var panel := Rect2(hud.size.x / 2 - 340, 40, 680, 116 + CARS * ROW_HEIGHT)
 	hud.draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
-	_text("%s PLACE" % ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH"][order.find(0)], Vector2(left, 92), 40, AMBER)
+	_text("%s PLACE" % PLACES[order.find(0)], Vector2(left, 92), 40, AMBER)
 	_text("BEST LAP", Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
 	_text("TIME", Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
 	for place in CARS:
@@ -1145,6 +1160,10 @@ func _draw_race() -> void:
 	_text(_clock(race.lap_time(0)), Vector2(162, 58), 34)
 	hud.draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
 	_text("BEST " + _clock(best), Vector2(162, 95), 20)
+	hud.draw_rect(Rect2(64, 104, 262, 52), Color(0.1, 0.11, 0.14, 0.6))
+	var place := race.order(cars, track).find(0)
+	_text(PLACES[place], Vector2(78, 144), 38, AMBER if place == 0 else Color.WHITE)
+	_text("OF %d" % CARS, Vector2(162, 141), 22, Color(1, 1, 1, 0.7))
 
 	# Tap the name to change car; its values show for a while.
 	var middle := size.x / 2
