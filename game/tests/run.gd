@@ -34,6 +34,8 @@ func _init() -> void:
 	_test_nitro_limits()
 	_test_gates()
 	_test_obstacle()
+	_test_touching_cars()
+	_test_race()
 	_test_rejoins_the_road_far_ahead()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
 	quit(1 if _failures else 0)
@@ -235,7 +237,7 @@ func _test_shortcuts() -> void:
 				best = i
 		return best
 	var ways := [
-		["crane", near.call(479, 322), near.call(440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(512, 156), Vector2(525, 97), Vector2(496, 90)]],
+		["crane", near.call(479, 322), near.call(440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(516, 138), Vector2(496, 90)]],
 		["trail", near.call(78, 154), near.call(160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
 	]
 	var results: Array[Dictionary] = [{}, {}, {}, {}]
@@ -254,14 +256,15 @@ func _test_shortcuts() -> void:
 		_check(road.time - cut.time > 0.2 and road.time - cut.time < 2.0, ways[n][0] + " should save up to 2 s")
 
 
-## Off the crane, only a jump that is straight and turned in the air is worth it.
+## Off the crane, turning in the air always pays off; forgetting to costs little.
 func _test_crane_jump() -> void:
-	var clean := _crane_jump(0.0, 1.0)
-	var road := 5.8 # Seconds along the road between the same places.
-	print("Crane jump: turned %.1f s, not turned %.1f s, crooked %.1f and %.1f s" % [clean, _crane_jump(0.0, 0.0), _crane_jump(-12.0, 1.0), _crane_jump(12.0, 1.0)])
-	_check(clean < road - 1.0, "a good jump off the crane should save time")
-	_check(_crane_jump(0.0, 0.0) > clean + 0.5, "a jump without turning should cost time")
-	_check(_crane_jump(-12.0, 1.0) > road and _crane_jump(12.0, 1.0) > road, "a crooked jump should be slower than the road")
+	const ROAD := 5.8 # Seconds along the road between the same places.
+	for off: float in [-8.0, -3.0, 0.0, 3.0, 8.0]:
+		var turned := _crane_jump(off, 1.0)
+		var straight := _crane_jump(off, 0.0)
+		print("Crane jump, %+d degrees: turned %.1f s, not turned %.1f s" % [off, turned, straight])
+		_check(turned < ROAD - 0.3 and turned > ROAD - 2.0, "a turned jump should save up to 2 s")
+		_check(straight > turned + 0.2 and straight < ROAD + 1.5, "a jump without turning should cost at most 1.5 s")
 
 
 ## Seconds from the arm to the dam road, leaving `off` degrees askew and steering left for `turning` s in the air.
@@ -294,12 +297,12 @@ func _test_way_back() -> void:
 	car.height = 0.0
 	for k in 12:
 		pen.add_obstacle(car.x + cos(k * PI / 6.0) * 4.0, car.z + sin(k * PI / 6.0) * 4.0, 1.2)
-	for k in 240:
-		Driving.step(car, 0.0, false, pen, Tuning.new())
-	_check(not Driving.needs_respawn(car), "no help after only 2 s")
 	for k in 120:
 		Driving.step(car, 0.0, false, pen, Tuning.new())
-	_check(Driving.needs_respawn(car), "a stuck car should be offered the way back")
+	_check(not Driving.needs_respawn(car), "no help after only 1 s")
+	for k in 120:
+		Driving.step(car, 0.0, false, pen, Tuning.new())
+	_check(Driving.needs_respawn(car), "a stuck car should be offered the way back within 2 s")
 	Driving.respawn(car, _track)
 	_check(not Driving.needs_respawn(car), "respawn should clear the offer")
 
@@ -398,14 +401,19 @@ func _test_obstacle() -> void:
 	var car := _car_at(40, 50.0)
 	car.height = 0.0
 	var ahead := Vector2(car.x, car.z) + Vector2.from_angle(car.heading) * 30.0
+	var ahead_way := Vector2.from_angle(car.heading)
 	field.add_obstacle(ahead.x, ahead.y, 1.0)
 	var hits := 0
 	var closest := INF
+	var back := 0.0
 	for k in 240:
 		Driving.step(car, 0.0, false, field, Tuning.new())
 		hits += car.events.count(CarState.Event.HIT)
+		if CarState.Event.HIT in car.events:
+			back = -Vector2(car.vx, car.vz).dot(ahead_way)
 		closest = minf(closest, Vector2(car.x, car.z).distance_to(ahead))
 	_check(hits > 0 and closest > 1.9, "car should hit the obstacle and not enter it")
+	_check(back < 0.1, "a head-on hit should not throw the car back")
 	_check(car.speed() > 20.0, "car should get away from the obstacle by itself")
 
 
@@ -417,3 +425,51 @@ func _test_rejoins_the_road_far_ahead() -> void:
 	for k in 20:
 		Driving.step(car, 0.0, false, _track, Tuning.new())
 	_check(not car.off_road and absi(car.index - 330) < 4, "road should be recognised after a shortcut")
+
+
+## Two cars rub side by side, then one runs into the other from behind.
+func _test_touching_cars() -> void:
+	var field := OpenField.new()
+	for case: Array in [[0.0, 1.6, 50.0, 0.05], [-7.0, 0.0, 30.0, 0.0]]: # Metres ahead and beside, speed, steering of the second.
+		var a := _car_at(40, 50.0)
+		var b := _car_at(40, case[2])
+		a.height = 0.0
+		b.height = 0.0
+		b.x += -cos(b.heading) * case[0] - sin(b.heading) * case[1]
+		b.z += -sin(b.heading) * case[0] + cos(b.heading) * case[1]
+		b.heading -= case[3]
+		var cars: Array[CarState] = [a, b]
+		var slowest := INF
+		var strongest := 0.0
+		for k in 120:
+			for car in cars:
+				Driving.step(car, 0.0, false, field, Tuning.new())
+			var before := Vector2(a.vx, a.vz)
+			Driving.touch(cars, field)
+			strongest = maxf(strongest, before.distance_to(Vector2(a.vx, a.vz)))
+			slowest = minf(slowest, a.speed())
+		var gap := Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))
+		print("Touch: %.1f m apart, slowest %.1f m/s, strongest push %.1f m/s" % [gap, slowest, strongest])
+		_check(gap > 1.8, "touching cars should come apart")
+		_check(strongest < 4.0, "no single push should be strong")
+		if case[0] == 0.0:
+			_check(slowest > 49.0, "rubbing should not cost speed")
+
+
+func _test_race() -> void:
+	var cars: Array[CarState] = [CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new()), CarState.new(_track, Tuning.new())]
+	var race := Race.new(cars, _track)
+	_check(not race.has_started() and cars[0].index > _track.count - 5, "cars should wait behind the line")
+	race.tick(Race.COUNTDOWN)
+	_check(race.has_started(), "the race should start after the countdown")
+	_check(race.order(cars, _track)[0] < 2 and race.order(cars, _track)[2] == 2, "the front row should lead")
+	var whole := range(_track.count - 2, _track.count) + range(0, _track.count)
+	for n in Race.LAPS:
+		race.tick(30.0 + n)
+		_check(race.lap(1, cars, _track) == n + 1, "laps should count from 1")
+		_carry(cars[1], whole + [0, 1, 2])
+		cars[1].events.assign([CarState.Event.LAP])
+		race.close_laps(cars, _track)
+		_check(race.has_finished(1) == (n == Race.LAPS - 1), "a race should last %d laps" % Race.LAPS)
+	_check(race.finishes[1] == 93.0 and race.best_laps[1] == 30.0, "times should add up")
+	_check(race.order(cars, _track)[0] == 1 and race.lap(1, cars, _track) == Race.LAPS, "the first to finish should win")

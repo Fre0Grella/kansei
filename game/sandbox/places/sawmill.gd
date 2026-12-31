@@ -49,7 +49,7 @@ static func build(world: Node3D) -> void:
 	world._place("jetty", [_afloat(Vector3(317, 329, 48), 0.0)])
 	world._place("boat", WRECKS.map(func(p: Vector3) -> Transform3D: return _afloat(p, 0.0) * Transform3D(Basis(Vector3.BACK, 0.35).scaled(Vector3.ONE * 1.5), Vector3.DOWN * 0.3)))
 	world._place("trunk", DRIFTWOOD.map(func(p: Vector3) -> Transform3D: return _afloat(p, -0.4)))
-	_put(world, "arch", [_across_trail(world, 21), _across_trail(world, 61)])
+	_put(world, "arch", [_across_trail(world, 24), _across_trail(world, 61)])
 	var sawdust: Transform3D = _beside(world, Vector3(22, -15.8, 60), false)
 	_put(world, "heap", [sawdust.scaled_local(Vector3.ONE * 0.5)], { "gravel": Color("b08d58") })
 	_build_fences(world)

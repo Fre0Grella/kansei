@@ -15,8 +15,8 @@ const NEEDLES := Color("5f4a34")
 
 ## Segment and side (1 = right) of the bends that a driver should know about.
 const ARROWS: Array[Vector2i] = [
-	Vector2i(9, -1), Vector2i(351, -1), Vector2i(372, 1), Vector2i(419, 1), Vector2i(438, -1),
-	Vector2i(513, -1), Vector2i(534, -1), Vector2i(559, 1), Vector2i(599, -1), Vector2i(630, -1),
+	Vector2i(9, -1), Vector2i(351, -1), Vector2i(372, 1), Vector2i(419, 1),
+	Vector2i(559, 1), Vector2i(599, -1), Vector2i(630, -1),
 ]
 ## Where cars slide: first segment, last segment, metres across there.
 const SLIDES: Array[Vector4] = [
@@ -332,7 +332,7 @@ func _draw_footpath() -> void:
 	world._boxes(boards, Color("7d6447"))
 	var posts: Array = []
 	var bands: Array = []
-	for post: Vector2 in [Vector2(20.5, -3.4), Vector2(20.5, 3.4), Vector2(67, -3.4), Vector2(67, 3.4)]: # Seen from the road.
+	for post: Vector2 in [Vector2(20.5, -4.6), Vector2(20.5, 4.6), Vector2(67, -4.6), Vector2(67, 4.6)]: # Seen from the road.
 		posts.append(_block(post.x, post.y, 0.6, Vector3(0.36, 1.5, 0.36)))
 		bands.append(_block(post.x, post.y, 1.42, Vector3(0.42, 0.3, 0.42)))
 	world._boxes(posts, Color("5a4431"))
@@ -340,7 +340,6 @@ func _draw_footpath() -> void:
 	for spot: Vector2 in [Vector2(22.5, 4.4), Vector2(30, -4.2), Vector2(37, 4.2), Vector2(47, -4.3), Vector2(55, 4.2), Vector2(64.5, -4.4)]:
 		var at := _at(spot.x, spot.y, -0.05)
 		stumps.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.15)), at))
-		track.add_obstacle(at.x, at.z, 0.6)
 		world.taken.append(Vector2(at.x, at.z))
 	world._place("stump", stumps)
 	_pebbles(stones, Color("7f7b70"))

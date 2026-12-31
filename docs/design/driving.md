@@ -13,7 +13,7 @@ choice and the use of our own simulation are in the
 - Easy to start a drift, satisfying to let it run out.
 - Runs without a scene, screen or sound, so tests can drive it.
 - Same inputs give the same lap, whatever the frame rate.
-- Not included: contact between cars, car upgrades, input handling, drawing.
+- Not included: car upgrades, input handling, drawing.
 
 ## Interface
 
@@ -23,6 +23,7 @@ static func step(car: CarState, steer: float, boost: bool,
                  track: Track, tuning: Tuning) -> void
 static func needs_respawn(car: CarState) -> bool   # offer the way back
 static func respawn(car: CarState, track: Track) -> void
+static func touch(cars: Array[CarState], track: Track) -> void   # after all have moved
 ```
 
 | Data | Content |
@@ -54,12 +55,14 @@ flowchart LR
 | Grip | Falls when steering starts, so the drift begins about 0.03 s later than in the prototype; stays low after release, so a slide lasts 1 s instead of 0.55 s |
 | Ground | The car follows the ground and takes off where the ground drops away faster than gravity pulls it down. Uphill slows it. Slopes steeper than 15% lift it without throwing it higher |
 | In the air | Steering at 35%, direction of travel fixed, no charging |
-| Walls | Ground that rises more than 0.7 m within a metre stops the car, and it slides off |
+| Walls | Ground that rises more than 0.7 m within a metre stops the car, and it slides along |
 | HOP | A drop under 0.03 m in one step keeps the wheels on the ground |
-| Obstacle | Solid circles. A scrape costs little speed, a head-on hit a lot; a hit blocks charging for 0.5 s, and the nose slides off |
+| Obstacle | Solid circles. Hits are inelastic: speed into the obstacle is lost, speed along it stays, nothing bounces back. A hit blocks charging for 0.5 s, and the nose slides off |
+| Other cars | Cars push each other apart gently and even out only the speed at which they meet, over about 0.03 s. Rubbing side by side costs nothing |
+| Undergrowth | Top speed is 40% of that on grass; only in the wood under the crane |
 | Lap | Counts only if every key gate was passed in order, see [Track](track.md#checkpoints) |
 | Water, leaving the world | Puts the car back at the last gate |
-| Way back | Offered after a missed key gate, 2.5 s without moving 8 m, over 60 m from the road, or over 7 m below it: there is no reverse gear |
+| Way back | Offered after a missed key gate, 1.5 s without getting 12 m away, over 60 m from the road, or over 7 m below it: there is no reverse gear |
 
 Values live in [tuning.gd](../../game/src/tuning.gd). The main ones:
 
@@ -103,6 +106,7 @@ prototype.
 - **Bot:** finishes 3 laps in 150 s with every car, 40 to 50 s a lap, with jumps and boosts, and the cars stay within 6%.
 - **Bridge:** a fast car clears the gap, a slow one falls in; it never catapults the car.
 - **Walls:** rock and houses stop the car.
+- **Hits:** a head-on hit does not throw the car back; touching cars come apart and rubbing costs no speed.
 - **Shortcuts:** each counts and saves at most 2 s.
 - **Way back:** offered when stuck or far from the road, not sooner; leaving the world respawns.
 - **Rules:** no charging in the air, nitro stays between 0 and 3.

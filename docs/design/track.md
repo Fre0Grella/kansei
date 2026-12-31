@@ -37,10 +37,12 @@ Shortcuts:
 
 | Shortcut | What it is | Price | Saves |
 | --- | --- | --- | --- |
-| Crane | The level arm of a tower crane, from the top of the quarry to just past the middle of its last bend. It ends in a 15 m drop | Leave straight and turn while in the air; anything else ends among the trees | 1.3 s |
-| Trail | Footpath down the wood | 5.5 m wide, slower ground, trees close by | 0.9 s |
+| Crane | The level arm of a tower crane, from the top of the quarry to just past the middle of its last bend. It ends in a 15 m drop | Turn left while in the air. Without turning it takes about as long as the road; in the undergrowth beside the clearing it costs more | 0.9 to 1.6 s |
+| Trail | Footpath down the wood | 7 m wide, slower ground, trees close by | 1.1 s |
 
-A shortcut may save at most 2 s a lap.
+A shortcut may save at most 2 s a lap, and a common mistake on it may cost no more than
+it saves. Slow ground does that, not obstacles: its price is the same every time. Each
+shortcut has a normal gate just before it, so going back costs little.
 
 ## Rules for every map
 
@@ -60,8 +62,8 @@ A shortcut may save at most 2 s a lap.
 ## Checkpoints
 
 As in Mario Kart Wii: gates are lines across the world, passed in order, and some
-of them are **key** gates. There is one gate about every 62 m: 25 in total, 5 of
-them key (the owner asked for more normal ones). No gate is on the bridge or in
+of them are **key** gates. There is one gate about every 62 m, and one just before each
+shortcut: 28 in total, 5 of them key. No gate is on the broken bridge or in
 the 96 m before it, so a respawned car can reach jump speed.
 
 ```mermaid
@@ -74,10 +76,10 @@ flowchart LR
 
 | Rule | Behaviour |
 | --- | --- |
-| Normal gate | May be skipped. Measures progress, sets the respawn point and, later, race positions |
+| Normal gate | May be skipped. Measures progress, sets the respawn point and race positions |
 | Key gate | Must be passed in order. Skipping one freezes progress |
 | Lap | Crossing the finish after every key gate |
-| Way back button | Shown only when a key gate was missed, the car has not moved 8 m in 2.5 s, it is over 60 m from the road, or it fell more than 7 m below it (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
+| Way back button | Shown only when a key gate was missed, the car did not get 12 m away in 1.5 s, it is over 60 m from the road, or it fell more than 7 m below it (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
 | Wrong way | Gates passed backwards lower the progress, so circling the finish gains nothing |
 | Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water or outside the world |
 
@@ -141,7 +143,7 @@ Chosen: the map is shaped from data in code.
 - Laps: normal, skipping a key gate, cutting between key gates, circling the
   finish, going back over it.
 - Shortcuts: a bot drives each one; it must count and save less than 2 s.
-- Crane: a straight, turned jump saves time; one 12° askew is slower than the road.
+- Crane: up to 8° askew, a turned jump saves up to 2 s and one without turning costs at most 1.5 s.
 - Bridge: a fast car clears the gap, a slow one falls in.
 - Walls: rock and houses stop the car.
 - Levels: where the road crosses itself, each car stays on its own road.

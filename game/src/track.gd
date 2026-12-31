@@ -48,7 +48,7 @@ const ROUTE: Array[Vector4] = [
 ]
 ## A trail down the wood: x, z, height.
 const LOGGING_TRACK: Array[Vector3] = [Vector3(130, 184, 10.4), Vector3(134, 215, 8.4), Vector3(124, 244, 7.2), Vector3(126, 272, 6), Vector3(114, 300, 5.2), Vector3(115, 326, 4.4), Vector3(108, 350, 4)]
-const LOGGING_WIDTH := 5.5
+const LOGGING_WIDTH := 7.0
 const RIVER: Array[Vector2] = [Vector2(-12, 406), Vector2(81, 374), Vector2(104, 371), Vector2(181, 337), Vector2(268, 312), Vector2(356, 334), Vector2(462, 368)] ## z, x of its middle.
 const RIVER_HALF := 19.0
 const DAM_Z := 104.0                   ## North of it the water stands high.
@@ -60,7 +60,9 @@ const PIT_FLOOR := 2.0
 const HILL := Vector2(504, 212)        ## The crag that carries the highest bend.
 const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the road climbs around it.
 const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
-const LANDING: Array[Vector2] = [Vector2(513, 152), Vector2(525, 97), Vector2(510, 80)] ## Clear way from the tip of the crane to the road.
+const LANDING: Array[Vector2] = [Vector2(513, 152), Vector2(525, 97), Vector2(523, 66), Vector2(484, 82)] ## Clear way from the tip of the crane to the road, and room beyond it.
+const CLEARING := 14.0                 ## Metres without trees on each side of it.
+const GROVE := Vector2(515, 112)       ## Middle of the wood around it.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
 ## Size of each kind of village house: along its front, height of its walls, depth.
 const HOUSE_SIZES := {
@@ -92,6 +94,7 @@ const FILE_CELL := 8.0                 ## Of the lookup of solid things.
 const SHOULDER := 5.0                  ## Level ground beside the road; less in the quarry.
 
 const GATE_SPACING := 62.0
+const SHORTCUT_GATES: Array[int] = [278, 552] ## Just before the crane and the trail, so that a failed try costs little.
 const GATE_REACH := 28.0               ## Metres each side of the centreline, so well beyond the road.
 ## A lap needs the finish and the gates nearest to these points; all others may be skipped.
 const KEY_POINTS: Array[Vector2] = [Vector2(592, 310), Vector2(455, 111), Vector2(204, 100), Vector2(72, 130)]
@@ -109,7 +112,7 @@ var columns := int(BOUNDS.size.x / CELL) + 1
 var rows := int(BOUNDS.size.y / CELL) + 1
 var ground_points := PackedFloat32Array()
 var noise := FastNoiseLite.new()
-var grove: Array[Vector2] = [] ## Trees that punish a bad jump off the crane.
+var grove: Array[Vector2] = []         ## Pines around the landing.
 
 var _obstacles := {} # File cell -> Array of Vector3(x, z, radius).
 var _decks := {}     # File cell -> Array of deck.
@@ -278,18 +281,19 @@ func _build_bridge_and_dam() -> void:
 	add_deck(_at(middle + gap + 1, 0.0, 11.0), _at(east + 3, 0.0, heights[east + 3]), 15.0, 1.0, "planks")
 	# The level arm of a tower crane at the highest bend: cars fly off its tip to the dam road.
 	add_deck(Vector3(500, 27.0, 213), Vector3(513, 27.0, 152), 9.0, 1.0, "crane")
-	# A dense wood around the landing, so that only a jump that is straight and turned in time pays off.
+	for side: float in [-4.6, 4.6]: # Its lattice keeps cars on the arm: the only way off is the tip.
+		var across := Vector3(61, 0, 13).normalized() * side
+		add_deck(Vector3(502.1, 28.2, 203) + across, Vector3(513, 28.2, 152) + across, 0.8, 2.0, "crane")
+	# A wood around a wide landing: a crooked jump costs some time, but a car can always drive out.
 	var random := RandomNumberGenerator.new()
-	random.seed = 12
-	for column in 24:
-		for row in 27:
-			var at := Vector2(462 + column * 4.7 + (row % 2) * 2.3, 48 + row * 4.7) + Vector2(random.randf(), random.randf()) * 3.4
-			var free := INF
-			for n in LANDING.size() - 1:
-				free = minf(free, at.distance_to(Geometry2D.get_closest_point_to_segment(at, LANDING[n], LANDING[n + 1])))
-			if free > (3.0 if at.y > 118.0 else 7.5) and at.y < 180.0 and random.randf() * 26.0 < 64.0 - at.distance_to(Vector2(515, 112)) - noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 34.0 and not is_way(at.x, at.y, 3.5) and terrain(at.x, at.y) < 16.0:
+	random.seed = 7
+	const ROOM := 6.3
+	for column in int(112 / ROOM):
+		for row in int(126 / ROOM):
+			var at := Vector2(462 + (column + (row % 2) * 0.5) * ROOM, 48 + row * ROOM) + Vector2(random.randf(), random.randf()) * 3.4
+			if landing_distance(at.x, at.y) > CLEARING and at.y < 180.0 and random.randf() * 26.0 < 64.0 - at.distance_to(GROVE) - noise.get_noise_2d(at.x * 2.0, at.y * 2.0) * 34.0 and not is_way(at.x, at.y, 3.5) and terrain(at.x, at.y) < 16.0:
 				grove.append(at)
-				add_obstacle(at.x, at.y, 1.4)
+				add_obstacle(at.x, at.y, 0.7)
 	for i in count:
 		if is_viaduct(i, 46.0): # Rests on solid ground at both ends. Slabs overlap, to close the bend.
 			var along := (_at(i + 1, 0.0, heights[i + 1]) - _at(i, 0.0, heights[i])) * 0.25
@@ -351,8 +355,11 @@ func _place_gates() -> void:
 	var every := roundi(GATE_SPACING / STEP)
 	for i in range(0, count - every / 2, every):
 		# Not on the bridge, nor so close before it that a respawned car could not jump.
-		if not range(0, 32).any(func(k: int) -> bool: return is_bridge((i + k) % count)):
+		if not range(0, 32).any(func(k: int) -> bool: return is_over_river((i + k) % count)) \
+				and not SHORTCUT_GATES.any(func(at: int) -> bool: return absi(i - at) < every / 2):
 			gates.append(i)
+	gates.append_array(SHORTCUT_GATES)
+	gates.sort()
 	key_gates.append(0)
 	for point in KEY_POINTS:
 		var best := 0
@@ -423,6 +430,23 @@ func is_lost(x: float, z: float, height: float) -> bool:
 	if not BOUNDS.has_point(Vector2(x, z)) or height < -0.4:
 		return true
 	return z < DAM_Z and height < LAKE_LEVEL - 0.4 and absf(x - river_x(z)) < LAKE_HALF + 8.0
+
+
+## In the wood under the crane.
+func is_landing(x: float, z: float) -> bool:
+	return Vector2(x, z).distance_to(GROVE) < 62.0
+
+
+## Undergrowth of that wood, which slows cars down; the landing itself is clear.
+func is_brush(x: float, z: float) -> bool:
+	return is_landing(x, z) and landing_distance(x, z) > CLEARING and terrain(x, z) < 16.0
+
+
+func landing_distance(x: float, z: float) -> float:
+	var best := INF
+	for n in LANDING.size() - 1:
+		best = minf(best, Vector2(x, z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(x, z), LANDING[n], LANDING[n + 1])))
+	return best
 
 
 func is_on_logging_track(x: float, z: float) -> bool:

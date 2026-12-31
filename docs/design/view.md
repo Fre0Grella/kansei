@@ -10,7 +10,7 @@ close camera and controls that almost disappear.
 - Real-world colours on simple, clean shapes. Only the colours are realistic: no textures.
 - Shapes read from surface shading alone, before cast shadows.
 - The world feels alive next to the road, not only far away.
-- Not included: menus, sound, copies of another game's assets.
+- Not included: sound, copies of another game's assets.
 
 ## Style
 
@@ -21,7 +21,7 @@ close camera and controls that almost disappear.
 | Light | High warm sun from the far right of the screen, as in the reference videos: short shadows fall towards the viewer. Bluish fill light, so shadows are never black |
 | Materials | Everything matte except car paint, glass and rims, which mirror the sky |
 | Road | Two flat greys, clean lines, kerbs only in corners |
-| Particles | Smoke, boost flame and landing dust are soft puffs; dirt, sparks, leaves and lap confetti are small scraps |
+| Particles | Smoke, boost flame and landing dust are solid lumps with flat faces that shrink away; dirt, sparks, leaves and lap confetti are small scraps |
 | Roofs and tops | Carry the detail, because the camera looks down |
 | Tyre marks | Stay dark for 5 s, then fade until 14 s |
 | Triangles | Car body 700 to 1,500, wheel 666: lighter models were tried and looked poor; tree under 350, building under 500 |
@@ -38,6 +38,7 @@ by 0.26 s of travel across the screen and 0.16 s up and down.
   both sides.
 - Arrows and N buttons at 25% opacity that light up when touched. The N turns amber
   when a boost is ready.
+- Pause at the top right corner, next to the map.
 - Lap, lap time and best time at the top left.
 - Car name at the top centre: tap to change car and see its values.
 - Map of the track with all cars at the top right.

@@ -4,12 +4,15 @@ class_name Driving
 const DT := 1.0 / 120.0
 const GRAVITY := 25.0  ## Stronger than real, so jumps feel snappy.
 const RADIUS := 1.0    ## Of the car, against obstacles.
+const HALF_CAR := 1.1  ## From its middle to the circles that touch other cars.
 const WALL := 0.7      ## Ground that rises more than this within a metre stops the car.
 const HOP := 0.03      ## Smaller drops in one step keep the wheels on the ground.
-const STUCK_TIME := 2.5
+const STUCK_TIME := 1.5  ## Seconds without getting this many metres away: on grass a free car does 30 m.
+const STUCK_REACH := 12.0
 const TOO_FAR := 60.0  ## Metres from the road.
 const FALLEN := 7.0    ## Metres below it.
 const TREETOPS := 6.0  ## A car this high above the ground flies over everything solid.
+const BRUSH := 0.4     ## Top speed in undergrowth, compared with grass.
 const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
 
@@ -52,10 +55,11 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 	if car.on_dirt or car.strayed < 0.0 or track.is_on_deck(car.x, car.z):
 		car.strayed = 0.0
 	car.off_road = car.strayed > 0.0
-	if car.off_road and track.heights[car.index] - car.height > FALLEN: # Off the cliff.
+	car.in_brush = car.off_road and track.is_brush(car.x, car.z)
+	if car.off_road and track.heights[car.index] - car.height > FALLEN and not track.is_landing(car.x, car.z): # Off the cliff.
 		car.strayed = TOO_FAR + 1.0
 	car.rest_time += DT
-	if Vector2(car.x - car.rest_x, car.z - car.rest_z).length() > 8.0:
+	if Vector2(car.x - car.rest_x, car.z - car.rest_z).length() > STUCK_REACH:
 		car.rest_x = car.x
 		car.rest_z = car.z
 		car.rest_time = 0.0
@@ -125,7 +129,7 @@ static func _wanted_grip(car: CarState, steer: float, tuning: Tuning) -> float:
 static func _grounded_speed(car: CarState, speed: float, tuning: Tuning) -> float:
 	var boosting := car.boost_left > 0.0
 	var target := tuning.top_speed * (tuning.boost_factor if boosting else 1.0) \
-		* (tuning.verge_factor if car.off_road else maxf(tuning.dirt_factor, tuning.verge_factor) if car.on_dirt else 1.0)
+		* (tuning.verge_factor * (BRUSH if car.in_brush else 1.0) if car.off_road else maxf(tuning.dirt_factor, tuning.verge_factor) if car.on_dirt else 1.0)
 	var rate := tuning.acceleration * (2.0 if boosting else 1.0) if speed < target else 2.5
 	speed += (target - speed) * _ease(rate)
 	speed -= speed * tuning.drift_drag * absf(sin(car.slip)) * DT
@@ -181,7 +185,10 @@ static func _hit_wall(car: CarState, track: Track) -> void:
 		nx = -cos(car.heading)
 		nz = -sin(car.heading)
 		length = 1.0
-	_deflect(car, nx / length, nz / length)
+	nx /= length
+	nz /= length
+	_deflect(car, nx, nz)
+	_shove(car, nx, nz, 0.05, 0.0, track) # Without a bounce it would stick to the wall.
 
 
 ## Pushes the car out of solid obstacles.
@@ -205,16 +212,48 @@ static func _bump(car: CarState, track: Track) -> void:
 ## Turns the car away from something solid; (nx, nz) points away from it.
 static func _deflect(car: CarState, nx: float, nz: float) -> void:
 	var into := -(car.vx * nx + car.vz * nz)
-	if into > 0.0:
-		var keep := 1.0 - 0.5 * into / maxf(car.speed(), 0.1) # A scrape costs little, a head-on hit a lot.
-		car.vx = (car.vx + nx * into * 1.3) * keep
-		car.vz = (car.vz + nz * into * 1.3) * keep
+	if into > 0.0: # Inelastic: the speed into it is gone, the speed along it stays, and nothing bounces back.
+		car.vx += nx * into
+		car.vz += nz * into
 		if into > 6.0:
 			car.charge_lock = 0.5
 			car.events.append(CarState.Event.HIT)
 	var away := _wrap(atan2(nz, nx) - car.heading)
 	if absf(away) > PI / 2.0: # The nose slides off instead of pushing on.
-		car.heading += (away - signf(away) * PI / 2.0) * _ease(6.0)
+		car.heading += (away - signf(away) * PI / 2.0) * _ease(8.0)
+
+
+## Lets cars lean on each other: they slide apart and even out only the speed at which
+## they meet, so rubbing side by side costs nothing.
+static func touch(cars: Array[CarState], track: Track) -> void:
+	for i in cars.size():
+		for j in i:
+			var a := cars[i]
+			var b := cars[j]
+			if absf(a.x - b.x) + absf(a.z - b.z) > 8.0 or absf(a.height - b.height) > 1.5:
+				continue
+			for end_a: float in [-HALF_CAR, HALF_CAR]: # Each car is two circles, one behind the other.
+				for end_b: float in [-HALF_CAR, HALF_CAR]:
+					var nx := a.x + cos(a.heading) * end_a - b.x - cos(b.heading) * end_b
+					var nz := a.z + sin(a.heading) * end_a - b.z - sin(b.heading) * end_b
+					var distance := maxf(sqrt(nx * nx + nz * nz), 0.01)
+					if distance >= RADIUS * 2.0:
+						continue
+					nx /= distance
+					nz /= distance
+					var apart := (RADIUS * 2.0 - distance) * _ease(10.0)
+					var push := maxf(0.0, (b.vx - a.vx) * nx + (b.vz - a.vz) * nz) / 2.0 * _ease(30.0)
+					_shove(a, nx, nz, apart, push, track)
+					_shove(b, -nx, -nz, apart, push, track)
+
+
+## Never into a wall.
+static func _shove(car: CarState, nx: float, nz: float, apart: float, push: float, track: Track) -> void:
+	car.vx += nx * push
+	car.vz += nz * push
+	if track.ground(car.x + nx * apart, car.z + nz * apart, car.height) - car.height < WALL:
+		car.x += nx * apart
+		car.z += nz * apart
 
 
 static func _ease(rate: float) -> float:

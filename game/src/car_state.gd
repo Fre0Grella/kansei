@@ -19,6 +19,7 @@ var nitro := 0.0       ## Segments, 0 to 3.
 var boost_left := 0.0
 var charge_lock := 0.0 ## No nitro charging until this reaches zero.
 var off_road := false
+var in_brush := false  ## In undergrowth, slower than grass.
 var on_dirt := false   ## On the logging track.
 var strayed := 0.0     ## Metres from the edge of the road, 0 on any marked way.
 var rest_x := 0.0      ## Where the car was when it last got anywhere, and for how long since.

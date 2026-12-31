@@ -6,8 +6,8 @@ arc42, trimmed to the sections that apply. Module detail lives in
 ## 1. Goals
 
 Kansei is an arcade drift racer for Android that is understood in seconds and
-hard to put down. The first release has one track, a few cars and the ghost of the
-best lap.
+hard to put down. The first release has one track, a few cars, a three-lap race
+against bots and the ghost of the best lap.
 
 | Quality goal | Target |
 | --- | --- |
@@ -17,7 +17,7 @@ best lap.
 | Rhythm | Restart under 1 s, launch to driving under 15 s |
 | Clarity | 4 of 5 new players drift and use nitro within 60 s, unaided |
 
-Out of scope for the first release: opponents, career, upgrades, online play, ads
+Out of scope for the first release: career, upgrades, online play, ads
 and purchases.
 
 ## 2. Constraints
@@ -66,7 +66,7 @@ An arrow means "uses".
 | --- | --- | --- |
 | Driving | Moves a car by one fixed step: drift, nitro, jumps, obstacles, gates | [Implemented](design/driving.md) |
 | Track | Centreline, ground height, obstacles, gates | [First map approved](design/track.md): drivable with its models, waiting for the next drive |
-| Race | Countdown, laps, ghost, restart | Not written |
+| Race | Countdown, laps, order, results; the ghost later | [Implemented](design/race.md), waiting for approval |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
 | Storage | Best lap and settings | Not written |
@@ -118,6 +118,7 @@ key never enters the repository.
 | 2026-12-31 | Photorealistic colours on low-poly shapes | Owner's direction after seeing samples | Origami with paper patterns: too saturated, patterns without a reason |
 | 2026-12-31 | Several cars, utility ones included, each with its own driving values | Owner's direction: the choice of car matters | One car in the first release |
 | 2026-12-31 | Open world with shortcuts | Owner's direction after the first drive | Closed track with barriers |
+| 2026-12-31 | Races of 3 laps against bots, with light contact between cars | Owner's direction after driving the full map | Time trial only |
 | 2026-12-31 | Map shaped from data in code | The whole valley is testable without a scene and quick to change while finding the layout | Placing it by hand in the Godot editor (may be revisited for the dressing) |
 
 ## 10. Risks and technical debt
@@ -131,7 +132,7 @@ key never enters the repository.
 | R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
 
 - `game/sandbox/` is throwaway code to try feel and style: replace it with the View
-  and Race modules once their designs are approved.
+  module once its design is approved.
 - Test APKs were built with Android build tools 35 standing in for 36. Install the
   real SDK 36 before any release.
 
