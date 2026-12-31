@@ -2,16 +2,51 @@
 
 **Status:** draft, waiting for approval
 
-An open world with a race route through it. Players may leave the road and find
-shortcuts; checkpoints decide which shortcuts are fair.
+A place you race through, not a circuit laid on a lawn. The place comes first; the
+road goes where people there would have built it. Checkpoints decide which
+shortcuts are fair.
 
 ## Goals and non-goals
 
-- Drive anywhere the ground allows: no fence along the road.
+- Everything on the map has a reason to be there, ramps first of all.
+- Drive anywhere the ground allows. Limits are natural: river, rock, buildings, dense wood.
 - Shortcuts are a choice with a price, not a free win.
 - A lap counts only if the important parts of the route were driven.
-- Physical ramps and slopes, no scripted jumps.
 - Not included: free roaming outside a race, a track editor for players.
+
+## First map: the sawmill valley
+
+![Map](track-map.png)
+
+A river valley with a sawmill, a quarry and a village. The road exists to carry
+logs and stone between them. A lap is about 2 km and 35 to 45 s.
+
+| Part | Why the road is like this | How it drives |
+| --- | --- | --- |
+| Sawmill yard (start) | Wide, so that trucks can turn; log stacks mark the edges | Fast, room for 8 cars |
+| Broken bridge | The river took its middle; the rising deck is the ramp | The main jump, 14 m gap |
+| Quarry | Terraces cut in the rock, one hairpin per level | Slow climb, three linked drifts |
+| Dam | The only way back over the river | Narrow and straight, for a boost |
+| Village | Main street between houses, a square in the middle | Tight, walls close by |
+| Pine wood | The road winds down the slope to the mill | Long flowing drifts |
+
+Shortcuts:
+
+| Shortcut | What it is | Price |
+| --- | --- | --- |
+| Conveyor | A stone conveyor leaning on the terrace: a ramp over one hairpin, between two key gates | Narrow, needs a boost |
+| Logging track | Dirt track straight down the wood | Slower ground, trees close by |
+
+## Rules for every map
+
+1. Shape the ground first: hills, river, cuts. Then the road, along that ground.
+2. A ramp is always an object of the place (bridge, conveyor, trailer, bank), never a
+   loose wedge. Its landing is visible before the jump.
+3. Every corner has something that explains it: a rock, a house, the river, a slope.
+4. Objects stand in groups that tell what happens there, not scattered at random.
+5. The surface changes with the place: asphalt in the village, dirt in the quarry,
+   planks on the bridge. Kerbs and white lines only where a road would have them.
+6. One landmark is visible from every part, so the player knows where they are.
 
 ## Checkpoints
 
@@ -49,7 +84,14 @@ one in the part it would skip.
 | Water, outside the map | Respawn | No | Natural borders |
 
 Solid objects (rocks, trunks, buildings) stop the car like a barrier does today.
-Bushes and grass tufts are soft. Fences appear only where a wall is needed.
+Bushes and grass tufts are soft. Fences appear only where the place needs one.
+
+## Building it
+
+1. **Grey model:** ground, road, jumps and gates in plain shapes, driven on the phone
+   until the lap is fun.
+2. **Dressing:** buildings, trees, colours and moving details, once the owner approves
+   the grey model.
 
 ## Interface
 
@@ -81,5 +123,5 @@ func gate_crossed(from: Vector2, to: Vector2) -> int  # gate number, negative if
 
 ## Open questions
 
-1. How large is a fair shortcut? Proposal: saves at most 2 s a lap.
-2. Do the first track's 24 s laps stay? Proposal: 35 to 45 s, to give shortcuts room.
+1. How much may a shortcut save? Proposal: at most 2 s a lap.
+2. How long is a lap? Proposal: 35 to 45 s, instead of today's 24 s.
