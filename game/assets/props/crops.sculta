@@ -1,0 +1,4 @@
+# Field, 9 x 6 m: tilled rows (x) with cabbages and maize by turns.
+soil = union([box(9.4,6.6,0.12,at=(0,0,0.06))] + [box(9,0.62,0.25,at=(0,-2.5+k*1.0,0.16)) for k in range(0,6)]) | mat("soil",color=(0.36,0.27,0.19)) | flat()
+green = union([cone(0.34,0.2,0.32,6,at=(-4+k*1.0,-2.5+j*1.0,0.42)) for k in range(0,9) for j in [0,1,2]]) | mat("leaf",color=(0.4,0.5,0.3)) | flat()
+maize = union([cone(0.3,0.05,1.5,5,at=(-4.1+k*0.92,0.5+j*1.0,0.95)) for k in range(0,10) for j in [0,1,2]]) | mat("tip",color=(0.55,0.5,0.24)) | flat()

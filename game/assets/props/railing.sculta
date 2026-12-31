@@ -1,0 +1,2 @@
+# Steel railing, 3 m long (x).
+steel = union([box(0.09,0.09,0.95,at=(x,0,0.47)) for x in [-1.45,0.0]] + [box(3.02,0.08,0.08,at=(0,0,z)) for z in [0.5,0.95]]) | mat("steel",color=(0.27,0.36,0.37)) | flat()

@@ -23,6 +23,10 @@ const SOLID := {
 	"tree": [Vector3(0, 0, 0.5)], "pine": [Vector3(0, 0, 0.7)], "rock": [Vector3(0, 0, 1.0)],
 	"crusher": [Vector3(0, 0, 4.2), Vector3(6.5, 0, 3.4), Vector3(-6, 0, 1.6), Vector3(-9, 0, 1.6), Vector3(-12, 0, 1.6)],
 	"digger": [Vector3(0, 0, 2.9)], "dumper": [Vector3(0, -2.4, 2.1), Vector3(0, 0, 2.1), Vector3(0, 2.4, 2.1)],
+	"fountain": [Vector3(0, 0, 2.4)], "stall": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)], "well": [Vector3(0, 0, 1.2)],
+	"van": [Vector3(0, -1.2, 1.0), Vector3(0, 1.2, 1.0)], "handcart": [Vector3(0, 0, 0.9)], "woodpile": [Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8)],
+	"guard": [Vector3(-1, 0, 0.5), Vector3(0, 0, 0.5), Vector3(1, 0, 0.5)],
+	"trailer": [Vector3(-1.2, 0, 1.1), Vector3(1.2, 0, 1.1)],
 	"heap": [Vector3(0, 0, 4.4), Vector3(3, -1.6, 2.6)],
 	# Sawmill, meadow and wood.
 	"grapple": [Vector3(0, 0, 2.4)], "gantry": [Vector3(-14.4, 0, 1.4), Vector3(14.4, 0, 1.4)],
@@ -32,6 +36,13 @@ const SOLID := {
 	"wagon": [Vector3(-1.3, 0, 1.4), Vector3(1.3, 0, 1.4)], "tractor": [Vector3(-0.6, 0, 1.2), Vector3(1, 0, 0.9)],
 	"shrine": [Vector3(0, 0, 0.9)], "logs": [Vector3(0, -4.5, 2.4), Vector3(0, 0, 2.4), Vector3(0, 4.5, 2.4)], "camp": [Vector3(-1.8, -1.5, 2.2)], "hide": [Vector3(0, 0, 2.0)],
 	"leaner": [Vector3(0, 0, 1.2), Vector3(4.2, -0.9, 0.7)], "arch": [Vector3(-4.6, 0, 0.9), Vector3(4.6, 0, 0.9)],
+}
+const HOUSE_PAINT := {
+	"house": [{ "wall": Color("b5ab95"), "roof": Color("6b382b") }, { "wall": Color("a08a62"), "roof": Color("4b4a4c"), "plank": Color("6e5238") }],
+	"farmhouse": [{ "wall": Color("b3a88f"), "roof": Color("57342b") }, { "wall": Color("9f8f7c"), "roof": Color("744331"), "plank": Color("a3957d") }],
+	"shop": [{ "wall": Color("a87e55"), "roof": Color("4b4a4c") }, { "wall": Color("8f9a8a"), "roof": Color("6b382b"), "cloth": Color("35584f") }],
+	"barn": [{ "roof": Color("5d3b2c") }, { "roof": Color("55504a"), "plank": Color("6a3a2b") }],
+	"cottage": [{ "wall": Color("b9ad94"), "roof": Color("744331") }, { "wall": Color("a8876f"), "roof": Color("4f4c4b") }],
 }
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
@@ -402,7 +413,7 @@ func _build_water(area: Rect2, level: float) -> void:
 
 ## Bridges, ramps and buildings, in the same places where the cars meet them.
 func _build_structures() -> void:
-	var houses: Array = [[], [], [], []]
+	var houses := {} # Kind -> spots of the houses in the first and the second paint.
 	var other := { "church": [], "mill": [], "logs": [] }
 	for deck in track.decks:
 		var a: Vector3 = deck.a
@@ -411,6 +422,11 @@ func _build_structures() -> void:
 		var at := (a + b) / 2.0
 		at.y = track.terrain(at.x, at.z) - 0.2
 		var facing := Transform3D(Basis(along.cross(Vector3.UP), Vector3.UP, -along), at)
+		if deck.look in Track.HOUSE_SIZES:
+			var kind: Array = houses.get_or_add(deck.look, [[], []])
+			var front := Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), Vector3(at.x, a.y - Track.HOUSE_SIZES[deck.look].y, at.z))
+			kind[0 if kind[0].size() == kind[1].size() else 1].append(front)
+			continue
 		match deck.look:
 			"slab": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
 			"planks": _build_planks(deck)
@@ -421,13 +437,11 @@ func _build_structures() -> void:
 					var side: Vector3 = along.cross(Vector3.UP) * s * (deck.width / 2.0 + 0.2)
 					_build_slab(a + side + Vector3.UP * 0.3, b + side + Vector3.UP * 0.3, 0.4, 1.1, Color("9c7426"))
 				_build_piers(a, b, deck.width, 9.0)
-			"house": houses[int(a.x + a.z) % 4].append(Transform3D(facing.basis, Vector3(at.x, a.y - 6.2, at.z)))
 			"mill": other.mill.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), at)) # Its front to the south.
 			_: other[deck.look].append(facing)
-	var walls: Array[Color] = [Color("8f8672"), Color("8a6f52"), Color("93897f"), Color("7f7a62")]
-	var roofs: Array[Color] = [Color("6b382b"), Color("57342b"), Color("4b4a4c"), Color("744331")]
-	for n in 4:
-		_place("house", houses[n], { "wall": walls[n], "roof": roofs[n] })
+	for kind: String in houses:
+		for n in 2:
+			_place(kind, houses[kind][n], HOUSE_PAINT[kind][n])
 	for prop: String in other:
 		_place(prop, other[prop])
 	var from := track.decks.filter(func(d: Dictionary) -> bool: return d.look == "slab" and d.width > 5.0)
@@ -569,24 +583,45 @@ func _place(prop: String, spots: Array, paint := {}) -> void:
 		for circle: Vector3 in SOLID.get(prop, []):
 			var at := spot * Vector3(circle.x, 0, circle.y)
 			track.add_obstacle(at.x, at.z, circle.z * spot.basis.get_scale().x)
+	# All parts become one mesh with vertex colours, and copies are drawn in groups of
+	# neighbours: few draw calls, and nothing for what is out of view.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var model: Node3D = load("res://assets/props/%s.glb" % prop).instantiate()
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var copies := MultiMesh.new()
-		copies.transform_format = MultiMesh.TRANSFORM_3D
-		copies.mesh = part.mesh
-		copies.instance_count = spots.size()
-		for i in spots.size():
-			copies.set_instance_transform(i, spots[i] * _within(model, part))
 		var source: BaseMaterial3D = part.mesh.surface_get_material(0)
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = copies
 		var color := source.albedo_color
 		for part_name: String in paint:
 			if source.resource_name.begins_with(part_name) and paint[part_name].a > 0.0:
 				color = paint[part_name]
-		node.material_override = _matte(color)
-		add_child(node)
+		st.set_color(_vivid(color))
+		var data := MeshDataTool.new()
+		data.create_from_surface(part.mesh, 0)
+		var within := _within(model, part)
+		for face in data.get_face_count():
+			for corner in 3:
+				var v := data.get_face_vertex(face, corner)
+				st.set_normal((within.basis * data.get_vertex_normal(v)).normalized())
+				st.add_vertex(within * data.get_vertex(v))
 	model.free()
+	st.index()
+	var mesh := st.commit()
+	var groups := {}
+	for spot: Transform3D in spots:
+		groups.get_or_add(Vector2i((Vector2(spot.origin.x, spot.origin.z) / 80.0).floor()), []).append(spot)
+	for group: Array in groups.values():
+		var copies := MultiMesh.new()
+		copies.transform_format = MultiMesh.TRANSFORM_3D
+		copies.mesh = mesh
+		copies.instance_count = group.size()
+		for i in group.size():
+			copies.set_instance_transform(i, group[i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = copies
+		node.material_override = _matte(Color.WHITE)
+		if mesh.get_aabb().size.y < 1.0: # Its shadow would hardly show.
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
 
 
 ## Marks a key gate. Cars drive through it.

@@ -62,6 +62,27 @@ const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the ro
 const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
 const LANDING: Array[Vector2] = [Vector2(513, 152), Vector2(525, 97), Vector2(510, 80)] ## Clear way from the tip of the crane to the road.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
+## Size of each kind of village house: along its front, height of its walls, depth.
+const HOUSE_SIZES := {
+	"house": Vector3(6.8, 5.5, 9.2), "farmhouse": Vector3(12.2, 4.5, 8.2), "shop": Vector3(8.2, 5, 7.2),
+	"barn": Vector3(9.7, 3.2, 7.2), "cottage": Vector3(8.2, 3, 6.2),
+}
+## Houses facing the road: kind, segment, metres from the road edge to the front (negative on the
+## left of the driving direction), turn in degrees. The low ones stand south, where the camera looks over them.
+const HOUSES: Array[Array] = [
+	["farmhouse", 385, 9, 12], ["barn", 391, 7, -20], # The farm between the wood and the dam.
+	["cottage", 397, -6, 6], # The keeper of the dam.
+	["house", 438, 5, -8], ["farmhouse", 443, 4, 6], ["shop", 449, 3.5, 0], ["house", 453, 5, 10],
+	["house", 457, 3.5, -5], ["farmhouse", 462, 4, 4], ["shop", 467, 3.5, -4], ["house", 471, 5, 9],
+	["shop", 479, 8, -5], ["house", 490, 9, 6], # Both sides of the church square.
+	["farmhouse", 496, 3.5, 0], ["house", 501, 4, -10], ["shop", 505, 3.5, 0], ["cottage", 509, 6, 8],
+	["farmhouse", 514, 4, -4], ["house", 519, 3.5, 6], ["cottage", 523, 5, 0], ["house", 527, 4, -8],
+	["barn", 532, 4.5, 6], ["cottage", 538, 5, -8],
+	["cottage", 437, -5, 6], ["farmhouse", 445, -6, -5], ["barn", 451, -4.5, 4], ["cottage", 456, -4, -10],
+	["house", 462, -8, 8], ["cottage", 468, -4, 5], ["farmhouse", 473, -6, -5], ["cottage", 479, -4, 8],
+	["shop", 489, -7, -4], ["barn", 494, -4.5, 5], ["farmhouse", 499, -6, 0], ["cottage", 506, -4, -8],
+	["house", 512, -8, 10], ["cottage", 517, -5, 0], ["shop", 527, -5, 5], ["barn", 533, -4.5, -6],
+]
 const BOUNDS := Rect2(12, 12, 639, 438)
 
 const STEP := 3.0                      ## Length of a road segment.
@@ -286,19 +307,16 @@ func _build_bridge_and_dam() -> void:
 
 
 func _build_places() -> void:
-	# Village: a church, and houses on both sides of the main street where there is room.
-	add_deck(Vector3(181, 25.0, 88), Vector3(181, 25.0, 70), 9.0, 8.0, "church")
-	var houses: Array[Vector2] = [Vector2(181, 86), Vector2(181, 72)]
-	for i in range(0, count, 2):
-		if zs[i] < 135.0 and xs[i] < 300.0:
-			for side: float in [-1.0, 1.0]:
-				var at := _at(i, side * (halves[i] + 7.0), heights[i] + 6.0)
-				var spot := Vector2(at.x, at.z)
-				if is_way(at.x, at.z, 6.0) or houses.any(func(h: Vector2) -> bool: return h.distance_to(spot) < 16.0):
-					continue
-				houses.append(spot)
-				var along := Vector3(cos(direction(i)), 0, sin(direction(i))) * 5.5
-				add_deck(at - along, at + along, 9.0, 8.0, "house")
+	# Village: a church with its tower to the street, and houses on both sides.
+	add_deck(Vector3(181, 25.0, 70), Vector3(181, 25.0, 88), 9.0, 8.0, "church")
+	for house in HOUSES:
+		var i: int = house[1]
+		var size: Vector3 = HOUSE_SIZES[house[0]]
+		var side := signf(house[2])
+		var at := _at(i, side * halves[i] + house[2] + side * size.z / 2.0, heights[i] + size.y)
+		var turn := direction(i) - deg_to_rad(house[3]) + (PI if side > 0.0 else 0.0)
+		var along := Vector3(cos(turn), 0, sin(turn)) * size.x / 2.0
+		add_deck(at - along, at + along, size.z, 8.0, house[0])
 	# Sawmill: the hall opens to the south, on the start; log stacks stand inside the first bend.
 	add_deck(Vector3(138, 10.5, 351), Vector3(191, 10.5, 366), 13.5, 7.0, "mill")
 	for k in 4:

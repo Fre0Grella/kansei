@@ -1,0 +1,5 @@
+# Two-wheeled market cart full of flower pots, 3 m long (x).
+wood = union([box(2.0,1.1,0.12,at=(0,0,0.75)), box(2.0,0.08,0.35,at=(0,-0.55,0.95)), box(2.0,0.08,0.35,at=(0,0.55,0.95)), box(0.08,1.1,0.35,at=(-1,0,0.95)), box(0.08,1.1,0.35,at=(1,0,0.95))] + [box(1.3,0.08,0.08,at=(1.55,sy*0.4,0.85),rot=(0,-8,0)) for sy in [-1,1]] + [box(0.1,0.1,0.75,at=(0.8,0,0.37))]) | mat("timber",color=(0.46,0.32,0.2)) | flat()
+wheels = union([cyl(0.5,0.1,10,axis="y",at=(-0.2,sy*0.68,0.5)) for sy in [-1,1]]) | mat("steel",color=(0.2,0.17,0.15)) | flat()
+leaves = box(1.8,0.95,0.3,at=(0,0,1.05)) | mat("leaf",color=(0.32,0.42,0.22)) | flat()
+flowers = union([box(0.32,0.32,0.28,at=(-0.7+k*0.47,y,1.3),rot=(0,0,20*k)) for k in range(0,4) for y in [-0.25,0.25]]) | mat("flower",color=(0.78,0.34,0.36)) | flat()

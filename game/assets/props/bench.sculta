@@ -1,0 +1,4 @@
+# Bench with two flower tubs, 3.6 m wide (x), seat to the front (-y).
+wood = union([box(2.0,0.5,0.1,at=(0,0,0.48)), box(2.0,0.08,0.4,at=(0,0.28,0.85),rot=(-10,0,0)), box(0.1,0.45,0.48,at=(-0.8,0,0.24)), box(0.1,0.45,0.48,at=(0.8,0,0.24))] + [cone(0.32,0.42,0.6,8,at=(sx*1.6,0,0.3)) for sx in [-1,1]]) | mat("timber",color=(0.46,0.32,0.2)) | flat()
+leaves = union([icosphere(0.42,1,at=(sx*1.6,0,0.75)) for sx in [-1,1]]) | mat("leaf",color=(0.34,0.44,0.23)) | flat()
+flowers = union([box(0.2,0.2,0.18,at=(sx*1.6+0.22*cos(a),0.22*sin(a),1.08)) for sx in [-1,1] for a in [30,150,270]]) | mat("flower",color=(0.76,0.3,0.34)) | flat()
