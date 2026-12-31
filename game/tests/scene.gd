@@ -8,6 +8,7 @@ const SETTINGS := "user://test_settings.cfg" # Not those of the player.
 
 var _steps := 0
 var _restarted_at := 0
+var _checked_training := false
 var _start := Vector2.ZERO # Of the free drive.
 var _game: Node3D
 
@@ -66,6 +67,16 @@ func _physics_process(_delta: float) -> bool:
 		_game._press("DRIVE")
 		_game._press("YARD")
 		_check(_start == Vector2(_game.cars[0].x, _game.cars[0].z), "the car should go back to the yard")
+		_back()
+		_game._press("TRAINING")
+		_check(_game.loading and _game._buttons().is_empty(), "the first visit should say that it is loading")
+	elif _game.training and _steps > _restarted_at + 360 and not _checked_training:
+		_checked_training = true
+		_check(_game.track is TrainingGround and _game.mode == _game.Mode.DRIVE and _game.track.outside(_game.cars[0].x, _game.cars[0].z) == 0.0, "the car should stand on the training ground")
+		_back()
+		_check(_game.track is TrainingGround, "the menu should stay where the car is")
+		_game._press("RACE")
+		_check(not _game.track is TrainingGround and _game.cars.size() == _game.CARS, "a race should be in the valley")
 		DirAccess.remove_absolute(SETTINGS)
 		print("FAILED: %d" % _failures if _failures else "All scene tests passed")
 		quit(1 if _failures else 0)

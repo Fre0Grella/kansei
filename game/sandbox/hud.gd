@@ -38,7 +38,8 @@ func _draw() -> void:
 		_draw_garage(buttons)
 	elif game.mode == game.Mode.DRIVE:
 		_draw_controls()
-		_draw_map()
+		if game.world.outline: # The training ground has none.
+			_draw_map()
 	elif race and race.has_finished(0):
 		_draw_results()
 	elif race:
@@ -50,6 +51,8 @@ func _draw() -> void:
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.11, 0.14, 0.55))
 		_centred(tr("PAUSED"), size / 2 - Vector2(0, 80), 60)
+	if game.loading:
+		_centred(tr("LOADING"), size / 2, 48)
 	for button in buttons:
 		var box := buttons[button]
 		if button == "LANGUAGE":

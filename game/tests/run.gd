@@ -38,6 +38,7 @@ func _init() -> void:
 	_test_push_over_the_finish()
 	_test_race()
 	_test_rejoins_the_road_far_ahead()
+	_test_training_ground()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
 	quit(1 if _failures else 0)
 
@@ -505,3 +506,62 @@ func _test_race() -> void:
 		_check(race.has_finished(1) == (n == Race.LAPS - 1), "a race should last %d laps" % Race.LAPS)
 	_check(race.finishes[1] == 93.0 and race.best_laps[1] == 30.0, "times should add up")
 	_check(race.order(cars, _track)[0] == 1 and race.lap(1, cars, _track) == Race.LAPS, "the first to finish should win")
+
+
+## Cars stay in, fly from ramp to ramp, are slower in the field and are helped only when stuck.
+func _test_training_ground() -> void:
+	var place := TrainingGround.new()
+	var middle := TrainingGround.MIDDLE
+	var start := func(x: float, z: float, heading: float, speed: float) -> CarState:
+		var car := CarState.new(place, Tuning.new())
+		car.index = 0
+		car.x = middle.x + x
+		car.z = middle.y + z
+		car.heading = heading
+		car.vx = cos(heading) * speed
+		car.vz = sin(heading) * speed
+		return car
+	for n in 64:
+		var car: CarState = start.call(0.0 if n % 2 else 210.0, -8.0, n * TAU / 64.0, 53.0)
+		var furthest := 0.0
+		for k in 120 * 8:
+			Driving.step(car, 0.0, k % 240 == 0, place, Tuning.new())
+			furthest = maxf(furthest, place.outside(car.x, car.z))
+		_check(furthest < TrainingGround.VERGE + 1.0, "the bank should keep cars in, way %d" % n)
+	for side: float in [-1.0, 1.0]:
+		var car: CarState = start.call(75.0 - side * 45.0, 45.0, 0.0 if side > 0.0 else PI, 50.0)
+		var lowest := INF
+		for k in 200:
+			Driving.step(car, 0.0, false, place, Tuning.new())
+			if absf(car.x - middle.x - 75.0) < 10.0:
+				lowest = minf(lowest, car.height)
+		_check(lowest > 1.5, "a fast car should clear the gap between the ramps")
+	var concrete: CarState = start.call(-100.0, 30.0, 0.0, 50.0)
+	var dirt: CarState = start.call(75.0, -22.0, 0.0, 50.0)
+	for k in 90:
+		Driving.step(concrete, 0.0, false, place, Tuning.new())
+		Driving.step(dirt, 0.0, false, place, Tuning.new())
+	_check(dirt.off_road and not concrete.off_road and dirt.speed() < concrete.speed() - 5.0, "dirt should be slower than concrete")
+	# Twice around the clay loop: drifts charge nitro and nothing stops the car.
+	var a := place.loop[0]
+	var car: CarState = start.call(a.x, a.y, PI / 2.0, 30.0)
+	var next := 1
+	var wide := 0
+	var steps := 0
+	while next < place.loop.size() * 2 and steps < 120 * 60:
+		steps += 1
+		var aim := place.loop[(next + 2) % place.loop.size()]
+		var way := Vector2(middle.x + aim.x - car.x, middle.y + aim.y - car.z)
+		if Vector2(middle.x + place.loop[next % place.loop.size()].x - car.x, middle.y + place.loop[next % place.loop.size()].y - car.z).length() < 16.0:
+			next += 1
+		var error := wrapf(way.angle() - atan2(car.vz, car.vx) - car.slip * 0.6, -PI, PI)
+		Driving.step(car, signf(error) if absf(error) > 0.08 else 0.0, false, place, Tuning.new())
+		wide += int(car.off_road)
+	print("Clay loop: %.1f s a lap, %.1f nitro, %d%% off it" % [steps / 240.0, car.nitro, 100 * wide / steps])
+	_check(steps < 120 * 40 and car.nitro >= 1.0 and wide < steps / 5, "the clay loop should be driven in drifts")
+	var lost: CarState = start.call(450.0, 10.0, PI, 5.0) # Gone wide, in the hollow.
+	for k in 120 * 5:
+		Driving.step(lost, 0.0, false, place, Tuning.new())
+		if lost.on_dirt:
+			break
+	_check(lost.on_dirt, "a car should get out of the hollow by itself")

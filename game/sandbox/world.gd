@@ -20,6 +20,7 @@ const SOLID := {
 	"gate": [Vector3(-11.6, 0, 1.0), Vector3(11.6, 0, 1.0)], "flood": [Vector3(0, 0, 0.8)],
 	"conveyor": [Vector3(-1.9, -13.4, 0.5), Vector3(1.9, -13.4, 0.5), Vector3(-1.9, 13.4, 0.5), Vector3(1.9, 13.4, 0.5)],
 	"crane": [Vector3(5.6, -1.6, 0.6), Vector3(5.6, 1.6, 0.6), Vector3(-5.6, -1.6, 0.6), Vector3(-5.6, 1.6, 0.6), Vector3(6.4, 9.9, 1.2), Vector3(-6.4, 9.9, 1.2)],
+	"plane": [Vector3(0, -2.4, 1.6), Vector3(0, 0.4, 1.0), Vector3(0, 3, 0.9), Vector3(-3.4, -1.4, 1.2), Vector3(3.4, -1.4, 1.2)], "windsock": [Vector3(0, 0, 0.4)],
 	# Sawmill, meadow and wood.
 	"grapple": [Vector3(0, 0, 2.4)], "gantry": [Vector3(-14.4, 0, 1.4), Vector3(14.4, 0, 1.4)],
 	"grandstand": [Vector3(-3.6, 0, 2.8), Vector3(0, 0, 2.8), Vector3(3.6, 0, 2.8)],
@@ -37,7 +38,8 @@ const HOUSE_PAINT := {
 	"cottage": [{ "wall": Color("b9ad94"), "roof": Color("744331") }, { "wall": Color("a8876f"), "roof": Color("4f4c4b") }],
 }
 
-var track := Track.new()
+var track := _map()
+var start := Vector2(11, -5) # Where the car waits, in front of the sawmill: segment, metres to the right.
 var outline: PackedVector2Array # The track, for the road and the map.
 var birds: Array[Node3D] = []
 var clock := 0.0
@@ -134,6 +136,10 @@ func _surface(i: int) -> float:
 	if track.is_viaduct(i, 46.0):
 		return 2.0
 	return smoothstep(118.0, 129.0, i) * smoothstep(320.0, 309.0, i)
+
+
+func _map() -> Track:
+	return Track.new()
 
 
 func _ready() -> void:

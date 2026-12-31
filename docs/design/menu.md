@@ -53,6 +53,7 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | Camera | Low and close; rises to the race camera when driving starts |
 | Race | Large, under the right thumb; starts the next race |
 | Drive | Hides the menu and starts the free drive |
+| Training | Under Garage; the same, on the [training ground](training-ground.md). Added 2026-12-31, not in the approved sketch |
 
 ## Free drive
 
@@ -90,7 +91,7 @@ Only what works is shown; a button that does nothing disappoints.
 
 | Part | Appears with |
 | --- | --- |
-| Race, Drive, Garage with all six cars unlocked, Settings, language button | **First version** |
+| Race, Drive, Training, Garage with all six cars unlocked, Settings, language button | **First version** |
 | Career; coins, class, rarity, locked cars, Upgrade, daily chest | [Career](career.md) and [Progression](progression.md) |
 | Shop | [Shop](shop.md) |
 | Paint | [Livery](livery.md) |

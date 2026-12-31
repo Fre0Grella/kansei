@@ -1,0 +1,8 @@
+# Old aircraft hangar, 24 m wide (x), 18 m deep, 8.6 m high: round tin roof on ribs, closed sliding doors to the front (-y).
+roof = cyl(12.3,17.0,24,axis="y",at=(0,0,-3.7)) | mat("roof",color=(0.45,0.48,0.47)) | flat() # Round: the lower part is in the ground.
+ribs = union([cyl(12.55,0.34,24,axis="y",at=(0,y,-3.7)) for y in [-8.6,-5.2,-1.8,1.8,5.2,8.6]]) | mat("rib",color=(0.35,0.37,0.37)) | flat()
+walls = union([cyl(12.1,0.3,24,axis="y",at=(0,sy*8.68,-3.7)) for sy in [-1,1]]) | mat("wall",color=(0.52,0.50,0.44)) | flat()
+doors = union([box(4.36,0.18,5.0,at=(x,-8.95-0.22*k,2.6)) for (x,k) in [(-6.45,0),(-2.15,1),(2.15,1),(6.45,0)]]) | mat("door",color=(0.30,0.40,0.42)) | flat()
+frames = union([box(0.16,0.12,5.0,at=(x+d,-9.08-0.22*k,2.6)) for (x,k) in [(-6.45,0),(-2.15,1),(2.15,1),(6.45,0)] for d in [-2.05,0,2.05]] + [box(4.3,0.12,0.16,at=(x,-9.08-0.22*k,z)) for (x,k) in [(-6.45,0),(-2.15,1),(2.15,1),(6.45,0)] for z in [0.2,2.6,5.0]] + [box(17.8,0.5,0.3,at=(0,-9.05,5.25))]) | mat("frame",color=(0.22,0.28,0.30)) | flat()
+lamps = union([box(0.9,0.5,0.35,at=(x,-9.3,5.8)) for x in [-4.3,4.3]]) | mat("lamp",color=(0.82,0.78,0.64)) | flat()
+vents = union([cyl(0.5,0.9,8,at=(0,y,8.9)) for y in [-5,0,5]]) | mat("rib2",color=(0.35,0.37,0.37)) | flat()

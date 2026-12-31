@@ -84,6 +84,7 @@ An arrow means "uses". Online is left out until it is designed.
 | --- | --- | --- |
 | Driving | Moves a car by one fixed step: drift, nitro, jumps, obstacles, gates | [Implemented](design/driving.md) |
 | Track | Centreline, ground height, obstacles, gates | [First map approved](design/track.md): drivable with its models, waiting for the next drive |
+| Training ground | Open map to try the cars | [Built](design/training-ground.md), waiting for approval |
 | Race | Countdown, laps, order, results; the ghost later | [Implemented](design/race.md), waiting for approval |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
@@ -155,6 +156,7 @@ key never enters the repository.
 | 2026-12-31 | Only classic races in the career | Special races are rarely fun; decide after testing | Elimination, drift for points |
 | 2026-12-31 | Weekly time trial before live online | Real rivals without race servers | Live online at once |
 | 2026-12-31 | Menu over the live map, with free drive in the whole valley | The first look matters, and the valley already exists | Neutral stage; drive in the yard only |
+| 2026-12-31 | A second, open map to try the cars | Owner's direction: a training ground | A yard inside the valley |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
 ## 10. Risks and technical debt
@@ -173,7 +175,7 @@ key never enters the repository.
 | R10 | Google asks new personal accounts for 12 testers over 14 days in a row | Gather friends with Android phones early |
 
 - `game/sandbox/` holds the playable scene until the View design is approved: menu, race and
-  input (`sandbox.gd`), valley (`world.gd`), particles (`effects.gd`), HUD (`hud.gd`).
+  input (`sandbox.gd`), valley (`world.gd`), training ground (`places/training.gd`), particles (`effects.gd`), HUD (`hud.gd`).
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
   covers them.
 - Test APKs were built with Android build tools 35 standing in for 36. Install the

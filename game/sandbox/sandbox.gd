@@ -1,11 +1,12 @@
 extends Node3D
 ## The game on the screen: menu, garage, free drive and race, with input, cars and camera.
-## The valley is in world.gd, what is drawn over it in hud.gd. Design: docs/design/menu.md
+## The valley is in world.gd, the training ground in places/training.gd, what is drawn over them in hud.gd. Design: docs/design/menu.md
 ## In a race the player car drives itself until the screen is touched, and again after the finish.
 
 enum Mode { MENU, GARAGE, DRIVE, RACE }
 
 const World := preload("res://sandbox/world.gd")
+const TrainingWorld := preload("res://sandbox/places/training.gd")
 const Effects := preload("res://sandbox/effects.gd")
 const Hud := preload("res://sandbox/hud.gd")
 
@@ -14,7 +15,6 @@ const LOOK_AHEAD := Vector3(0.26, 0, 0.16) # Seconds of travel, across and up th
 ## Camera around the car: turn, angle above it, metres away, metres to the side.
 const DRIVING_VIEW := Vector4(0, 0.938, 55.8, 0)
 const MENU_VIEW := Vector4(0.65, 0.2, 10.5, -1.7)
-const YARD := Vector2(11, -5) # In front of the sawmill: segment, metres to the right.
 const SWIPE := 60.0 # Pixels.
 const PAINTS: Array[Color] = [
 	Color("8e1c17"), Color("b58a35"), Color("1f3f6b"), Color("c9c7c0"),
@@ -25,7 +25,10 @@ const SKID_STEP := 1.5 # Metres.
 const SKID_CLOCK := 240.0 # Birth times wrap here: the phone stores them with 16 bits.
 const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so that a close race does not flicker.
 
-var world := World.new()
+var valley := World.new()
+var training: World # Built at the first visit.
+var loading := false
+var world := valley # The one with the player.
 var track := world.track
 var tunings: Array[Tuning] = []
 var my_model := 0
@@ -61,7 +64,7 @@ var best := INF # Lap of the player with this car, over all races. Laps of the a
 
 
 func _ready() -> void:
-	add_child(world)
+	add_child(valley)
 	_build_falling_leaves()
 	_build_skids()
 	for i in CARS:
@@ -75,6 +78,7 @@ func _ready() -> void:
 		_save_settings()
 		_start_race()
 	camera.fov = 40.0
+	camera.far = 1000.0 # The other map is further away.
 	add_child(camera)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -118,11 +122,11 @@ func _open_menu() -> void:
 	menu_turn = _clear_turn()
 
 
-## A new car standing in front of the sawmill.
+## A new car standing where this map starts.
 func _park_in_yard() -> void:
 	var car := CarState.new(track, tunings[0])
-	var at := world._side(int(YARD.x), YARD.y, 0.0)
-	car.index = int(YARD.x)
+	var at := world._side(int(world.start.x), world.start.y, 0.0)
+	car.index = int(world.start.x)
 	car.x = at.x
 	car.z = at.z
 	car.rest_x = at.x
@@ -135,7 +139,15 @@ func _park_in_yard() -> void:
 	focus = Vector3(car.x, car.height, car.z)
 
 
-func _start_drive() -> void:
+func _enter(place: World) -> void:
+	world = place
+	track = place.track
+
+
+func _start_drive(place: World) -> void:
+	if place != world:
+		_enter(place)
+		_park_in_yard()
 	mode = Mode.DRIVE
 	_warm_up(false)
 
@@ -202,6 +214,7 @@ func _use(model: int) -> void:
 
 func _start_race() -> void:
 	mode = Mode.RACE
+	_enter(valley)
 	cars.assign(tunings.map(func(tuning: Tuning) -> CarState: return CarState.new(track, tuning)))
 	race = Race.new(cars, track)
 	previous.assign(cars.map(func(car: CarState) -> Vector4: return Vector4(car.x, car.height, car.z, car.heading)))
@@ -301,7 +314,7 @@ func _build_skids() -> void:
 		skids.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = skids
-	node.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(950, 60, 700))
+	node.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(2550, 60, 700)) # Both maps.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -437,9 +450,11 @@ func _zone(at: Vector2) -> String:
 func _buttons() -> Dictionary[String, Rect2]:
 	var middle := hud.size / 2.0
 	var end := hud.size
+	if loading:
+		return {}
 	if mode == Mode.MENU:
 		return {
-			"GARAGE": Rect2(64, middle.y - 32, 260, 64), "LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
+			"GARAGE": Rect2(64, middle.y - 72, 260, 64), "TRAINING": Rect2(64, middle.y + 8, 260, 64), "LANGUAGE": Rect2(end.x - 64 - 72 * TranslationServer.get_loaded_locales().size(), 20, 72 * TranslationServer.get_loaded_locales().size(), 56),
 			"DRIVE": Rect2(end.x - 560, end.y - 132, 200, 92), "RACE": Rect2(end.x - 344, end.y - 132, 280, 92),
 		}
 	if mode == Mode.GARAGE:
@@ -453,7 +468,7 @@ func _buttons() -> Dictionary[String, Rect2]:
 		return { "MENU": Rect2(middle.x - 270, end.y - 92, 260, 64), "RACE AGAIN": Rect2(middle.x + 10, end.y - 92, 260, 64) }
 	var buttons: Dictionary[String, Rect2] = { "PAUSE": Rect2(end.x - 128, 20, 64, 64) }
 	if mode == Mode.DRIVE:
-		buttons = { "MENU": Rect2(64, 20, 140, 56), "YARD": Rect2(216, 20, 290, 56) }
+		buttons = { "MENU": Rect2(64, 20, 140, 56), "YARD": Rect2(216, 20, 330, 56) }
 	if _needs_way_back():
 		buttons["WAY BACK"] = Rect2(middle.x - 150, 88, 300, 56)
 	return buttons
@@ -466,7 +481,16 @@ func _press(button: String) -> void:
 		"RESTART", "RACE AGAIN": _start_race()
 		"WAY BACK": Driving.respawn(cars[0], track)
 		"RACE": _start_race()
-		"DRIVE": _start_drive()
+		"DRIVE": _start_drive(valley)
+		"TRAINING":
+			if training == null:
+				loading = true
+				for n in 2: # Shows it before the work starts.
+					await get_tree().process_frame
+				training = TrainingWorld.new()
+				add_child(training)
+				loading = false
+			_start_drive(training)
 		"YARD": _park_in_yard()
 		"GARAGE": mode = Mode.GARAGE
 		"PREVIOUS": _show_car(shown_model - 1, -1)
@@ -581,7 +605,7 @@ func _process(delta: float) -> void:
 		node.smoke.amount_ratio = 1.0 / node.smoke.speed_scale
 		node.jet.emitting = car.boost_left > 0.0
 		node.flame.emitting = car.boost_left > 0.0
-		node.dirt.emitting = car.off_road and not car.in_air and car.speed() > 10.0
+		node.dirt.emitting = (car.off_road or car.on_dirt) and not car.in_air and car.speed() > 10.0
 		_mark(node, drifting)
 	skid_material.set_shader_parameter("now", _skid_time())
 	var me := cars[0]

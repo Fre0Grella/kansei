@@ -1,0 +1,5 @@
+# Windsock on a mast, 7 m high; the wind blows to +x.
+post = union([cyl(0.09,7.0,8,at=(0,0,3.5)), cyl(0.45,0.3,8,at=(0,0,0.1))]) | mat("post",color=(0.78,0.76,0.70)) | flat()
+ring = cyl(0.5,0.1,10,axis="x",at=(0.25,0,6.6)) | mat("frame",color=(0.30,0.31,0.32)) | flat()
+red = union([cone(0.48-0.13*k,0.42-0.13*k,0.8,10) | rot(0,96,0) | move(0.7+1.6*k*0.95,0,6.55-0.17*k) for k in [0,1]]) | mat("red",color=(0.72,0.30,0.14)) | flat()
+white = union([cone(0.41-0.13*k,0.35-0.13*k,0.8,10) | rot(0,96,0) | move(1.46+1.6*k*0.95,0,6.47-0.17*k) for k in [0,1]]) | mat("white",color=(0.84,0.81,0.73)) | flat()
