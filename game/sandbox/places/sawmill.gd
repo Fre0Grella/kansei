@@ -42,15 +42,15 @@ const FENCES: Array[Vector3] = [Vector3(50, 52, -13), Vector3(54, 60, -13), Vect
 
 static func build(world: Node3D) -> void:
 	for prop: String in ALONG:
-		_put(world, prop, ALONG[prop].map(func(p: Vector3) -> Transform3D: return _beside(world, p, true)))
+		world._put(prop, ALONG[prop].map(func(p: Vector3) -> Transform3D: return _beside(world, p, true)))
 	for prop: String in FREE:
-		_put(world, prop, FREE[prop].map(func(p: Vector3) -> Transform3D: return _beside(world, p, false)))
+		world._put(prop, FREE[prop].map(func(p: Vector3) -> Transform3D: return _beside(world, p, false)))
 	world._place("jetty", [_afloat(Vector3(317, 329, 48), 0.0)])
 	world._place("boat", WRECKS.map(func(p: Vector3) -> Transform3D: return _afloat(p, 0.0) * Transform3D(Basis(Vector3.BACK, 0.35).scaled(Vector3.ONE * 1.5), Vector3.DOWN * 0.3)))
 	world._place("trunk", DRIFTWOOD.map(func(p: Vector3) -> Transform3D: return _afloat(p, -0.4)))
-	_put(world, "arch", [_across_trail(world, 24), _across_trail(world, 61)])
+	world._put("arch", [_across_trail(world, 24), _across_trail(world, 61)])
 	var sawdust: Transform3D = _beside(world, Vector3(22, -15.8, 60), false)
-	_put(world, "heap", [sawdust.scaled_local(Vector3.ONE * 0.5)], { "gravel": Color("b08d58") })
+	world._put("heap", [sawdust.scaled_local(Vector3.ONE * 0.5)], { "gravel": Color("b08d58") })
 	_build_fences(world)
 	_build_crowd(world)
 	# Men at the saw line, on the floor of the hall.
@@ -73,14 +73,6 @@ static func _across_trail(world: Node3D, i: int) -> Transform3D:
 	var at: Vector3 = world.track.path[i] # x, z, height.
 	var on: Vector3 = world.track.path[i + 1] - at
 	return Transform3D(Basis(Vector3.UP, atan2(on.x, on.y)), Vector3(at.x, world.track.terrain(at.x, at.y) - 0.1, at.y))
-
-
-## Places a prop and keeps the scattered trees off it, further off the big ones.
-static func _put(world: Node3D, prop: String, spots: Array, paint := {}) -> void:
-	for spot: Transform3D in spots:
-		for d: Vector2 in [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)] if world.SOLID.has(prop) else [Vector2.ZERO]:
-			world.taken.append(Vector2(spot.origin.x, spot.origin.z) + d)
-	world._place(prop, spots, paint)
 
 
 ## Two segments a piece, stretched to meet the next one.

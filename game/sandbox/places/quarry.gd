@@ -42,16 +42,7 @@ static func build(world: Node3D) -> void:
 	_build_edges(world)
 	for prop: String in PLACES:
 		var spots: Array = PLACES[prop].map(func(p: Vector3) -> Transform3D: return _by_road(world, int(p.x), p.y, p.z))
-		_put(world, prop, spots, { "hair": HELMET, "shirt": VEST } if prop == "person" else {})
-
-
-## Draws props and keeps the scattered stones and trees out of them.
-static func _put(world: Node3D, prop: String, spots: Array, paint := {}) -> void:
-	for spot: Transform3D in spots:
-		for circle: Vector3 in world.SOLID.get(prop, [Vector3.ZERO]):
-			var at := spot * Vector3(circle.x, 0, circle.y)
-			world.taken.append(Vector2(at.x, at.z))
-	world._place(prop, spots, paint)
+		world._put(prop, spots, { "hair": HELMET, "shirt": VEST } if prop == "person" else {})
 
 
 ## Standing on the ground beside the road, turned as seen on the screen.
@@ -81,7 +72,7 @@ static func _build_crane(world: Node3D) -> void:
 	var right := ahead.cross(Vector3.UP)
 	var on_jib := func(distance: float, across: float, up := 0.0) -> Vector3: return deck.a + ahead * distance + right * across + Vector3.UP * up
 	var basis := Basis(right, Vector3.UP, -ahead)
-	_put(world, "crane", [Transform3D(basis, on_jib.call(MAST, 0.0))])
+	world._put("crane", [Transform3D(basis, on_jib.call(MAST, 0.0))])
 
 	var length: float = deck.a.distance_to(deck.b) - FIRST
 	world._place("hook", [Transform3D(basis, on_jib.call(length + FIRST - 6.0, 5.6))])
@@ -151,8 +142,8 @@ static func _build_overhead(world: Node3D) -> void:
 	for i: int in [117, 330]:
 		var along: float = world.track.direction(i)
 		gates.append(Transform3D(Basis(Vector3.UP, -along - PI / 2), Vector3(world.track.xs[i], world.track.heights[i] - 0.1, world.track.zs[i])))
-	_put(world, "gate", gates)
-	_put(world, "conveyor", [Transform3D(Basis(Vector3.UP, 0.06), Vector3(world.track.xs[168], world.track.heights[168] - 0.1, world.track.zs[168]))])
+	world._put("gate", gates)
+	world._put("conveyor", [Transform3D(Basis(Vector3.UP, 0.06), Vector3(world.track.xs[168], world.track.heights[168] - 0.1, world.track.zs[168]))])
 
 	const FOOT := Vector2(548, 333)
 	const LIFT := 15.0 # Three pieces of mast.

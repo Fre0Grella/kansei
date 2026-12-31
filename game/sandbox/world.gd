@@ -512,6 +512,15 @@ static func _spot(at: Vector3, rng: RandomNumberGenerator, small: float, large: 
 	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(small, large)), at)
 
 
+## Places a prop and keeps the scattered plants and stones off it.
+func _put(prop: String, spots: Array, paint := {}) -> void:
+	for spot: Transform3D in spots:
+		for circle: Vector3 in SOLID.get(prop, [Vector3.ZERO]):
+			var at := spot * Vector3(circle.x, 0, circle.y)
+			taken.append(Vector2(at.x, at.z))
+	_place(prop, spots, paint)
+
+
 ## Draws a prop at every spot and, if `solid`, adds it to the obstacles of the track. `paint` gives parts a colour, by the
 ## start of their name.
 func _place(prop: String, spots: Array, paint := {}, solid := true) -> void:

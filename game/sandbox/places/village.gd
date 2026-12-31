@@ -65,9 +65,7 @@ const AFLOAT := {
 static func build(world: Node3D) -> void:
 	for prop: String in BESIDE:
 		var spots: Array = BESIDE[prop].map(func(p: Vector3) -> Transform3D: return _beside(world, p))
-		for spot: Transform3D in spots:
-			world.taken.append(Vector2(spot.origin.x, spot.origin.z))
-		world._place(prop, spots, { "leaf": Color("80693c") } if prop == "tree" else {})
+		world._put(prop, spots, { "leaf": Color("80693c") } if prop == "tree" else {})
 	for prop: String in ROWS:
 		var panels: Array = []
 		for row: Array in ROWS[prop].slice(1):

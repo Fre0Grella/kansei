@@ -373,9 +373,7 @@ func _build_life() -> void:
 					var at := spot * Vector3(x, 0, 0)
 					track.add_obstacle(at.x, at.z, 3.4)
 	for prop: String in LIFE:
-		_place(prop, LIFE[prop].map(func(p: Vector3) -> Transform3D:
-			taken.append(TrainingGround.MIDDLE + Vector2(p.x, p.y))
-			return _on_ground(Vector2(p.x, p.y), p.z)))
+		_put(prop, LIFE[prop].map(func(p: Vector3) -> Transform3D: return _on_ground(Vector2(p.x, p.y), p.z)))
 	var people: Array = []
 	for stand: Vector3 in LIFE.grandstand:
 		people.append_array(_seated(_on_ground(Vector2(stand.x, stand.y), stand.z), rng))
