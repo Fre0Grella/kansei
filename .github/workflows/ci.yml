@@ -1,0 +1,99 @@
+# Checks every change on main and every pull request to it.
+# A change of the game on main also becomes a GitHub release with the APK.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "prototype/**", "**.md"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GODOT: "4.8"
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+  EDITOR_SHA256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - &godot
+        name: Install Godot
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" "$GODOT_URL/Godot_v$GODOT-stable_linux.x86_64.zip"
+          echo "$EDITOR_SHA256  $RUNNER_TEMP/godot.zip" | sha256sum -c
+          mkdir -p ~/.local/bin
+          unzip -p "$RUNNER_TEMP/godot.zip" > ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+          echo ~/.local/bin >> "$GITHUB_PATH"
+      - &import
+        name: Import the assets
+        run: godot --headless --path game --import
+      - name: Code rules
+        run: godot --headless --path game -s tests/code.gd
+      - name: Simulation
+        run: godot --headless --path game -s tests/run.gd
+      - name: A whole race in the real scene
+        run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The notes list the commits since the last release.
+      - *godot
+      - uses: actions/cache@v6
+        id: templates
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-android-${{ env.TEMPLATES_SHA256 }}
+      - name: Install the Android templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.zip" "$GODOT_URL/Godot_v$GODOT-stable_export_templates.tpz"
+          echo "$TEMPLATES_SHA256  $RUNNER_TEMP/templates.zip" | sha256sum -c
+          to=~/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p "$to"
+          unzip -j "$RUNNER_TEMP/templates.zip" templates/version.txt templates/android_debug.apk templates/android_release.apk -d "$to"
+      - *import
+      - name: Export the APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android # Everyone's password for debug keys. The Play Store needs another key.
+        run: |
+          base64 -d <<< "$KEYSTORE" > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          mkdir -p ~/.config/godot build
+          cat > ~/.config/godot/editor_settings-$GODOT.tres <<END
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          END
+          sed -i "s/^version\/code=.*/version\/code=$GITHUB_RUN_NUMBER/; s/^version\/name=.*/version\/name=\"$VERSION\"/" game/export_presets.cfg
+          godot --headless --path game --export-release sandbox "$PWD/build/kansei-$VERSION.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify "build/kansei-$VERSION.apk"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          git log --format='- %s' ${last:+$last..}HEAD > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "build/kansei-$VERSION.apk" --target "$GITHUB_SHA" --title "Kansei $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
