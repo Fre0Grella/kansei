@@ -6,8 +6,13 @@ arc42, trimmed to the sections that apply. Module detail lives in
 ## 1. Goals
 
 Kansei is an arcade drift racer for Android that is understood in seconds and
-hard to put down. The first release has one track, a few cars, a three-lap race
-against bots and the ghost of the best lap.
+hard to put down. Cars are unlocked and upgraded by racing, and players paint their own.
+
+| Step | Content |
+| --- | --- |
+| Now | One map, six cars, a three-lap race against bots |
+| First release | Career on 4 or 5 maps, unlocks and upgrades, liveries, shop, weekly challenge against ghosts |
+| Later | Live online races with leagues, community livery shop, more cars; iOS only if the game does well |
 
 | Quality goal | Target |
 | --- | --- |
@@ -17,14 +22,14 @@ against bots and the ghost of the best lap.
 | Rhythm | Restart under 1 s, launch to driving under 15 s |
 | Clarity | 4 of 5 new players drift and use nitro within 60 s, unaided |
 
-Out of scope for the first release: career, upgrades, online play, ads
-and purchases.
+Out of scope for the first release: live online races and special race types.
 
 ## 2. Constraints
 
-- Native Android app, not a web app. Other platforms are not planned.
+- Native Android app, not a web app. iOS may follow later.
 - Reference phone: Realme 9 Pro+ (RMX3393: Dimensity 920, Mali-G68 MC4, 90 Hz screen, Android 14).
-- Works fully offline.
+- The career works offline. Purchases, the weekly challenge and shared liveries need a connection.
+- Everything can be earned by playing; running costs should pay for themselves.
 - Original name, art, sounds and tracks. No real car brands or recognisable models.
 - Photorealistic colours and light on low-poly shapes; realistic car proportions.
 - Code and docs in English; the game ships in English and Italian.
@@ -34,7 +39,10 @@ and purchases.
 ```mermaid
 flowchart LR
   P([Player]) -->|steers, fires nitro| G[Kansei<br/>Android game]
-  G -->|best lap, settings| S[(Phone storage)]
+  G -->|progress, settings| S[(Phone storage)]
+  G -->|account, times, ghosts, liveries| C[Small server]
+  G -->|purchases| B[Google Play]
+  G -->|optional videos| A[Ad network]
   D([Developer]) -->|car scripts| T[Sculta]
   T -->|GLB models, at build time| G
 ```
@@ -54,13 +62,23 @@ flowchart TD
   Input --> Race
   Race --> Driving
   Driving --> Track
-  Race --> Storage
+  Menu --> Career
+  Menu --> Challenge
+  Menu --> Livery
+  Menu --> Shop
+  Career --> Race
+  Career --> Progression
+  Challenge --> Race
+  Challenge --> Progression
+  Shop --> Progression
+  Livery --> Progression
+  Progression --> Storage
   View --> Race
   View --> Driving
   View --> Track
 ```
 
-An arrow means "uses".
+An arrow means "uses". Online is left out until it is designed.
 
 | Module | Responsibility | Design |
 | --- | --- | --- |
@@ -69,7 +87,14 @@ An arrow means "uses".
 | Race | Countdown, laps, order, results; the ghost later | [Implemented](design/race.md), waiting for approval |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
-| Storage | Best lap and settings | Not written |
+| Progression | Classes, pieces, chests, upgrades, coins | [Draft](design/progression.md) |
+| Career | Chapters of races against bots | [Draft](design/career.md) |
+| Challenge | Weekly time trial, leaderboards, ghosts | [Draft](design/challenge.md) |
+| Livery | Editor, price of paint, sharing | [Draft](design/livery.md) |
+| Shop | Coins, prices, rewarded videos | [Draft](design/shop.md) |
+| Menu | Lobby, drivable yard, first launch | [Draft](design/menu.md) |
+| Storage | Progress, settings, account | [Draft](design/storage.md), all proposals |
+| Online | Live races and leagues | [Idea](design/online.md), after the first release |
 
 ## 6. Runtime: one simulation step
 
@@ -120,6 +145,15 @@ key never enters the repository.
 | 2026-12-31 | Open world with shortcuts | Owner's direction after the first drive | Closed track with barriers |
 | 2026-12-31 | Races of 3 laps against bots, with light contact between cars | Owner's direction after driving the full map | Time trial only |
 | 2026-12-31 | Map shaped from data in code | The whole valley is testable without a scene and quick to change while finding the layout | Placing it by hand in the Godot editor (may be revisited for the dressing) |
+| 2026-12-31 | Android first | One store and one set of costs; Godot can export to iOS later | Both stores at once |
+| 2026-12-31 | One currency, earned or bought; everything can be earned | Clear and fair: paying only saves time | Two currencies; content only for payers |
+| 2026-12-31 | Chests only by playing or by an optional video | Keeps the surprise and avoids the rules on paid random items | Paid chests |
+| 2026-12-31 | Pieces unlock cars, coins upgrade them, at once | One use for each reward; the owner dislikes waiting | Upgrade parts in chests; timers |
+| 2026-12-31 | Cars have a class and a rarity; rarer is faster | A reason to work for new cars | All cars equal |
+| 2026-12-31 | Players paint their own cars and pay for the paint | Something other racers rarely have | Ready-made liveries only |
+| 2026-12-31 | Only classic races in the career | Special races are rarely fun; decide after testing | Elimination, drift for points |
+| 2026-12-31 | Weekly time trial before live online | Real rivals without race servers | Live online at once |
+| 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
 ## 10. Risks and technical debt
 
@@ -130,6 +164,11 @@ key never enters the repository.
 | R3 | The feel is lost in the port | Done: exact port first, then changes one at a time with the owner driving |
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
 | R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
+| R6 | The first release is now much larger | Build in steps: career with one map first, and go on only if friends enjoy it |
+| R7 | Paying or being ahead wins too often | Classes keep races and leaderboards apart; daily limit on pieces; measure with testers |
+| R8 | Rules on purchases, chests, ads and shared content change or were misread | They were read mostly in articles: check the official texts before release, see [Shop](design/shop.md#rules-to-respect) |
+| R9 | Hits between cars look unfair online | Research netcode first; keep the simulation repeatable and apart from the scene |
+| R10 | Google asks new personal accounts for 12 testers over 14 days in a row | Gather friends with Android phones early |
 
 - `game/sandbox/` holds the playable scene until the View design is approved: race and input
   (`sandbox.gd`), valley (`world.gd`), particles (`effects.gd`), HUD (`hud.gd`).
@@ -149,4 +188,10 @@ key never enters the repository.
 | Boost | The short speed gain from firing nitro |
 | Verge | Slow, drivable strip beside the road |
 | Key gate | Checkpoint that must be passed for a lap to count |
-| Ghost | Replay of the player's best lap; it cannot be hit |
+| Ghost | Replay of a lap, the player's or someone else's; it cannot be hit |
+| Class | How strong a car is: C, B or A |
+| Rarity | How hard a car is to find within its class; rarer is also faster |
+| Piece | Part of the puzzle that unlocks a car |
+| Chest | Prize with random pieces and coins; it can never be bought |
+| Chapter | Part of the career, driven with one class |
+| League | Rank in online races only: Bronze, Silver, Gold |
