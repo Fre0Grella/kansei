@@ -60,7 +60,7 @@ const PIT_FLOOR := 2.0
 const HILL := Vector2(504, 212)        ## The crag that carries the highest bend.
 const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the road climbs around it.
 const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
-const LANDING: Array[Vector2] = [Vector2(509, 171), Vector2(521, 115), Vector2(505, 104)] ## Clear way from the tip of the crane to the road.
+const LANDING: Array[Vector2] = [Vector2(509, 171), Vector2(521, 115), Vector2(498, 104)] ## Clear way from the tip of the crane to the road.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
 const BOUNDS := Rect2(12, 12, 639, 438)
 
@@ -172,6 +172,13 @@ func _shape_ground() -> void:
 		elif not (is_bridge((i + 4) % count) and is_bridge(posmod(i - 4, count))):
 			# Keeps the banks from reaching under the first metres of the bridge.
 			_stamp(Vector3(xs[i], zs[i], INF), Vector3(xs[j], zs[j], INF), halves[i], distances, targets)
+	# The road below a bridge takes back the ground that the bridge kept free.
+	for i in count:
+		for j in count:
+			if is_bridge(j) and not is_bridge(i) and heights[j] - heights[i] > 8.0 and Vector2(xs[j] - xs[i], zs[j] - zs[i]).length() < 25.0:
+				var next := (i + 1) % count
+				_stamp(Vector3(xs[i], zs[i], heights[i]), Vector3(xs[next], zs[next], heights[next]), halves[i], distances, targets, true)
+				break
 	_carve(distances, targets)
 
 
@@ -184,7 +191,7 @@ func _wild_ground(x: float, z: float) -> float:
 	if edge < 12.0: # Rock breaks off in two steps.
 		height = lerpf(PIT_FLOOR, height, 0.45 * smoothstep(-3.0, 1.0, edge) + 0.55 * smoothstep(7.0, 11.0, edge)) + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.4
 	var from_pillar := Vector2(x, z).distance_to(PILLAR) + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0
-	height += 9.0 * float(from_pillar < 27.0) + 9.0 * float(from_pillar < 17.0)
+	height += 9.0 * smoothstep(29.0, 25.0, from_pillar) + 9.0 * smoothstep(19.0, 15.0, from_pillar)
 	var from_river := absf(x - river_x(z))
 	if z < DAM_Z:
 		height = lerpf(LAKE_LEVEL - 4.0, height, smoothstep(LAKE_HALF, LAKE_HALF + 12.0, from_river))
@@ -192,8 +199,7 @@ func _wild_ground(x: float, z: float) -> float:
 		height = lerpf(-3.0, height, smoothstep(RIVER_HALF - 5.0, RIVER_HALF + 10.0, from_river + noise.get_noise_2d(x * 3.0, z * 3.0) * 5.0))
 	# Rock walls close the world, except where the river runs through.
 	var to_edge := minf(minf(x - BOUNDS.position.x, BOUNDS.end.x - x), minf(z - BOUNDS.position.y, BOUNDS.end.y - z))
-	if from_river > LAKE_HALF + 6.0:
-		height += 13.0 * smoothstep(20.0, 9.0, to_edge + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0)
+	height += 13.0 * smoothstep(20.0, 9.0, to_edge + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0) * smoothstep(LAKE_HALF + 4.0, LAKE_HALF + 18.0, from_river)
 	return height
 
 
@@ -204,7 +210,7 @@ func from_pit(x: float, z: float) -> float:
 
 
 ## Notes, for the ground points around a piece of road, the distance beyond its level part.
-func _stamp(a: Vector3, b: Vector3, half: float, distances: PackedFloat32Array, targets: PackedFloat32Array) -> void:
+func _stamp(a: Vector3, b: Vector3, half: float, distances: PackedFloat32Array, targets: PackedFloat32Array, over_bridge := false) -> void:
 	var rock := from_pit(a.x, a.y) < 14.0
 	var shoulder := 3.0 if rock else SHOULDER # Rock drops off right beside the road.
 	var reach := half + shoulder + 12.0
@@ -215,7 +221,7 @@ func _stamp(a: Vector3, b: Vector3, half: float, distances: PackedFloat32Array, 
 			var t := clampf(p.dot(along) / along.length_squared(), 0.0, 1.0)
 			var distance := maxf(0.0, p.distance_to(along * t) - half - shoulder) * (3.0 if rock else 1.0) + p.distance_to(along * t) * 0.001
 			var k := j * columns + i
-			if distance < distances[k]:
+			if distance < distances[k] or over_bridge and targets[k] == INF and distance < 0.1:
 				distances[k] = distance
 				targets[k] = a.z if a.z == INF else lerpf(a.z, b.z, t)
 
@@ -262,7 +268,7 @@ func _build_bridge_and_dam() -> void:
 			var free := INF
 			for n in LANDING.size() - 1:
 				free = minf(free, at.distance_to(Geometry2D.get_closest_point_to_segment(at, LANDING[n], LANDING[n + 1])))
-			if free > (3.0 if at.y > 135.0 else 7.5) and at.y < 180.0 and not is_way(at.x, at.y, 3.0) and terrain(at.x, at.y) < 16.0:
+			if free > (3.0 if at.y > 135.0 else 7.5) and at.y < 180.0 and not is_way(at.x, at.y, 5.5) and terrain(at.x, at.y) < 16.0:
 				grove.append(at)
 				add_obstacle(at.x, at.y, 1.1)
 	for i in count:

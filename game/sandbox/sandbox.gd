@@ -27,6 +27,7 @@ const SOLID := {
 }
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
+const FAR := 40.0
 
 var track := Track.new()
 var tunings: Array[Tuning] = []
@@ -41,6 +42,9 @@ var skids := MultiMesh.new()
 var next_skid := 0
 var skid_material := ShaderMaterial.new()
 var taken: Array[Vector2] = [] # Placed props.
+var road_gaps := PackedFloat32Array() # Metres from each ground point to the road edge, at most FAR.
+var biomes := {} # Ground point (column, row) -> what _biomes() says there.
+var patches := _noise(0.012) # Bends the borders of the biomes and gathers plants in groups.
 var camera := Camera3D.new()
 var focus := Vector3.ZERO
 var hud := Control.new()
@@ -209,8 +213,8 @@ func _build_world() -> void:
 	preload("res://sandbox/places/village.gd").build(self)
 	preload("res://sandbox/places/sawmill.gd").build(self)
 	preload("res://sandbox/places/road_details.gd").build(self)
-	_build_water(Rect2(-50, Track.DAM_Z, 800, 420), 0.0)
-	_build_water(Rect2(track.river_x(60) - 75, -50, 150, 50 + Track.DAM_Z), Track.LAKE_LEVEL)
+	_build_water(Rect2(270, Track.DAM_Z, 200, 390), 0.0)
+	_build_water(Rect2(track.river_x(60) - 54, -30, 108, 30 + Track.DAM_Z), Track.LAKE_LEVEL)
 	for i in track.key_gates:
 		for s: float in [-1.0, 1.0]:
 			var at := _side(i, s * (track.halves[i] + 2.0), 0.0)
@@ -218,71 +222,174 @@ func _build_world() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# The wood, thick on both sides of the trail.
-	_scatter("pine", 260, rng, 1.0, 1.8, Rect2(24, 130, 220, 215), 4.0, 3.4, Color("37482f"))
 	taken.append_array(track.grove)
 	_place("pine", track.grove.map(func(at: Vector2) -> Transform3D: return _spot(Vector3(at.x, track.terrain(at.x, at.y) - 0.2, at.y), rng, 0.8, 1.2)), { "leaf": Color("37482f") })
-	# Broad trees where people live: around the village and the mill.
+	var wood := Rect2(14, 110, 240, 240)
+	var village := Rect2(20, 20, 300, 120)
+	var east := Rect2(400, 20, 245, 220)
+	var world_area := Rect2(18, 18, 627, 426)
+	_scatter("pine", 330, rng, 1.0, 1.8, "wood", wood, 3.0, 3.4, Color("37482f"))
+	_scatter("bush", 90, rng, 0.6, 1.1, "wood", wood, 1.5, 1.6, Color("4c5530"))
+	_scatter("tuft", 260, rng, 0.8, 1.5, "wood", wood, 0.6, 0.0, Color("5f6336"))
+	# Broad trees in groves around the village and the mill, and in the meadows.
 	for color in LEAVES:
-		_scatter("tree", 18, rng, 0.9, 1.5, Rect2(24, 26, 290, 100), 6.0, 5.0, color)
-		_scatter("tree", 12, rng, 0.9, 1.5, Rect2(24, 330, 270, 110), 6.0, 5.0, color)
-		_scatter("tree", 14, rng, 0.9, 1.5, Rect2(390, 26, 250, 220), 6.0, 5.0, color)
-	# Broken stone in the quarry, reeds and stones on the river banks.
-	_scatter("rock", 90, rng, 0.8, 2.6, Rect2(450, 180, 195, 230), 5.0, 4.0)
-	_scatter("rock", 50, rng, 0.6, 1.8, Rect2(290, 110, 120, 320), 5.0, 4.0)
-	_scatter("tuft", 700, rng, 0.8, 1.6, Rect2(24, 24, 615, 415), 1.0, 0.0, Color("5b6634"))
+		_scatter("tree", 16, rng, 0.9, 1.4, "village", village, 5.0, 5.0, color)
+		_scatter("tree", 34, rng, 0.9, 1.5, "meadow", world_area, 5.0, 4.5, color)
+		_scatter("tree", 10, rng, 0.9, 1.5, "meadow", east, 5.0, 4.5, color)
+	_scatter("bush", 60, rng, 0.6, 1.0, "village", village, 1.5, 1.8, Color("56682f"))
+	_scatter("bush", 200, rng, 0.6, 1.2, "meadow", world_area, 1.5, 1.8, Color("5c6432"))
+	_scatter("tuft", 560, rng, 0.8, 1.6, "meadow", world_area, 0.6, 0.0, Color("69703a"))
+	# Dry scrub and stones towards the quarry, broken stone in it, reeds and stones on the banks.
+	var quarry := Rect2(410, 150, 235, 290)
+	_scatter("bush", 90, rng, 0.5, 0.9, "scrub", quarry, 1.5, 1.6, Color("7a6c3f"))
+	_scatter("tuft", 260, rng, 0.8, 1.5, "scrub", quarry, 0.6, 0.0, Color("8a7a46"))
+	_scatter("rock", 60, rng, 0.4, 1.3, "scrub", quarry, 3.0, 2.0, Color("80766a"))
+	_scatter("rock", 110, rng, 0.4, 2.2, "pit", quarry, 4.0, 2.4, Color("857965"))
+	var banks := Rect2(270, 20, 210, 425)
+	_scatter("tuft", 260, rng, 1.2, 2.2, "shore", banks, 1.0, 0.0, Color("7f7a45"))
+	_scatter("rock", 70, rng, 0.4, 1.5, "shore", banks, 4.0, 2.0, Color("7d786c"))
 	for i in 14:
 		_build_bird(rng)
 	_build_falling_leaves()
 
 
 ## The same triangles the cars drive on, in chunks so that only the visible ones are drawn.
-## Beyond the edge of the world the last points are repeated.
 func _build_ground() -> void:
 	const CHUNK := 28
 	const OUTSIDE := 14
-	var dryness := _noise(0.012)
-	var material := _matte(Color.WHITE)
+	_measure_road_gaps()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://sandbox/ground.gdshader")
 	for left in range(-OUTSIDE, track.columns + OUTSIDE, CHUNK):
 		for top in range(-OUTSIDE, track.rows + OUTSIDE, CHUNK):
+			var points: Array[Vector3] = []
+			var colors: Array[Color] = []
+			for n in (CHUNK + 1) * (CHUNK + 1):
+				points.append(_ground_point(left + n % (CHUNK + 1), top + n / (CHUNK + 1)))
+				var biome := _biomes(points[-1])
+				colors.append(_ground_color(points[-1], biome))
+				biomes[Vector2i(left + n % (CHUNK + 1), top + n / (CHUNK + 1))] = biome
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for i in range(left, left + CHUNK):
-				for j in range(top, top + CHUNK):
-					var p: Array[Vector3] = []
-					for at: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
-						var x := Track.BOUNDS.position.x + at.x * Track.CELL
-						var z := Track.BOUNDS.position.y + at.y * Track.CELL
-						p.append(Vector3(x, track.terrain(x, z), z))
-					for face: Array in [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]:
-						var normal: Vector3 = (face[2] - face[0]).cross(face[1] - face[0]).normalized()
-						st.set_normal(normal)
-						st.set_color(_vivid(_ground_color((face[0] + face[1] + face[2]) / 3.0, normal, dryness)))
-						for v: Vector3 in face:
-							st.add_vertex(v)
+			for n in CHUNK * CHUNK:
+				var a := n / CHUNK * (CHUNK + 1) + n % CHUNK
+				for face: Array in [[a, a + 1, a + CHUNK + 2], [a, a + CHUNK + 2, a + CHUNK + 1]]:
+					var normal := (points[face[2]] - points[face[0]]).cross(points[face[1]] - points[face[0]]).normalized()
+					var color: Color = (colors[face[0]] + colors[face[1]] + colors[face[2]]) / 3.0
+					color = _vivid(color)
+					color.a = smoothstep(0.9, 0.76, normal.y)
+					var middle := (points[face[0]] + points[face[1]] + points[face[2]]) / 3.0
+					if normal.z > 0.35 and middle.z > Track.DAM_Z and middle.z < 140.0: # The dam is concrete.
+						var dam := smoothstep(Track.LAKE_HALF + 4.0, Track.RIVER_HALF + 4.0, absf(middle.x - track.river_x(middle.z)))
+						color = color.lerp(Color("a39f95") * (1.0 if normal.z > 0.6 else 0.8), dam * color.a)
+						color.a *= 1.0 - dam
+					st.set_normal(normal)
+					st.set_color(color)
+					for k: int in face:
+						st.add_vertex(points[k])
 			_add_mesh(st.commit(), material, true)
 
 
-func _ground_color(at: Vector3, normal: Vector3, dryness: FastNoiseLite) -> Color:
-	if normal.y < 0.86:
-		if at.z > Track.DAM_Z and at.z < 170.0 and absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0:
-			return Color("7d7a73") # Dam.
-		return Color("6b6353") if int(at.y / 2.5) % 2 else Color("5d574c") # Layered rock.
-	if track.from_pit(at.x, at.z) < 0.0:
-		return Color("706a55").lerp(Color("5f5a4b"), clampf(0.5 + 2.0 * dryness.get_noise_2d(at.x * 4.0, at.z * 4.0), 0, 1)) # Quarry floor.
-	if at.y < 1.5 or absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0 and at.z < Track.DAM_Z and at.y < Track.LAKE_LEVEL + 0.6:
-		return Color("6e6653") # Shore.
-	return Color("525e33").lerp(Color("7a724d"), clampf(0.4 + dryness.get_noise_2d(at.x, at.z), 0, 1))
+## The wild valley goes on beyond the edge of the world.
+func _ground_point(i: int, j: int) -> Vector3:
+	var x := Track.BOUNDS.position.x + i * Track.CELL
+	var z := Track.BOUNDS.position.y + j * Track.CELL
+	var inside := i >= 0 and j >= 0 and i < track.columns and j < track.rows
+	return Vector3(x, track.ground_points[j * track.columns + i] if inside else track._wild_ground(x, z), z)
 
 
+func _measure_road_gaps() -> void:
+	const REACH := 13 # Cells.
+	road_gaps.resize(track.columns * track.rows)
+	road_gaps.fill(FAR)
+	for n in range(0, track.count, 2):
+		if track.is_bridge(n):
+			continue
+		var middle := Vector2(track.xs[n], track.zs[n]) - Track.BOUNDS.position
+		var cell := Vector2i(middle / Track.CELL)
+		for j in range(maxi(0, cell.y - REACH), mini(track.rows, cell.y + REACH + 1)):
+			for i in range(maxi(0, cell.x - REACH), mini(track.columns, cell.x + REACH + 1)):
+				var k := j * track.columns + i
+				road_gaps[k] = minf(road_gaps[k], middle.distance_to(Vector2(i, j) * Track.CELL) - track.halves[n])
+
+
+func _road_gap(x: float, z: float) -> float:
+	var cell := Vector2i(((Vector2(x, z) - Track.BOUNDS.position) / Track.CELL).round())
+	if cell.x < 0 or cell.y < 0 or cell.x >= track.columns or cell.y >= track.rows:
+		return FAR
+	return road_gaps[cell.y * track.columns + cell.x]
+
+
+## How much a place belongs to each biome, 0 to 1. Noise bends the wide borders.
+func _biomes(at: Vector3) -> Dictionary:
+	var bend := patches.get_noise_2d(at.x * 2.0, at.z * 2.0) * 34.0 + patches.get_noise_2d(at.x * 7.0, at.z * 7.0) * 9.0
+	var in_wood := minf(minf(at.x - 14.0, 236.0 - at.x), minf(at.z - 128.0, 345.0 - at.z))
+	var in_village := minf(330.0 - at.x, 128.0 - at.z)
+	var from_river := absf(at.x - track.river_x(at.z))
+	var above := at.y - (Track.LAKE_LEVEL if at.z < Track.DAM_Z else 0.0)
+	var pit := track.from_pit(at.x, at.z) + bend * 0.25
+	var wood := smoothstep(-12.0, 22.0, in_wood + bend)
+	var village := smoothstep(-14.0, 20.0, in_village + bend)
+	var scrub := smoothstep(52.0, 8.0, pit + bend * 0.8)
+	return {
+		"wood": wood, "village": village * (1.0 - wood), "scrub": scrub * smoothstep(-6.0, 8.0, pit),
+		"pit": smoothstep(9.0, -7.0, pit),
+		"shore": smoothstep(4.5, 0.6, above + bend * 0.06) * smoothstep(54.0, 40.0, from_river),
+		"meadow": (1.0 - wood) * (1.0 - village) * (1.0 - scrub),
+	}
+
+
+## Metres up per metre.
+func _slope(x: float, z: float) -> float:
+	const D := 3.0
+	if not Track.BOUNDS.grow(-D).has_point(Vector2(x, z)):
+		return 0.3
+	return Vector2(track.terrain(x + D, z) - track.terrain(x - D, z), track.terrain(x, z + D) - track.terrain(x, z - D)).length() / D / 2.0
+
+
+func _ground_color(at: Vector3, biome: Dictionary) -> Color:
+	var dry := clampf(0.35 + 1.1 * patches.get_noise_2d(at.x + 500.0, at.z), 0.0, 1.0)
+	var fine := clampf(0.5 + 1.2 * patches.get_noise_2d(at.x * 5.0, at.z * 5.0 + 900.0), 0.0, 1.0)
+	var color := Color("4f5c34").lerp(Color("6f6a43"), dry)
+	color = color.lerp(Color("4e6135").lerp(Color("5e683b"), dry), biome.village)
+	color = color.lerp(Color("414729").lerp(Color("51412d"), fine), biome.wood) # Moss and needles.
+	color = color.lerp(Color("6b6742").lerp(Color("776a48"), fine), biome.scrub)
+	color = color.lerp(Color("776b55").lerp(Color("675d4b"), fine), biome.pit)
+	color = color.lerp(Color("7f7454").lerp(Color("736a53"), fine), biome.shore)
+	# Bare earth where the ground gets steep, and dust that the cars throw beside the road.
+	color = color.lerp(Color("716449"), 0.8 * smoothstep(0.2, 0.75, _slope(at.x, at.z)))
+	return color.lerp(Color("6f6349").lerp(Color("55472f"), biome.wood), 0.7 * smoothstep(5.0, -1.0, _road_gap(at.x, at.z) + (fine - 0.5) * 9.0))
+
+
+## Water wherever the ground in this area lies below the level. It has the triangles of the
+## ground, so the depth at its corners gives the exact line of the bank.
 func _build_water(area: Rect2, level: float) -> void:
-	var water := PlaneMesh.new()
-	water.size = area.size
-	var node := MeshInstance3D.new()
-	node.mesh = water
-	node.material_override = _matte(Color("48626b"))
-	node.position = Vector3(area.get_center().x, level, area.get_center().y)
-	add_child(node)
+	var from := Vector2i(((area.position - Track.BOUNDS.position) / Track.CELL).round())
+	var to := Vector2i(((area.end - Track.BOUNDS.position) / Track.CELL).round())
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(from.x, to.x):
+		for j in range(from.y, to.y):
+			var bed: Array[Vector3] = []
+			for at: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+				var p := _ground_point(at.x, at.y)
+				if p.y < level - 1.5: # Uneven faces away from the bank.
+					p += Vector3(sin(at.x * 5.1 + at.y * 3.7), 0, sin(at.x * 2.3 - at.y * 7.9)) * 1.1
+				bed.append(p)
+			for face: Array in [[bed[0], bed[1], bed[2]], [bed[0], bed[2], bed[3]]]:
+				if minf(face[0].y, minf(face[1].y, face[2].y)) > level:
+					continue
+				var middle: Vector3 = (face[0] + face[1] + face[2]) / 3.0
+				for p: Vector3 in face:
+					var slope := _slope(p.x, p.z)
+					st.set_uv(Vector2(level - p.y, slope))
+					st.set_uv2(Vector2(middle.x, middle.z))
+					st.add_vertex(Vector3(p.x, level, p.z))
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://sandbox/water.gdshader")
+	if level == 0.0:
+		material.set_shader_parameter("dam_foot", Track.DAM_Z + 22.0)
+	_add_mesh(st.commit(), material)
 
 
 ## Bridges, ramps and buildings, in the same places where the cars meet them.
@@ -410,24 +517,36 @@ func _boxes(spots: Array, color: Color) -> void:
 	add_child(node)
 
 
-## Scatters copies of a prop over an area, off the road by `clearance` and apart by `room`.
-## 0 room marks a soft prop.
-func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: float, large: float, area: Rect2, clearance: float, room: float, leaf := Color.TRANSPARENT) -> void:
-	var spots: Array[Transform3D] = []
-	for attempt in amount * 4: # A crowded area ends up with fewer.
-		if spots.size() == amount:
+## Scatters copies of a prop in groups where a biome is, mostly near the road, off it by
+## `clearance` and apart by `room`. 0 room marks a soft prop.
+func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: float, large: float, biome: String, area: Rect2, clearance: float, room: float, leaf: Color) -> void:
+	const TILE := 160.0 # One MultiMesh each, so that only the visible ones are drawn.
+	var tiles := {}
+	var placed := 0
+	for attempt in amount * 40: # A crowded area ends up with fewer.
+		if placed == amount:
 			break
 		var x := rng.randf_range(area.position.x, area.end.x)
 		var z := rng.randf_range(area.position.y, area.end.y)
+		var cell := Vector2i(((Vector2(x, z) - Track.BOUNDS.position) / Track.CELL).round())
+		if rng.randf() > biomes[cell][biome]:
+			continue
+		var chance := smoothstep(-0.12, 0.3, patches.get_noise_2d(x * 4.0, z * 4.0 + 300.0)) * lerpf(1.0, 0.08, smoothstep(9.0, 30.0, _road_gap(x, z)))
+		if rng.randf() > chance:
+			continue
 		var y := track.terrain(x, z)
 		if track.is_lost(x, z, y - 0.8) or absf(track.terrain(x + 2.0, z) - y) + absf(track.terrain(x, z + 2.0) - y) > 1.6:
 			continue
 		if track.is_way(x, z, clearance) or room > 0.0 and taken.any(func(o: Vector2) -> bool: return o.distance_squared_to(Vector2(x, z)) < room * room):
 			continue
+		if prop in ["tree", "pine"] and minf(_road_gap(x, z - 5.0), _road_gap(x, z - 9.0)) < 1.0: # It would hide the road.
+			continue
 		if room > 0.0:
 			taken.append(Vector2(x, z))
-		spots.append(_spot(Vector3(x, y, z), rng, small, large))
-	_place(prop, spots, { "leaf": leaf })
+		placed += 1
+		tiles.get_or_add(Vector2i(Vector2(x, z) / TILE), []).append(_spot(Vector3(x, y, z), rng, small, large))
+	for spots: Array in tiles.values():
+		_place(prop, spots, { "leaf": leaf, "stone": leaf })
 
 
 func _spot(at: Vector3, rng: RandomNumberGenerator, small: float, large: float) -> Transform3D:
