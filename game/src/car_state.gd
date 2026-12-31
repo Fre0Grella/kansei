@@ -19,6 +19,11 @@ var nitro := 0.0       ## Segments, 0 to 3.
 var boost_left := 0.0
 var charge_lock := 0.0 ## No nitro charging until this reaches zero.
 var off_road := false
+var on_dirt := false   ## On the logging track.
+var strayed := 0.0     ## Metres from the edge of the road, 0 on any marked way.
+var rest_x := 0.0      ## Where the car was when it last got anywhere, and for how long since.
+var rest_z := 0.0
+var rest_time := 0.0
 var index := 2         ## Nearest track segment.
 var progress := 0       ## Gates passed since the start: laps are progress / number of gates.
 var furthest := 0      ## Highest progress so far; only new ground counts as a lap.
@@ -31,6 +36,7 @@ func _init(track: Track, tuning: Tuning) -> void:
 	grip = tuning.planted_grip
 	x = track.xs[index]
 	z = track.zs[index]
+	height = track.ground(x, z)
 	heading = track.direction(index)
 
 

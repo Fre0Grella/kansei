@@ -1,5 +1,5 @@
 extends Node3D
-## Throwaway sandbox to try driving feel, camera, controls and art style on the phone.
+## Throwaway sandbox to drive the first map on the phone.
 ## The player car drives itself until the screen is touched.
 
 const CARS := 8
@@ -21,8 +21,9 @@ const STATS: Array[Array] = [ # Label and how to read it from Tuning.
 ## Solid circles of each prop: x, z, radius. Props not listed are soft.
 const SOLID := {
 	"tree": [Vector3(0, 0, 0.5)], "pine": [Vector3(0, 0, 0.7)], "rock": [Vector3(0, 0, 1.0)],
-	"container": [Vector3(-2, 0, 1.35), Vector3(0, 0, 1.35), Vector3(2, 0, 1.35)],
-	"cabin": [Vector3(-1.8, 0, 2.7), Vector3(1.8, 0, 2.7), Vector3(1.4, 3.6, 1.3)],
+	"crusher": [Vector3(0, 0, 4.2), Vector3(6.5, 0, 3.4), Vector3(-6, 0, 1.6), Vector3(-9, 0, 1.6), Vector3(-12, 0, 1.6)],
+	"digger": [Vector3(0, 0, 2.9)], "dumper": [Vector3(0, -2.4, 2.1), Vector3(0, 0, 2.1), Vector3(0, 2.4, 2.1)],
+	"heap": [Vector3(0, 0, 4.4), Vector3(3, -1.6, 2.6)],
 }
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
@@ -39,7 +40,7 @@ var leaves: GPUParticles3D
 var skids := MultiMesh.new()
 var next_skid := 0
 var skid_material := ShaderMaterial.new()
-var taken: Array[Vector3] = [] # x, z, radius of placed props
+var taken: Array[Vector2] = [] # Placed props.
 var camera := Camera3D.new()
 var focus := Vector3.ZERO
 var hud := Control.new()
@@ -57,17 +58,17 @@ var own_lap := true # False once the bot has driven part of this lap.
 
 
 func _ready() -> void:
+	for i in track.count + 1:
+		outline.append(Vector2(track.xs[i % track.count], track.zs[i % track.count]))
 	_build_world()
 	_build_skids()
 	for i in CARS:
 		_build_car(i)
 	camera.fov = 40.0
 	add_child(camera)
-	focus = Vector3(cars[0].x, 0, cars[0].z)
+	focus = Vector3(cars[0].x, cars[0].height, cars[0].z)
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.9
-	for i in track.count + 1:
-		outline.append(Vector2(track.xs[i % track.count], track.zs[i % track.count]))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -124,44 +125,30 @@ func _side(i: int, offset: float, y: float) -> Vector3:
 	return Vector3(track.xs[i] - along.y * offset, y, track.zs[i] + along.x * offset)
 
 
-## Like _side, but on the inside of a tight corner the edge stops where it would fold over itself.
-func _edge(i: int, offset: float) -> float:
-	while true:
-		var p := _side(i, offset, 0.0)
-		track.nearest(p.x, p.z, i)
-		if track.near_distance > absf(offset) - 0.15:
-			break
-		offset *= 0.95
-	return offset
-
-
-func _is_corner(i: int) -> bool:
-	var before := track.direction((i - 3 + track.count) % track.count)
-	return absf(wrapf(track.direction((i + 3) % track.count) - before, -PI, PI)) > 0.3
-
-
-## A band that follows the track between two edges, each given as (offset, height).
-## Stripes alternate along it. UV is metres across and along the track.
-func _band(left: Vector2, right: Vector2, stripes: Array[Color] = [Color.WHITE], corners_only := false) -> ArrayMesh:
+## A way laid on the ground through these points. It leaves out what a bridge carries.
+## UV is metres across and along it, UV2.x half its width.
+func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -> ArrayMesh:
+	const PIECES := 5 # Across, so that it follows the ground.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var metres := 0.0
-	for i in track.count:
-		var j := (i + 1) % track.count
-		var start := metres
-		metres += Vector2(track.xs[j] - track.xs[i], track.zs[j] - track.zs[i]).length()
-		if corners_only and not _is_corner(i):
+	var closed := points[0] == points[-1]
+	var last := points.size() - 1
+	for i in last:
+		if closed and (track.is_over_river(i) or track.is_over_river((i + 1) % last)):
 			continue
-		if left.x == right.x and _edge(i, left.x) != left.x: # A fence leaves the fold open.
-			continue
-		var corners: Array = []
-		for at: Array in [[i, left, start], [i, right, start], [j, right, metres], [j, left, metres]]:
-			var offset := _edge(at[0], at[1].x)
-			corners.append([_side(at[0], offset, at[1].y), Vector2(offset, at[2])])
-		st.set_color(_vivid(stripes[i % stripes.size()]))
-		for k: int in [0, 2, 1, 0, 3, 2]:
-			st.set_uv(corners[k][1])
-			st.add_vertex(corners[k][0])
+		for n in PIECES:
+			var corners: Array = []
+			for at: Vector2i in [Vector2i(i, n), Vector2i(i, n + 1), Vector2i(i + 1, n + 1), Vector2i(i + 1, n)]:
+				var before := points[posmod(at.x - 1, last)] if closed else points[maxi(at.x - 1, 0)]
+				var after := points[(at.x + 1) % last] if closed else points[mini(at.x + 1, last)]
+				var offset := (2.0 * at.y / PIECES - 1.0) * halves[at.x]
+				var p := points[at.x] + (after - before).normalized().orthogonal() * -offset
+				var y: float = maxf(track.heights[at.x % last], track.terrain(p.x, p.y)) if closed and track.is_viaduct(at.x % last, 46.0) else track.terrain(p.x, p.y)
+				corners.append([Vector3(p.x, y + lift, p.y), Vector2(offset, at.x * Track.STEP), Vector2(halves[at.x], 0)])
+			for k: int in [0, 2, 1, 0, 3, 2]:
+				st.set_uv(corners[k][1])
+				st.set_uv2(corners[k][2])
+				st.add_vertex(corners[k][0])
 	st.generate_normals()
 	return st.commit()
 
@@ -194,137 +181,258 @@ func _build_world() -> void:
 	sun.shadow_opacity = 0.75
 	add_child(sun)
 
-	_add_mesh(_meadow(), _matte(Color.WHITE))
-	var half := Track.WIDTH / 2.0
-	_add_mesh(_band(Vector2(-half - 1.4, 0.02), Vector2(half + 1.4, 0.02)), _matte(Color("7f7460")))
+	_build_ground()
 	var road := ShaderMaterial.new()
 	road.shader = preload("res://sandbox/road.gdshader")
-	road.set_shader_parameter("half_width", half)
-	_add_mesh(_band(Vector2(-half, 0.05), Vector2(half, 0.05)), road)
-	for s: float in [-1.0, 1.0]:
-		var kerb := [Vector2(s * (half - 0.2), 0.08), Vector2(s * (half + 1.3), 0.08)]
-		if s < 0.0:
-			kerb.reverse()
-		_add_mesh(_band(kerb[0], kerb[1], [Color("7a3229"), Color("948f84")], true), _matte(Color.WHITE))
-	for i in Track.KEY_GATES:
+	var middle := PackedVector2Array(outline)
+	_add_mesh(_way(middle, track.halves + PackedFloat64Array([track.halves[0]]), 0.1), road)
+	middle = PackedVector2Array(track.path.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.y)))
+	var halves := PackedFloat64Array()
+	halves.resize(middle.size())
+	halves.fill(Track.LOGGING_WIDTH / 2.0)
+	_add_mesh(_way(middle, halves, 0.06), _matte(Color("6f5d45")))
+	_build_structures()
+	_build_water(Rect2(-50, Track.DAM_Z, 950, 520), 0.0)
+	_build_water(Rect2(track.river_x(60) - 75, -50, 150, 50 + Track.DAM_Z), Track.LAKE_LEVEL)
+	for i in track.key_gates:
 		for s: float in [-1.0, 1.0]:
-			_build_flag(_side(i, s * (half + 2.5), 0.0))
-	for ramp in Track.RAMPS:
-		_build_ramp(ramp)
+			var at := _side(i, s * (track.halves[i] + 2.0), 0.0)
+			_build_flag(at + Vector3.UP * track.ground(at.x, at.z))
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for color: Color in [Color("7c3a2e"), Color("3c566b"), Color("8d7440")]:
-		_scatter("container", 5, rng, 1.0, 1.0, 7.0, color)
-	_scatter("cabin", 12, rng, 1.0, 1.25, 8.0)
+	# The wood, thick on both sides of the logging track.
+	_scatter("pine", 330, rng, 1.0, 1.8, Rect2(30, 140, 270, 290), 4.5, 3.6, Color("37482f"))
+	# Broad trees where people live: around the village and the mill.
 	for color in LEAVES:
-		_scatter("tree", 55, rng, 0.8, 1.5, 3.5, color)
-	_scatter("pine", 140, rng, 0.8, 1.5, 3.5, Color("37482f"))
-	_scatter("rock", 100, rng, 0.5, 1.9, 2.5)
-	_scatter("tuft", 420, rng, 0.8, 1.6, 0.0, Color("5b6634"))
-	for i in 7:
+		_scatter("tree", 22, rng, 0.9, 1.5, Rect2(30, 40, 360, 120), 6.0, 5.0, color)
+		_scatter("tree", 16, rng, 0.9, 1.5, Rect2(40, 400, 330, 150), 6.0, 5.0, color)
+		_scatter("tree", 14, rng, 0.9, 1.5, Rect2(450, 60, 330, 120), 6.0, 5.0, color)
+	# Broken stone in the quarry, reeds and stones on the river banks.
+	_scatter("rock", 130, rng, 0.8, 2.6, Rect2(596, 210, 210, 340), 5.0, 4.0)
+	_scatter("rock", 60, rng, 0.6, 1.8, Rect2(370, 150, 120, 390), 5.0, 4.0)
+	_scatter("tuft", 700, rng, 0.8, 1.6, Rect2(30, 30, 545, 530), 1.0, 0.0, Color("5b6634"))
+	for i in 14:
 		_build_bird(rng)
-	_border(rng)
 	_build_falling_leaves()
 
 
-## Grass in flat facets. Colour changes slowly from green to dry; the facets differ only
-## by how a gently rolling ground would catch the sun. The mesh itself stays level.
-func _meadow() -> ArrayMesh:
-	const CELL := 10.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
+## The same triangles the cars drive on, in chunks so that only the visible ones are drawn.
+## Beyond the edge of the world the last points are repeated.
+func _build_ground() -> void:
+	const CHUNK := 28
+	const OUTSIDE := 14
 	var dryness := _noise(0.012)
-	var relief := _noise(0.02)
-	var points := {}
-	for i in 64:
-		for j in 53:
-			points[Vector2i(i, j)] = Vector3(-140 + i * CELL + rng.randf_range(-3, 3), 0, -130 + j * CELL + rng.randf_range(-3, 3))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 63:
-		for j in 52:
-			var a: Vector3 = points[Vector2i(i, j)]
-			var b: Vector3 = points[Vector2i(i + 1, j)]
-			var c: Vector3 = points[Vector2i(i + 1, j + 1)]
-			var d: Vector3 = points[Vector2i(i, j + 1)]
-			for face: Array in [[a, b, c], [a, c, d]]:
-				var raised := face.map(func(v: Vector3) -> Vector3: return v + Vector3.UP * 3.0 * relief.get_noise_2d(v.x, v.z))
-				st.set_normal((raised[2] - raised[0]).cross(raised[1] - raised[0]).normalized())
-				for v: Vector3 in face:
-					st.set_color(_vivid(Color("525e33").lerp(Color("7a724d"), clampf(0.4 + dryness.get_noise_2d(v.x, v.z), 0, 1))))
-					st.add_vertex(v)
-	return st.commit()
+	var material := _matte(Color.WHITE)
+	for left in range(-OUTSIDE, track.columns + OUTSIDE, CHUNK):
+		for top in range(-OUTSIDE, track.rows + OUTSIDE, CHUNK):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in range(left, left + CHUNK):
+				for j in range(top, top + CHUNK):
+					var p: Array[Vector3] = []
+					for at: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+						var x := Track.BOUNDS.position.x + at.x * Track.CELL
+						var z := Track.BOUNDS.position.y + at.y * Track.CELL
+						p.append(Vector3(x, track.terrain(x, z), z))
+					for face: Array in [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]:
+						var normal: Vector3 = (face[2] - face[0]).cross(face[1] - face[0]).normalized()
+						st.set_normal(normal)
+						st.set_color(_vivid(_ground_color((face[0] + face[1] + face[2]) / 3.0, normal, dryness)))
+						for v: Vector3 in face:
+							st.add_vertex(v)
+			_add_mesh(st.commit(), material, true)
 
 
-## Same shape as Track.ground(): rises along the track, ends in a drop, sloped sides.
-func _build_ramp(ramp: Dictionary) -> void:
-	var a := track.direction(ramp.index)
-	var forward := Vector3(cos(a), 0, sin(a))
-	var side := Vector3(-sin(a), 0, cos(a))
-	var start: Vector3 = Vector3(track.xs[ramp.index], 0.06, track.zs[ramp.index]) + side * ramp.offset
-	var end: Vector3 = start + forward * ramp.length
-	var outer: Vector3 = side * ramp.width / 2.0
-	var inner: Vector3 = side * (ramp.width / 2.0 - Track.RAMP_SIDE)
-	var up: Vector3 = Vector3.UP * ramp.height
+func _ground_color(at: Vector3, normal: Vector3, dryness: FastNoiseLite) -> Color:
+	if normal.y < 0.86:
+		if at.z > Track.DAM_Z and at.z < 170.0 and absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0:
+			return Color("7d7a73") # Dam.
+		return Color("6b6353") if int(at.y / 2.5) % 2 else Color("5d574c") # Layered rock.
+	if at.x > Track.QUARRY_X and at.z > 205.0:
+		return Color("706a55").lerp(Color("5f5a4b"), clampf(0.5 + 2.0 * dryness.get_noise_2d(at.x * 4.0, at.z * 4.0), 0, 1)) # Quarry floor.
+	if at.y < 1.5 or absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0 and at.z < Track.DAM_Z and at.y < Track.LAKE_LEVEL + 0.6:
+		return Color("6e6653") # Shore.
+	return Color("525e33").lerp(Color("7a724d"), clampf(0.4 + dryness.get_noise_2d(at.x, at.z), 0, 1))
+
+
+func _build_water(area: Rect2, level: float) -> void:
+	var water := PlaneMesh.new()
+	water.size = area.size
+	var node := MeshInstance3D.new()
+	node.mesh = water
+	node.material_override = _matte(Color("48626b"))
+	node.position = Vector3(area.get_center().x, level, area.get_center().y)
+	add_child(node)
+
+
+## Bridges, ramps and buildings, in the same places where the cars meet them.
+func _build_structures() -> void:
+	var houses: Array = [[], [], [], []]
+	var other := { "church": [], "mill": [], "logs": [] }
+	for deck in track.decks:
+		var a: Vector3 = deck.a
+		var b: Vector3 = deck.b
+		var along := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var at := (a + b) / 2.0
+		at.y = track.terrain(at.x, at.z) - 0.2
+		var facing := Transform3D(Basis(along.cross(Vector3.UP), Vector3.UP, -along), at)
+		match deck.look:
+			"slab": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
+			"planks": _build_planks(deck)
+			"belt":
+				_build_slab(a, b, deck.width, 0.5, Color("3b3a3c"))
+				for s: float in [-1.0, 1.0]:
+					var side: Vector3 = along.cross(Vector3.UP) * s * (deck.width / 2.0 + 0.2)
+					_build_slab(a + side + Vector3.UP * 0.3, b + side + Vector3.UP * 0.3, 0.4, 1.1, Color("9c7426"))
+				_build_piers(a, b, deck.width, 9.0)
+			"house": houses[int(a.x + a.z) % 4].append(Transform3D(facing.basis, Vector3(at.x, a.y - 6.2, at.z)))
+			"mill": other.mill.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), at))
+			_: other[deck.look].append(facing)
+	var walls: Array[Color] = [Color("8f8672"), Color("8a6f52"), Color("93897f"), Color("7f7a62")]
+	var roofs: Array[Color] = [Color("6b382b"), Color("57342b"), Color("4b4a4c"), Color("744331")]
+	for n in 4:
+		_place("house", houses[n], { "wall": walls[n], "roof": roofs[n] })
+	for prop: String in other:
+		_place(prop, other[prop])
+	var from := track.decks.filter(func(d: Dictionary) -> bool: return d.look == "slab" and d.width > 5.0)
+	for n in range(0, from.size(), 4):
+		_build_piers(from[n].a, from[n].b, from[n].width, 20.0)
+
+	# The quarry at work: loading on the bench, crushing on the floor of the pit.
+	_place("crusher", _spots([Vector3(784, 378, 90), Vector3(712, 496, 0)]))
+	_place("digger", _spots([Vector3(690, 303, 20), Vector3(748, 238, 150), Vector3(674, 440, 200), Vector3(736, 494, 160)]))
+	_place("dumper", _spots([Vector3(712, 303, 80), Vector3(734, 252, 40), Vector3(778, 416, 10), Vector3(722, 440, 60), Vector3(664, 498, -70), Vector3(676, 346, 100)]))
+	_place("heap", _spots([Vector3(662, 303, 0), Vector3(736, 310, 60), Vector3(778, 334, 200), Vector3(780, 442, 100), Vector3(752, 482, 30),
+		Vector3(688, 494, 150), Vector3(640, 494, 250), Vector3(770, 258, 300), Vector3(716, 262, 90), Vector3(736, 366, 10),
+		Vector3(646, 388, 40), Vector3(724, 346, 120), Vector3(800, 402, 0)]))
+	for haul: Array in [[Vector2(700, 338), Vector2(730, 350), Vector2(738, 385), Vector2(730, 425), Vector2(700, 446), Vector2(664, 442)],
+			[Vector2(690, 312), Vector2(745, 318), Vector2(780, 345), Vector2(776, 400), Vector2(770, 440), Vector2(745, 485), Vector2(690, 505), Vector2(630, 500)],
+			[Vector2(690, 262), Vector2(730, 246), Vector2(790, 250)]]:
+		var halves := PackedFloat64Array()
+		halves.resize(haul.size())
+		halves.fill(3.5)
+		_add_mesh(_way(PackedVector2Array(haul), halves, 0.05), _matte(Color("5c5543")))
+
+
+## x, z and turn in degrees, standing on the ground.
+func _spots(places: Array[Vector3]) -> Array:
+	return places.map(func(p: Vector3) -> Transform3D:
+		return Transform3D(Basis(Vector3.UP, deg_to_rad(p.z)), Vector3(p.x, track.terrain(p.x, p.y) - 0.1, p.y)))
+
+
+## A block between two heights, down to its thickness.
+func _build_slab(a: Vector3, b: Vector3, width: float, thickness: float, color: Color) -> void:
+	var side := Vector3(a.z - b.z, 0, b.x - a.x).normalized() * width / 2.0
+	var down := Vector3.DOWN * thickness
+	var top := [a - side, b - side, b + side, a + side]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v: Vector3 in [
-		start - inner, end - inner + up, end + inner + up, start - inner, end + inner + up, start + inner,
-		start - outer, end - outer, end - inner + up, start - outer, end - inner + up, start - inner,
-		start + outer, end + inner + up, end + outer, start + outer, start + inner, end + inner + up,
-		end - outer, end + inner + up, end - inner + up, end - outer, end + outer, end + inner + up,
-	]:
-		st.add_vertex(v)
+	st.set_smooth_group(-1) # Flat faces.
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(top[k] + Vector3.UP * 0.05)
+	for n in 4:
+		var c: Vector3 = top[n]
+		var d: Vector3 = top[(n + 1) % 4]
+		for v: Vector3 in [c, c + down, d + down, c, d + down, d]:
+			st.add_vertex(v + Vector3.UP * 0.05)
 	st.generate_normals()
-	_add_mesh(st.commit(), _matte(Color("6b604f")), true)
+	_add_mesh(st.commit(), _matte(color), true)
 
 
-## Scatters copies of a prop, denser near the track. `room` is the free radius around
-## each; 0 marks a soft prop that may stand on the verge.
-func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: float, large: float, room: float, leaf := Color.TRANSPARENT) -> void:
+## Half of the broken bridge: boards on beams, torn at the end over the river.
+func _build_planks(deck: Dictionary) -> void:
+	const BOARD := 0.95
+	var broken_end: bool = deck.b.y > deck.a.y
+	var a: Vector3 = deck.a if broken_end else deck.b
+	var b: Vector3 = deck.b if broken_end else deck.a
+	var along := (b - a).normalized()
+	var side := along.cross(Vector3.UP).normalized()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(a.x)
+	var boards := { Color("6d5a45"): [], Color("62503d"): [], Color("776450"): [] }
+	var amount := int(a.distance_to(b) / BOARD)
+	for n in amount + 2:
+		var torn := maxf(0.0, n - amount + 4) # The last boards hang loose or are snapped off.
+		var width: float = deck.width + rng.randf_range(-0.3, 0.3) - torn * rng.randf_range(0.2, 2.0)
+		var turn := Basis(Vector3.UP, rng.randf_range(-0.04, 0.04) * torn) * Basis(side, Vector3.UP, -along)
+		var at := a + along * (n + 0.5) * BOARD + side * rng.randf_range(-0.4, 0.4) * torn + Vector3.DOWN * (0.05 + maxf(0.0, torn - 3.0) * 0.35)
+		boards[boards.keys()[rng.randi() % 3]].append(Transform3D(turn * Basis.from_scale(Vector3(width, 0.22, BOARD - 0.08)), at))
+	for color: Color in boards:
+		_boxes(boards[color], color)
+	var beams: Array = []
+	var posts: Array = []
+	for s: float in [-6.6, -2.2, 2.2, 6.6]:
+		var length := a.distance_to(b) + rng.randf_range(0.5, 2.8)
+		beams.append(Transform3D(Basis(side, Vector3.UP, -along) * Basis.from_scale(Vector3(0.6, 0.8, length)), a + along * length / 2.0 + side * s + Vector3.DOWN * 0.65))
+	for s: float in [-1.0, 1.0]:
+		for n in int(a.distance_to(b) / 4.0):
+			posts.append(Transform3D(Basis.from_scale(Vector3(0.3, 1.5, 0.3)), a + along * (n * 4.0 + 1.0) + side * s * 7.6 + Vector3.UP * 0.6))
+		posts.append(Transform3D(Basis(side, Vector3.UP, -along) * Basis.from_scale(Vector3(0.18, 0.28, a.distance_to(b) - 5.0)), a + along * (a.distance_to(b) - 5.0) / 2.0 + side * s * 7.6 + Vector3.UP * 1.1))
+	_boxes(beams, Color("4a3a2c"))
+	_boxes(posts, Color("54442f"))
+	_build_piers(a, b, deck.width, 11.0)
+
+
+## Trestles under a deck, where there is room below it and no road.
+func _build_piers(a: Vector3, b: Vector3, width: float, spacing: float) -> void:
+	var spots: Array = []
+	var along := (b - a).normalized()
+	var length := a.distance_to(b)
+	var n := minf(length, 2.0)
+	while n < length:
+		var top := a + along * n
+		var free := true
+		for i in track.count:
+			if track.heights[i] < top.y - 4.0 and Vector2(track.xs[i] - top.x, track.zs[i] - top.z).length() < track.halves[i] + 3.0:
+				free = free and track.is_over_river(i)
+		if free and track.terrain(top.x, top.z) < top.y - 2.0:
+			spots.append(Transform3D(Basis(along.cross(Vector3.UP).normalized() * width / 15.0, Vector3.UP, -along), top + Vector3.DOWN * 0.8))
+		n += spacing
+	_place("pier", spots)
+
+
+func _boxes(spots: Array, color: Color) -> void:
+	var boxes := MultiMesh.new()
+	boxes.transform_format = MultiMesh.TRANSFORM_3D
+	boxes.mesh = BoxMesh.new()
+	boxes.instance_count = spots.size()
+	for i in spots.size():
+		boxes.set_instance_transform(i, spots[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = boxes
+	node.material_override = _matte(color)
+	add_child(node)
+
+
+## Scatters copies of a prop over an area, off the road by `clearance` and apart by `room`.
+## 0 room marks a soft prop.
+func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: float, large: float, area: Rect2, clearance: float, room: float, leaf := Color.TRANSPARENT) -> void:
 	var spots: Array[Transform3D] = []
-	var closest := Track.WIDTH / 2.0 + (6.0 + room if room > 0.0 else 2.0)
-	while spots.size() < amount:
-		var i := rng.randi_range(0, track.count - 1)
-		var out := closest + 40.0 * rng.randf() * rng.randf()
-		var at := _side(i, out if rng.randf() < 0.5 else -out, 0.0)
-		var clear := true
-		for k in range(0, track.count, 2):
-			if Vector2(track.xs[k] - at.x, track.zs[k] - at.z).length() < closest - 0.5:
-				clear = false
-				break
-		for other in taken:
-			if clear and room > 0.0 and Vector2(other.x - at.x, other.y - at.z).length() < room * 0.7 + other.z * 0.7:
-				clear = false
-		if clear:
-			if room > 0.0:
-				taken.append(Vector3(at.x, at.z, room))
-			spots.append(_spot(at, rng, small, large))
-	_place(prop, spots, leaf)
+	for attempt in amount * 4: # A crowded area ends up with fewer.
+		if spots.size() == amount:
+			break
+		var x := rng.randf_range(area.position.x, area.end.x)
+		var z := rng.randf_range(area.position.y, area.end.y)
+		var y := track.terrain(x, z)
+		if track.is_lost(x, z, y - 0.8) or absf(track.terrain(x + 2.0, z) - y) + absf(track.terrain(x, z + 2.0) - y) > 1.6:
+			continue
+		if track.is_way(x, z, clearance) or room > 0.0 and taken.any(func(o: Vector2) -> bool: return o.distance_squared_to(Vector2(x, z)) < room * room):
+			continue
+		if room > 0.0:
+			taken.append(Vector2(x, z))
+		spots.append(_spot(Vector3(x, y, z), rng, small, large))
+	_place(prop, spots, { "leaf": leaf })
 
 
 func _spot(at: Vector3, rng: RandomNumberGenerator, small: float, large: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(small, large)), at)
 
 
-## A thick wood around the world, instead of a fence.
-func _border(rng: RandomNumberGenerator) -> void:
-	const SPACING := 3.6
-	var spots: Array[Transform3D] = []
-	var area := Track.BOUNDS.grow(-4.0)
-	for k in int(area.size.x / SPACING) + 1:
-		for z: float in [area.position.y, area.end.y]:
-			spots.append(_spot(Vector3(area.position.x + k * SPACING, 0, z), rng, 1.3, 1.9))
-	for k in range(1, int(area.size.y / SPACING) + 1):
-		for x: float in [area.position.x, area.end.x]:
-			spots.append(_spot(Vector3(x, 0, area.position.y + k * SPACING), rng, 1.3, 1.9))
-	_place("pine", spots, Color("37482f"))
-
-
-## Draws a prop at every spot and makes it solid. `leaf` repaints its "leaf" parts.
-func _place(prop: String, spots: Array[Transform3D], leaf: Color) -> void:
-	for spot in spots:
+## Draws a prop at every spot and makes it solid. `paint` gives parts a colour, by the
+## start of their name.
+func _place(prop: String, spots: Array, paint := {}) -> void:
+	for spot: Transform3D in spots:
 		for circle: Vector3 in SOLID.get(prop, []):
 			var at := spot * Vector3(circle.x, 0, circle.y)
 			track.add_obstacle(at.x, at.z, circle.z * spot.basis.get_scale().x)
@@ -339,7 +447,11 @@ func _place(prop: String, spots: Array[Transform3D], leaf: Color) -> void:
 		var source: BaseMaterial3D = part.mesh.surface_get_material(0)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = copies
-		node.material_override = _matte(leaf if leaf.a > 0.0 and source.resource_name.begins_with("leaf") else source.albedo_color)
+		var color := source.albedo_color
+		for part_name: String in paint:
+			if source.resource_name.begins_with(part_name) and paint[part_name].a > 0.0:
+				color = paint[part_name]
+		node.material_override = _matte(color)
 		add_child(node)
 	model.free()
 
@@ -366,7 +478,7 @@ func _within(root: Node3D, node: Node3D) -> Transform3D:
 
 func _build_bird(rng: RandomNumberGenerator) -> void:
 	var bird := Node3D.new()
-	bird.set_meta("circle", Vector4(rng.randf_range(0, 300), rng.randf_range(20, 210), rng.randf_range(25, 60), rng.randf() * TAU))
+	bird.set_meta("circle", Vector4(rng.randf_range(60, 780), rng.randf_range(60, 520), rng.randf_range(25, 60), rng.randf() * TAU))
 	for s: float in [-1.0, 1.0]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -393,12 +505,13 @@ func _build_car(i: int) -> void:
 	var side := normal * (3.0 if i % 2 else -3.0)
 	car.x += back.x + side.x
 	car.z += back.y + side.y
+	car.height = track.ground(car.x, car.z)
 	track.nearest(car.x, car.z, car.index)
 	car.index = track.near_index
 	if i > 1:
 		car.progress = -1 # Starts behind the finish line.
 	cars.append(car)
-	previous.append(Vector4(car.x, 0, car.z, car.heading))
+	previous.append(Vector4(car.x, car.height, car.z, car.heading))
 
 	nodes.append(_build_model(Cars.LIST[i % Cars.LIST.size()], PAINTS[i]))
 
@@ -460,7 +573,7 @@ func _build_skids() -> void:
 		skids.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = skids
-	node.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(700, 40, 700))
+	node.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(950, 60, 700))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -471,7 +584,7 @@ func _mark(node: Dictionary, drifting: bool) -> void:
 		if not drifting:
 			node.marks[w] = Vector3.INF
 			continue
-		var at: Vector3 = node.wheels[w].global_position + Vector3.UP * (0.07 - node.radius)
+		var at: Vector3 = node.wheels[w].global_position + Vector3.UP * (0.05 - node.radius)
 		var from: Vector3 = node.marks[w]
 		if from == Vector3.INF:
 			node.marks[w] = at
@@ -585,7 +698,7 @@ func _build_falling_leaves() -> void:
 func _bot(i: int) -> Vector2: # steer, boost
 	var car := cars[i]
 	var goal := (car.index + 7) % track.count
-	var lane := (i % 4 - 1.5) * 2.5
+	var lane := (i % 4 - 1.5) * 2.2
 	var h := track.direction(goal)
 	var aim := atan2(track.zs[goal] + cos(h) * lane - car.z, track.xs[goal] - sin(h) * lane - car.x)
 	var travel := atan2(car.vz, car.vx) if car.speed() > 0.1 else car.heading
@@ -607,6 +720,8 @@ func _physics_process(_delta: float) -> void:
 			var bot := _bot(i)
 			steer = bot.x
 			boost = bot.y > 0.0
+			if Driving.needs_respawn(car):
+				Driving.respawn(car, track)
 		Driving.step(car, steer, boost, track, tunings[i])
 		for event in car.events:
 			var effect: String = { CarState.Event.HIT: "sparks", CarState.Event.LAND: "landing", CarState.Event.LAP: "confetti" }.get(event, "")
@@ -630,7 +745,7 @@ func _zone(at: Vector2) -> String:
 	var size := hud.size
 	var side := "L" if at.x < size.x * 0.4 else "R" if at.x > size.x * 0.6 else ""
 	if at.y < size.y * 0.2:
-		return "" if side else "CAR" if at.y < 60.0 else "BACK" if cars[0].missed else ""
+		return "" if side else "CAR" if at.y < 60.0 else "BACK" if Driving.needs_respawn(cars[0]) else ""
 	if side == "":
 		return ""
 	return side if at.y > size.y * 0.68 else "N" + side
@@ -667,7 +782,7 @@ func _process(delta: float) -> void:
 		var p := previous[i].lerp(Vector4(car.x, car.height, car.z, car.heading), f)
 		var node := nodes[i]
 		var root: Node3D = node.root
-		root.position = Vector3(p.x, p.y + 0.05, p.z)
+		root.position = Vector3(p.x, p.y + 0.1, p.z)
 		var pitch := lerpf(root.rotation.x, -atan2(car.climb, maxf(car.speed(), 10.0)), 1.0 - exp(-14.0 * delta))
 		root.rotation = Vector3(pitch, PI / 2.0 - p.w, clampf(-car.slip * 0.14, -0.1, 0.1))
 		for w in 4:
@@ -684,13 +799,13 @@ func _process(delta: float) -> void:
 	for bird in birds:
 		var c: Vector4 = bird.get_meta("circle")
 		var a := c.w + Time.get_ticks_msec() * 0.00025
-		bird.position = Vector3(c.x + cos(a) * c.z, 13, c.y + sin(a) * c.z)
+		bird.position = Vector3(c.x + cos(a) * c.z, 31, c.y + sin(a) * c.z)
 		bird.rotation.y = -a
 		var flap := sin(Time.get_ticks_msec() * 0.009 + c.w) * 0.5
 		bird.get_child(0).rotation.z = -flap
 		bird.get_child(1).rotation.z = flap
 	var me := cars[0]
-	var target: Vector3 = nodes[0].root.position * Vector3(1, 0, 1) + Vector3(me.vx, 0, me.vz) * LOOK_AHEAD
+	var target: Vector3 = nodes[0].root.position + Vector3(me.vx, 0, me.vz) * LOOK_AHEAD
 	focus = focus.lerp(target, 1.0 - exp(-5.0 * delta))
 	camera.position = focus + CAMERA_OFFSET
 	camera.look_at(focus)
@@ -738,9 +853,10 @@ func _draw_hud() -> void:
 	hud.draw_rect(Rect2(middle - 90, 20, 180, 36), Color(0.1, 0.11, 0.14, 0.6))
 	_text(Cars.LIST[my_model].name, Vector2(middle - 78, 46), 22)
 	hud.draw_colored_polygon([Vector2(middle + 66, 28), Vector2(middle + 78, 38), Vector2(middle + 66, 48)], AMBER)
-	if car.missed:
+	if Driving.needs_respawn(car):
+		var reason := "CHECKPOINT MISSED" if car.missed else "OFF THE ROUTE" if car.strayed > Driving.TOO_FAR else "STUCK"
 		hud.draw_rect(Rect2(middle - 150, 64, 300, 56), RED)
-		_text("CHECKPOINT MISSED", Vector2(middle - 126, 88), 22)
+		_text(reason, Vector2(middle - font.get_string_size(reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x / 2, 88), 22)
 		_text("tap here to go back", Vector2(middle - 78, 110), 16)
 	elif show_stats > 0.0:
 		hud.draw_rect(Rect2(middle - 90, 56, 180, 8 + 20 * STATS.size()), Color(0.1, 0.11, 0.14, 0.42))
@@ -752,11 +868,12 @@ func _draw_hud() -> void:
 			hud.draw_rect(Rect2(middle, 66 + n * 20, 78 * part, 8), AMBER)
 
 	# The whole track with every car on it, top right.
-	var to_map := Transform2D(0, Vector2.ONE * 0.6, 0, Vector2(size.x - 250, 14))
+	var to_map := Transform2D(0, Vector2.ONE * 0.27, 0, Vector2(size.x - 262, 0))
 	hud.draw_polyline(to_map * outline, Color(0.1, 0.11, 0.14, 0.5), 9.0, true)
 	hud.draw_polyline(to_map * outline, Color(1, 1, 1, 0.8), 4.0, true)
-	var next := Track.GATES.find_custom(func(i: int) -> bool: return i in Track.KEY_GATES and i > Track.GATES[posmod(car.progress, Track.GATES.size())])
-	var gate := Track.GATES[maxi(next, 0)] # The next key gate, or the finish.
+	var passed := track.gates[posmod(car.progress, track.gates.size())]
+	var next := track.key_gates.find_custom(func(i: int) -> bool: return i > passed)
+	var gate := track.key_gates[maxi(next, 0)] # The next key gate, or the finish.
 	var across := Vector2.from_angle(track.direction(gate) + PI / 2.0) * 9.0
 	var on_map := to_map * outline[gate]
 	hud.draw_line(on_map - across, on_map + across, AMBER, 9.0 if car.missed else 5.0)

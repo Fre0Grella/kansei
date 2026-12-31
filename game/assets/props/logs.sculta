@@ -1,0 +1,4 @@
+# Stack of logs, 14 m long (y), 5 m wide, 4 m high, between stakes.
+bark = union([cyl(0.62,13.5+(k%3)*0.5,8,axis=y,at=(-1.9+k*1.27,0,0.62)) for k in range(0,4)] + [cyl(0.62,13.5+(k%2)*0.7,8,axis=y,at=(-1.27+k*1.27,0.2,1.72)) for k in range(0,3)] + [cyl(0.62,13.6,8,axis=y,at=(-0.63+k*1.27,-0.2,2.82)) for k in range(0,2)] + [cyl(0.6,13.4,8,axis=y,at=(0,0.1,3.9))]) | mat("log",color=(0.38,0.26,0.17)) | flat()
+cuts = union([cyl(0.47,14.7,8,axis=y,at=(-1.9+k*1.27,0,0.62)) for k in range(0,4)] + [cyl(0.47,14.6,8,axis=y,at=(-1.27+k*1.27,0.2,1.72)) for k in range(0,3)] + [cyl(0.47,14.0,8,axis=y,at=(-0.63+k*1.27,-0.2,2.82)) for k in range(0,2)] + [cyl(0.45,13.8,8,axis=y,at=(0,0.1,3.9))]) | mat("cut",color=(0.7,0.54,0.35)) | flat()
+stakes = union([box(0.25,0.25,3.4,at=(sx*2.75,y,1.7)) for sx in [-1,1] for y in [-4.5,4.5]]) | mat("steel",color=(0.25,0.26,0.27)) | flat()

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b1w0ksr3l6yb2"
-path="res://.godot/imported/cabin.glb-fb8208cfafb026638b4277567c26f88b.scn"
+uid="uid://bulggear5mehk"
+path="res://.godot/imported/heap.glb-aeaf0d00c05e669b9739d9d9796505c2.scn"
 
 [deps]
 
-source_file="res://assets/props/cabin.glb"
-dest_files=["res://.godot/imported/cabin.glb-fb8208cfafb026638b4277567c26f88b.scn"]
+source_file="res://assets/props/heap.glb"
+dest_files=["res://.godot/imported/heap.glb-aeaf0d00c05e669b9739d9d9796505c2.scn"]
 
 [params]
 

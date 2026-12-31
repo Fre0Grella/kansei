@@ -14,4 +14,5 @@ extends Resource
 @export var seconds_per_segment := 3.0 ## Drift time that fills one nitro segment.
 @export var boost_factor := 1.35
 @export var boost_time := 1.2
-@export var verge_factor := 0.6        ## Top speed multiplier off the asphalt.
+@export var verge_factor := 0.6        ## Top speed multiplier on grass.
+@export var dirt_factor := 0.85        ## Top speed multiplier on dirt tracks.

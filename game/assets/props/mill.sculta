@@ -1,0 +1,13 @@
+# Sawmill hall, 80 m long (x) and 19 m deep: open bays towards +y, saw line, dust tower.
+posts = union([box(0.6,0.6,7.0,at=(x,8.6,3.5)) for x in [-39,-29.25,-19.5,-9.75,0,9.75,19.5,29.25,39]]) | mat("timber",color=(0.36,0.25,0.17)) | flat()
+back = union([box(79,0.4,7.6,at=(0,-9,3.8)), box(0.4,18,7.6,at=(-39.4,0,3.8)), box(0.4,18,7.6,at=(39.4,0,3.8)), box(18,0.4,7.2,at=(-30,8.4,3.6))]) | mat("board",color=(0.5,0.35,0.23)) | flat()
+battens = union([box(0.25,0.5,7.2,at=(-38+k*2,8.5,3.6)) for k in range(0,9)]) | mat("timber2",color=(0.36,0.25,0.17)) | flat()
+floor = box(80,19,0.4,at=(0,0,0.2)) | mat("stone",color=(0.38,0.36,0.33)) | flat()
+roof = union([box(82,10.6,0.35,at=(0,sy*5.0,9.0),rot=(-sy*15,0,0)) for sy in [-1,1]]) | mat("tin",color=(0.44,0.2,0.15)) | flat()
+seams = union([box(0.3,10.7,0.5,at=(-36+k*8,sy*5.0,9.1),rot=(-sy*15,0,0)) for k in range(0,10) for sy in [-1,1]]) | mat("tin2",color=(0.34,0.15,0.12)) | flat()
+ridge = box(82,1.0,0.5,at=(0,0,10.45)) | mat("tin3",color=(0.34,0.15,0.12)) | flat()
+skylights = union([box(5,3,0.5,at=(-28+k*16,5.0,9.12),rot=(-15,0,0)) for k in range(0,5)]) | mat("pane",color=(0.5,0.6,0.64)) | flat()
+tower = union([cyl(2.6,9,10,at=(33,-4,13)), cone(2.6,0.7,3,10,at=(33,-4,19))]) | mat("steel",color=(0.5,0.51,0.5)) | flat()
+pipe = union([cyl(0.6,16,8,axis=x,at=(25,-4,15)), cyl(0.6,5,8,at=(17,-4,12.8))]) | mat("steel2",color=(0.4,0.41,0.41)) | flat()
+logs = union([cyl(0.55,8,8,axis=x,at=(-6+c*9,5.5,1.4)) for c in [0,1,2]] + [cyl(0.5,8,8,axis=x,at=(-6+c*9,4.3,1.35)) for c in [0,1]]) | mat("log",color=(0.48,0.33,0.21)) | flat()
+bench = union([box(30,2.6,0.7,at=(6,5,0.7)), box(1.6,3.2,2.2,at=(4,5,1.5))]) | mat("yellow",color=(0.72,0.52,0.14)) | flat()

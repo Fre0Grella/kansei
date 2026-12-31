@@ -21,15 +21,17 @@ choice and the use of our own simulation are in the
 # driving.gd
 static func step(car: CarState, steer: float, boost: bool,
                  track: Track, tuning: Tuning) -> void
+static func needs_respawn(car: CarState) -> bool   # offer the way back
+static func respawn(car: CarState, track: Track) -> void
 ```
 
 | Data | Content |
 | --- | --- |
 | `steer` | -1 left, 0 straight, 1 right |
 | `boost` | True only for the step in which nitro was tapped |
-| `CarState` | Position, height, velocity, heading, turn rate, slip, nitro (0 to 3), boost time left, charge lock, gate progress, time, events of the last step |
+| `CarState` | Position, height, velocity, heading, turn rate, slip, nitro (0 to 3), boost time left, charge lock, gate progress and furthest, missed key gate, off road, on logging track, distance from the road, rest point and time, track segment, time, events of the last step |
 | Events | `BOOST`, `JUMP`, `LAND`, `HIT`, `LAP` |
-| Needs from `Track` | For a point: nearest centreline point, distance, direction, ground height, obstacles and gates crossed |
+| Needs from `Track` | Nearest road segment and its direction, ground height, decks, logging track, water and world edge, obstacles and gates crossed (see [Track](track.md#interface)) |
 
 ## Design
 
@@ -47,15 +49,17 @@ flowchart LR
 | Rule | Behaviour |
 | --- | --- |
 | Throttle | Always on; speed eases towards the current top speed |
-| Charging | Needs slip over 0.15 rad and 30% of top speed, on asphalt and on the ground |
+| Charging | Needs slip over 0.15 rad and 30% of top speed, on the ground and not on grass |
 | Boost | Needs one full segment and no active boost |
 | Grip | Falls when steering starts, so the drift begins about 0.03 s later than in the prototype; stays low after release, so a slide lasts 1 s instead of 0.55 s |
 | Ground | The car follows the ground and takes off where the ground drops away faster than gravity pulls it down. Uphill slows it. Slopes steeper than 15% lift it without throwing it higher |
 | In the air | Steering at 35%, direction of travel fixed, no charging |
-| Steps over 0.5 m | Stop the car, like the back of a ramp |
+| Walls | Ground that rises more than 0.7 m within a metre stops the car, and it slides off |
+| HOP | A drop under 0.03 m in one step keeps the wheels on the ground |
 | Obstacle | Solid circles. A scrape costs little speed, a head-on hit a lot; a hit blocks charging for 0.5 s, and the nose slides off |
 | Lap | Counts only if every key gate was passed in order, see [Track](track.md#checkpoints) |
-| Edge of the world | Puts the car back at the last gate |
+| Water, leaving the world | Puts the car back at the last gate |
+| Way back | Offered after a missed key gate, 2.5 s without moving 8 m, or over 60 m from the road: there is no reverse gear |
 
 Values live in [tuning.gd](../../game/src/tuning.gd). The main ones:
 
@@ -74,6 +78,7 @@ Each car is a model plus the values that differ from the defaults, in
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Coupe | Balanced | 53.5 | 1.8 | 2.6 | 3.3 | 1.35 | 0.6 |
 | Hatch | Agile, short slides | 52 | 2.4 | 2.8 | 3.8 | 1.35 | 0.6 |
+| City | Small and agile, short slides | 52 | 2.8 | 2.9 | 4.1 | 1.35 | 0.72 |
 | Muscle | Fast, long slides, charges sooner | 55.5 | 1.5 | 2.5 | 2.9 | 1.35 | 0.6 |
 | Pickup | Fast on grass: good for shortcuts | 52.5 | 1.7 | 2.5 | 3.3 | 1.35 | 0.85 |
 | Van | Slow to start, strong and long boost | 53 | 1.6 | 2.5 | 3.1 | 1.5 | 0.6 |
@@ -95,13 +100,16 @@ prototype.
 ## Testing
 
 - **Drift:** starts slightly later and slides out longer than with constant grip.
-- **Ramps:** more speed flies further, flat ground never launches, the back is a wall.
-- **Bot:** finishes 3 laps in 90 s with every car, with jumps and boosts, and the cars stay within 6%.
+- **Bot:** finishes 3 laps in 150 s with every car, 40 to 50 s a lap, with jumps and boosts, and the cars stay within 6%.
+- **Bridge:** a fast car clears the gap, a slow one falls in; it never catapults the car.
+- **Walls:** rock and houses stop the car.
+- **Shortcuts:** each counts and saves at most 2 s.
+- **Way back:** offered when stuck or far from the road, not sooner; leaving the world respawns.
 - **Rules:** no charging in the air, nitro stays between 0 and 3.
 - **Gates:** a fair shortcut counts; a skipped key gate, circling the finish and
   going back over it do not.
-- **Open world:** obstacles stop the car but never trap it, the road is recognised
-  again after a shortcut, leaving the world respawns.
+- **Open world:** obstacles stop the car but never trap it, and the road is
+  recognised again after a shortcut.
 - **Feel:** the owner drives on the reference phone.
 
 ## Open questions

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bs4vdp5qe3xp1"
-path="res://.godot/imported/container.glb-98239edfaacb2aab034a7588199bdcd1.scn"
+uid="uid://bsr0l13b3ul1j"
+path="res://.godot/imported/mill.glb-ced1afc833336de192907c79157dbb0e.scn"
 
 [deps]
 
-source_file="res://assets/props/container.glb"
-dest_files=["res://.godot/imported/container.glb-98239edfaacb2aab034a7588199bdcd1.scn"]
+source_file="res://assets/props/mill.glb"
+dest_files=["res://.godot/imported/mill.glb-ced1afc833336de192907c79157dbb0e.scn"]
 
 [params]
 

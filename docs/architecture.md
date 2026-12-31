@@ -65,7 +65,7 @@ An arrow means "uses".
 | Module | Responsibility | Design |
 | --- | --- | --- |
 | Driving | Moves a car by one fixed step: drift, nitro, jumps, obstacles, gates | [Implemented](design/driving.md) |
-| Track | Centreline, ground height, obstacles, gates | Gates and obstacles done; the first map is a [draft](design/track.md) |
+| Track | Centreline, ground height, obstacles, gates | [First map approved](design/track.md): drivable with its models, waiting for the next drive |
 | Race | Countdown, laps, ghost, restart | Not written |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
@@ -118,6 +118,7 @@ key never enters the repository.
 | 2026-12-31 | Photorealistic colours on low-poly shapes | Owner's direction after seeing samples | Origami with paper patterns: too saturated, patterns without a reason |
 | 2026-12-31 | Several cars, utility ones included, each with its own driving values | Owner's direction: the choice of car matters | One car in the first release |
 | 2026-12-31 | Open world with shortcuts | Owner's direction after the first drive | Closed track with barriers |
+| 2026-12-31 | Map shaped from data in code | The whole valley is testable without a scene and quick to change while finding the layout | Placing it by hand in the Godot editor (may be revisited for the dressing) |
 
 ## 10. Risks and technical debt
 
