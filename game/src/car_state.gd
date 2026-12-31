@@ -20,7 +20,9 @@ var boost_left := 0.0
 var charge_lock := 0.0 ## No nitro charging until this reaches zero.
 var off_road := false
 var index := 2         ## Nearest track segment.
-var sector := 0
+var progress := 0       ## Gates passed since the start: laps are progress / number of gates.
+var furthest := 0      ## Highest progress so far; only new ground counts as a lap.
+var missed := false    ## A key gate was skipped: nothing counts until it is passed.
 var time := 0.0
 var events: Array[Event] = []
 

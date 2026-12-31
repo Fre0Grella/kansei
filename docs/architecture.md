@@ -64,8 +64,8 @@ An arrow means "uses".
 
 | Module | Responsibility | Design |
 | --- | --- | --- |
-| Driving | Moves a car by one fixed step: drift, nitro, jumps, barriers | [Implemented](design/driving.md) |
-| Track | Centreline, surface under a point, ramp, sectors | [Draft](design/track.md) |
+| Driving | Moves a car by one fixed step: drift, nitro, jumps, obstacles, gates | [Implemented](design/driving.md) |
+| Track | Centreline, ground height, obstacles, gates | Gates and obstacles done; the first map is a [draft](design/track.md) |
 | Race | Countdown, laps, ghost, restart | Not written |
 | Input | Turns touches into steering and nitro | Not written |
 | View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |

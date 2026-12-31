@@ -11,7 +11,7 @@ const LIST: Array[Dictionary] = [
 	{ "name": "PICKUP", "model": "pickup", "axles": Vector2(1.05, 4.10), "wheel": 0.42, "tuning": {
 		"top_speed": 52.5, "acceleration": 1.7, "turn_rate": 2.5, "verge_factor": 0.85 } },
 	{ "name": "VAN", "model": "van", "axles": Vector2(0.85, 3.75), "wheel": 0.36, "tuning": {
-		"top_speed": 52.5, "acceleration": 1.5, "turn_rate": 2.5, "drift_grip": 3.0, "boost_factor": 1.5, "boost_time": 1.5 } },
+		"top_speed": 53.0, "acceleration": 1.6, "turn_rate": 2.5, "drift_grip": 3.1, "boost_factor": 1.5, "boost_time": 1.5 } },
 ]
 
 

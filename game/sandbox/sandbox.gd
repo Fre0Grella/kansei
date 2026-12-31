@@ -18,6 +18,12 @@ const STATS: Array[Array] = [ # Label and how to read it from Tuning.
 	["SPEED", "top_speed"], ["ACCEL", "acceleration"], ["TURN", "turn_rate"],
 	["GRIP", "drift_grip"], ["BOOST", "boost_factor"], ["OFF-ROAD", "verge_factor"],
 ]
+## Solid circles of each prop: x, z, radius. Props not listed are soft.
+const SOLID := {
+	"tree": [Vector3(0, 0, 0.5)], "pine": [Vector3(0, 0, 0.7)], "rock": [Vector3(0, 0, 1.0)],
+	"container": [Vector3(-2, 0, 1.35), Vector3(0, 0, 1.35), Vector3(2, 0, 1.35)],
+	"cabin": [Vector3(-1.8, 0, 2.7), Vector3(1.8, 0, 2.7), Vector3(1.4, 3.6, 1.3)],
+}
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 
@@ -92,8 +98,8 @@ func _matte(color: Color) -> StandardMaterial3D:
 func _glossy(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = _vivid(color)
-	m.metallic = 0.35
-	m.roughness = 0.32
+	m.metallic = 0.15
+	m.roughness = 0.5
 	return m
 
 
@@ -200,9 +206,9 @@ func _build_world() -> void:
 		if s < 0.0:
 			kerb.reverse()
 		_add_mesh(_band(kerb[0], kerb[1], [Color("7a3229"), Color("948f84")], true), _matte(Color.WHITE))
-		var edge := s * (Track.LIMIT + 1.0)
-		for y: float in [0.35, 0.85]:
-			_add_mesh(_band(Vector2(edge, y), Vector2(edge, y + 0.28)), _matte(Color("6a5c4c")))
+	for i in Track.KEY_GATES:
+		for s: float in [-1.0, 1.0]:
+			_build_flag(_side(i, s * (half + 2.5), 0.0))
 	for ramp in Track.RAMPS:
 		_build_ramp(ramp)
 
@@ -218,6 +224,7 @@ func _build_world() -> void:
 	_scatter("tuft", 420, rng, 0.8, 1.6, 0.0, Color("5b6634"))
 	for i in 7:
 		_build_bird(rng)
+	_border(rng)
 	_build_falling_leaves()
 
 
@@ -274,12 +281,12 @@ func _build_ramp(ramp: Dictionary) -> void:
 
 
 ## Scatters copies of a prop, denser near the track. `room` is the free radius around
-## each; 0 marks a soft prop that may stand on the verge. `leaf` repaints its "leaf" parts.
+## each; 0 marks a soft prop that may stand on the verge.
 func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: float, large: float, room: float, leaf := Color.TRANSPARENT) -> void:
 	var spots: Array[Transform3D] = []
+	var closest := Track.WIDTH / 2.0 + (6.0 + room if room > 0.0 else 2.0)
 	while spots.size() < amount:
 		var i := rng.randi_range(0, track.count - 1)
-		var closest := Track.LIMIT + 1.5 + room if room > 0.0 else Track.WIDTH / 2.0 + 2.0
 		var out := closest + 40.0 * rng.randf() * rng.randf()
 		var at := _side(i, out if rng.randf() < 0.5 else -out, 0.0)
 		var clear := true
@@ -293,15 +300,41 @@ func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: floa
 		if clear:
 			if room > 0.0:
 				taken.append(Vector3(at.x, at.z, room))
-			var turned := Basis(Vector3.UP, rng.randf() * TAU)
-			spots.append(Transform3D(turned.scaled(Vector3.ONE * rng.randf_range(small, large)), at))
+			spots.append(_spot(at, rng, small, large))
+	_place(prop, spots, leaf)
+
+
+func _spot(at: Vector3, rng: RandomNumberGenerator, small: float, large: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(small, large)), at)
+
+
+## A thick wood around the world, instead of a fence.
+func _border(rng: RandomNumberGenerator) -> void:
+	const SPACING := 3.6
+	var spots: Array[Transform3D] = []
+	var area := Track.BOUNDS.grow(-4.0)
+	for k in int(area.size.x / SPACING) + 1:
+		for z: float in [area.position.y, area.end.y]:
+			spots.append(_spot(Vector3(area.position.x + k * SPACING, 0, z), rng, 1.3, 1.9))
+	for k in range(1, int(area.size.y / SPACING) + 1):
+		for x: float in [area.position.x, area.end.x]:
+			spots.append(_spot(Vector3(x, 0, area.position.y + k * SPACING), rng, 1.3, 1.9))
+	_place("pine", spots, Color("37482f"))
+
+
+## Draws a prop at every spot and makes it solid. `leaf` repaints its "leaf" parts.
+func _place(prop: String, spots: Array[Transform3D], leaf: Color) -> void:
+	for spot in spots:
+		for circle: Vector3 in SOLID.get(prop, []):
+			var at := spot * Vector3(circle.x, 0, circle.y)
+			track.add_obstacle(at.x, at.z, circle.z * spot.basis.get_scale().x)
 	var model: Node3D = load("res://assets/props/%s.glb" % prop).instantiate()
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var copies := MultiMesh.new()
 		copies.transform_format = MultiMesh.TRANSFORM_3D
 		copies.mesh = part.mesh
-		copies.instance_count = amount
-		for i in amount:
+		copies.instance_count = spots.size()
+		for i in spots.size():
 			copies.set_instance_transform(i, spots[i] * _within(model, part))
 		var source: BaseMaterial3D = part.mesh.surface_get_material(0)
 		var node := MultiMeshInstance3D.new()
@@ -309,6 +342,18 @@ func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: floa
 		node.material_override = _matte(leaf if leaf.a > 0.0 and source.resource_name.begins_with("leaf") else source.albedo_color)
 		add_child(node)
 	model.free()
+
+
+## Marks a key gate. Cars drive through it.
+func _build_flag(at: Vector3) -> void:
+	for part: Array in [[Vector3(0.12, 4.4, 0.12), Vector3(0, 2.2, 0), Color("b9b6ad")], [Vector3(1.5, 0.9, 0.06), Vector3(0.8, 3.8, 0), RED]]:
+		var box := BoxMesh.new()
+		box.size = part[0]
+		var node := MeshInstance3D.new()
+		node.mesh = box
+		node.material_override = _matte(part[2])
+		node.position = at + part[1]
+		add_child(node)
 
 
 func _within(root: Node3D, node: Node3D) -> Transform3D:
@@ -350,7 +395,8 @@ func _build_car(i: int) -> void:
 	car.z += back.y + side.y
 	track.nearest(car.x, car.z, car.index)
 	car.index = track.near_index
-	car.sector = track.sector(car.index)
+	if i > 1:
+		car.progress = -1 # Starts behind the finish line.
 	cars.append(car)
 	previous.append(Vector4(car.x, 0, car.z, car.heading))
 
@@ -584,7 +630,7 @@ func _zone(at: Vector2) -> String:
 	var size := hud.size
 	var side := "L" if at.x < size.x * 0.4 else "R" if at.x > size.x * 0.6 else ""
 	if at.y < size.y * 0.2:
-		return "CAR" if side == "" else ""
+		return "" if side else "CAR" if at.y < 60.0 else "BACK" if cars[0].missed else ""
 	if side == "":
 		return ""
 	return side if at.y > size.y * 0.68 else "N" + side
@@ -599,9 +645,12 @@ func _input(event: InputEvent) -> void:
 		touches.erase(event.index)
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		var zone := _zone(event.position)
-		if zone == "CAR":
+		if zone in ["CAR", "BACK"]:
 			if event is InputEventScreenTouch:
-				_change_car()
+				if zone == "CAR":
+					_change_car()
+				else:
+					Driving.respawn(cars[0], track)
 			return
 		touched = true
 		if zone.begins_with("N") and not str(touches.get(event.index, "")).begins_with("N"):
@@ -689,7 +738,11 @@ func _draw_hud() -> void:
 	hud.draw_rect(Rect2(middle - 90, 20, 180, 36), Color(0.1, 0.11, 0.14, 0.6))
 	_text(Cars.LIST[my_model].name, Vector2(middle - 78, 46), 22)
 	hud.draw_colored_polygon([Vector2(middle + 66, 28), Vector2(middle + 78, 38), Vector2(middle + 66, 48)], AMBER)
-	if show_stats > 0.0:
+	if car.missed:
+		hud.draw_rect(Rect2(middle - 150, 64, 300, 56), RED)
+		_text("CHECKPOINT MISSED", Vector2(middle - 126, 88), 22)
+		_text("tap here to go back", Vector2(middle - 78, 110), 16)
+	elif show_stats > 0.0:
 		hud.draw_rect(Rect2(middle - 90, 56, 180, 8 + 20 * STATS.size()), Color(0.1, 0.11, 0.14, 0.42))
 		for n in STATS.size():
 			var values := Cars.LIST.map(func(c: Dictionary) -> float: return Cars.tuning(c).get(STATS[n][1]))
@@ -702,6 +755,11 @@ func _draw_hud() -> void:
 	var to_map := Transform2D(0, Vector2.ONE * 0.6, 0, Vector2(size.x - 250, 14))
 	hud.draw_polyline(to_map * outline, Color(0.1, 0.11, 0.14, 0.5), 9.0, true)
 	hud.draw_polyline(to_map * outline, Color(1, 1, 1, 0.8), 4.0, true)
+	var next := Track.GATES.find_custom(func(i: int) -> bool: return i in Track.KEY_GATES and i > Track.GATES[posmod(car.progress, Track.GATES.size())])
+	var gate := Track.GATES[maxi(next, 0)] # The next key gate, or the finish.
+	var across := Vector2.from_angle(track.direction(gate) + PI / 2.0) * 9.0
+	var on_map := to_map * outline[gate]
+	hud.draw_line(on_map - across, on_map + across, AMBER, 9.0 if car.missed else 5.0)
 	for i in range(CARS - 1, -1, -1):
 		var spot := to_map * Vector2(cars[i].x, cars[i].z)
 		hud.draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)

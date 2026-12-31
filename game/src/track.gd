@@ -3,9 +3,6 @@ extends RefCounted
 ## Closed centreline and the questions the driving simulation asks about it.
 
 const WIDTH := 21.0
-const VERGE := 8.0
-const LIMIT := WIDTH / 2.0 + VERGE ## Distance from the centreline to the barrier.
-const SECTORS := 8
 const STEPS := 16                  ## Segments per control point.
 const SEARCH := 24                 ## Segments searched each way around the last position.
 const CONTROL: Array[Vector2i] = [
@@ -17,6 +14,14 @@ const CONTROL: Array[Vector2i] = [
 	Vector2i(1000, 1150), Vector2i(850, 1550), Vector2i(350, 1500), Vector2i(80, 1750),
 ] ## Decimetres.
 
+## Gates are lines across the world, at these segments; the first is the finish.
+## Normal gates may be skipped, key gates may not: shortcuts work only between two of them.
+const GATES: Array[int] = [0, 24, 48, 80, 112, 144, 168, 192, 224, 248, 272, 304, 336, 360]
+const KEY_GATES: Array[int] = [0, 80, 112, 192, 272] ## Segments.
+const GATE_REACH := 28.0 ## Metres each side of the centreline, so well beyond the road.
+const BOUNDS := Rect2(-55, -45, 415, 315) ## The world: x and z, in metres.
+const CELL := 8.0
+
 ## Ramps rise along the track and end in a drop. The long sides slope down over RAMP_SIDE.
 const RAMP_SIDE := 2.0
 const RAMPS: Array[Dictionary] = [
@@ -27,6 +32,7 @@ const RAMPS: Array[Dictionary] = [
 var xs := PackedFloat64Array()
 var zs := PackedFloat64Array()
 var count: int
+var _obstacles := {} # Cell -> Array of Vector3(x, z, radius).
 
 # Result of the last nearest() call; fields avoid an allocation per car per step.
 var near_index: int
@@ -75,8 +81,41 @@ func direction(i: int) -> float:
 	return atan2(zs[j] - zs[i], xs[j] - xs[i])
 
 
-func sector(i: int) -> int:
-	return i * SECTORS / count
+## Solid round obstacle. It is filed under every cell from which a car could touch it.
+func add_obstacle(x: float, z: float, radius: float) -> void:
+	var reach := radius + 2.0
+	for i in range(floori((x - reach) / CELL), floori((x + reach) / CELL) + 1):
+		for j in range(floori((z - reach) / CELL), floori((z + reach) / CELL) + 1):
+			_obstacles.get_or_add(Vector2i(i, j), []).append(Vector3(x, z, radius))
+
+
+func obstacles_near(x: float, z: float) -> Array:
+	return _obstacles.get(Vector2i(floori(x / CELL), floori(z / CELL)), [])
+
+
+## Gate crossed by moving between two points: n + 1 forwards, -(n + 1) backwards, 0 for none.
+func crossed(from_x: float, from_z: float, to_x: float, to_z: float) -> int:
+	for n in GATES.size():
+		var i := GATES[n]
+		var a := direction(i)
+		var before := (from_x - xs[i]) * cos(a) + (from_z - zs[i]) * sin(a)
+		var after := (to_x - xs[i]) * cos(a) + (to_z - zs[i]) * sin(a)
+		if (before < 0.0) != (after < 0.0) and absf(-(to_x - xs[i]) * sin(a) + (to_z - zs[i]) * cos(a)) < GATE_REACH:
+			return n + 1 if after >= 0.0 else -(n + 1)
+	return 0
+
+
+## Like nearest(), for a car that may have cut across: off the road it also looks at one
+## other stretch per step, so it finds the whole track again within a few steps.
+func nearest_anywhere(x: float, z: float, hint: int, step: int) -> void:
+	nearest(x, z, hint)
+	if near_distance < WIDTH / 2.0:
+		return
+	var known := near_distance
+	var i := near_index
+	nearest(x, z, step * SEARCH * 2 % count)
+	if near_distance >= known:
+		nearest(x, z, i)
 
 
 ## Finds the centreline point nearest to (x, z), looking around segment `hint`.

@@ -1,6 +1,7 @@
 # Track
 
-**Status:** draft, waiting for approval
+**Status:** checkpoints and solid obstacles are implemented on the test track; the
+first map is a draft, waiting for approval
 
 A place you race through, not a circuit laid on a lawn. The place comes first; the
 road goes where people there would have built it. Checkpoints decide which
@@ -66,7 +67,7 @@ flowchart LR
 | Normal gate | May be skipped. Measures progress, sets the respawn point and, later, race positions |
 | Key gate | Must be passed in order. Skipping one freezes progress |
 | Lap | Crossing the finish after every key gate |
-| Missed key gate | A marker points back to it; after 5 s off course, a button offers a respawn |
+| Missed key gate | A red message offers a tap to go back to the last gate; the map shows the next key gate |
 | Wrong way | Gates passed backwards lower the progress, so circling the finish gains nothing |
 | Respawn | At the last gate passed, facing the route, at a low speed |
 
@@ -83,7 +84,7 @@ one in the part it would skip.
 | Grass | 60% | No | Cutting corners: pays off only with nitro |
 | Water, outside the map | Respawn | No | Natural borders |
 
-Solid objects (rocks, trunks, buildings) stop the car like a barrier does today.
+Solid objects (rocks, trunks, buildings) stop the car.
 Bushes and grass tufts are soft. Fences appear only where the place needs one.
 
 ## Building it

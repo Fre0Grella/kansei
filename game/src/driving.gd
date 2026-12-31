@@ -3,6 +3,7 @@ class_name Driving
 
 const DT := 1.0 / 120.0
 const GRAVITY := 25.0  ## Stronger than real, so jumps feel snappy.
+const RADIUS := 1.0    ## Of the car, against obstacles.
 const MAX_STEP := 0.5  ## Higher steps in the ground stop the car.
 const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
@@ -32,19 +33,60 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 		speed = _grounded_speed(car, speed, tuning)
 	car.vx = cos(travel) * speed
 	car.vz = sin(travel) * speed
+	var from_x := car.x
+	var from_z := car.z
 	_move(car, track)
 
-	track.nearest(car.x, car.z, car.index)
+	_bump(car, track)
+	_pass_gates(car, from_x, from_z, track)
+
+	track.nearest_anywhere(car.x, car.z, car.index, roundi(car.time / DT))
 	car.off_road = track.near_distance > Track.WIDTH / 2.0
 	car.index = track.near_index
-	if track.near_distance > Track.LIMIT:
-		_hit_barrier(car, speed, track)
+	if not Track.BOUNDS.has_point(Vector2(car.x, car.z)):
+		respawn(car, track)
 
-	# Sectors must be passed in order, so a shortcut does not count as a lap.
-	var sector := track.sector(car.index)
-	if sector == (car.sector + 1) % Track.SECTORS:
-		car.sector = sector
-		if sector == 0:
+
+## Puts the car back on the road at the last gate it passed.
+static func respawn(car: CarState, track: Track) -> void:
+	car.index = Track.GATES[posmod(car.progress, Track.GATES.size())]
+	car.x = track.xs[car.index]
+	car.z = track.zs[car.index]
+	car.heading = track.direction(car.index)
+	car.vx = cos(car.heading) * 15.0
+	car.vz = sin(car.heading) * 15.0
+	car.height = track.ground(car.x, car.z)
+	car.climb = 0.0
+	car.turn = 0.0
+	car.in_air = false
+	car.missed = false
+
+
+## Gates count only in order. Normal ones may be skipped, key ones may not. Going back
+## over the last gate undoes it, so driving around the finish gains nothing.
+static func _pass_gates(car: CarState, from_x: float, from_z: float, track: Track) -> void:
+	var crossed := track.crossed(from_x, from_z, car.x, car.z)
+	if crossed == 0:
+		return
+	var total := Track.GATES.size()
+	var last := posmod(car.progress, total)
+	var gate := absi(crossed) - 1
+	if crossed < 0:
+		if gate == last:
+			car.progress -= 1
+		return
+	var ahead := posmod(gate - last, total)
+	for k in range(1, ahead):
+		if Track.GATES[(last + k) % total] in Track.KEY_GATES:
+			car.missed = ahead < total / 2 # Otherwise the gate is behind: not a shortcut.
+			return
+	if ahead == 0:
+		return
+	car.missed = false
+	car.progress += ahead
+	if car.progress > car.furthest:
+		car.furthest = car.progress
+		if gate == 0:
 			car.events.append(CarState.Event.LAP)
 
 
@@ -100,23 +142,30 @@ static func _move(car: CarState, track: Track) -> void:
 		car.height = ground
 
 
-static func _hit_barrier(car: CarState, speed: float, track: Track) -> void:
-	var nx := (car.x - track.near_x) / track.near_distance
-	var nz := (car.z - track.near_z) / track.near_distance
-	var into := car.vx * nx + car.vz * nz
-	car.x = track.near_x + nx * Track.LIMIT
-	car.z = track.near_z + nz * Track.LIMIT
-	if into > 0.0:
-		var keep := 1.0 - 0.5 * into / maxf(speed, 0.1) # A scrape costs little, a head-on hit a lot.
-		car.vx = (car.vx - nx * into * 1.3) * keep
-		car.vz = (car.vz - nz * into * 1.3) * keep
-		if into > 6.0:
-			car.charge_lock = 0.5
-			car.events.append(CarState.Event.HIT)
-	var along := _wrap(track.direction(car.index) - car.heading)
-	if absf(along) > PI / 2.0:
-		along = _wrap(along + PI)
-	car.heading += along * _ease(6.0)
+## Pushes the car out of solid obstacles.
+static func _bump(car: CarState, track: Track) -> void:
+	for obstacle: Vector3 in track.obstacles_near(car.x, car.z):
+		var nx := car.x - obstacle.x
+		var nz := car.z - obstacle.y
+		var distance := maxf(sqrt(nx * nx + nz * nz), 0.01)
+		var depth := obstacle.z + RADIUS - distance
+		if depth <= 0.0:
+			continue
+		nx /= distance
+		nz /= distance
+		car.x += nx * depth
+		car.z += nz * depth
+		var into := -(car.vx * nx + car.vz * nz)
+		if into > 0.0:
+			var keep := 1.0 - 0.5 * into / maxf(car.speed(), 0.1) # A scrape costs little, a head-on hit a lot.
+			car.vx = (car.vx + nx * into * 1.3) * keep
+			car.vz = (car.vz + nz * into * 1.3) * keep
+			if into > 6.0:
+				car.charge_lock = 0.5
+				car.events.append(CarState.Event.HIT)
+		var away := _wrap(atan2(nz, nx) - car.heading)
+		if absf(away) > PI / 2.0: # The nose slides off instead of pushing on.
+			car.heading += (away - signf(away) * PI / 2.0) * _ease(6.0)
 
 
 static func _ease(rate: float) -> float:

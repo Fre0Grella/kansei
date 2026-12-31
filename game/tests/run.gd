@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless tests. Run: godot --headless --path game -s tests/run.gd
 
-## No barriers and no ramps, to look at the car alone.
+## No road edge, gates or ramps, to look at the car alone.
 class OpenField extends Track:
 	func nearest(x: float, z: float, hint: int) -> void:
 		super(x, z, hint)
@@ -9,6 +9,9 @@ class OpenField extends Track:
 
 	func ground(_x: float, _z: float) -> float:
 		return 0.0
+
+	func crossed(_a: float, _b: float, _c: float, _d: float) -> int:
+		return 0
 
 
 var _failures := 0
@@ -23,7 +26,10 @@ func _init() -> void:
 	_test_back_of_ramp_is_a_wall()
 	_test_no_charge_in_air()
 	_test_nitro_limits()
-	_test_skipped_sector_is_no_lap()
+	_test_gates()
+	_test_obstacle()
+	_test_rejoins_the_road_far_ahead()
+	_test_world_edge()
 	print("FAILED: %d" % _failures if _failures else "All tests passed")
 	quit(1 if _failures else 0)
 
@@ -41,7 +47,6 @@ func _car_at(index: int, speed := 0.0, back := 0.0) -> CarState:
 	car.z = _track.zs[index] - sin(car.heading) * back
 	_track.nearest(car.x, car.z, index)
 	car.index = _track.near_index
-	car.sector = _track.sector(car.index)
 	car.vx = cos(car.heading) * speed
 	car.vz = sin(car.heading) * speed
 	return car
@@ -188,12 +193,84 @@ func _test_nitro_limits() -> void:
 		_check(car.nitro <= 3.0, "nitro went over 3")
 
 
-func _test_skipped_sector_is_no_lap() -> void:
-	for skipped in [true, false]:
-		var car := _car_at(_track.count - 1)
-		car.sector = Track.SECTORS - (3 if skipped else 1)
-		var laps := 0
-		for k in 240:
-			Driving.step(car, 0.0, false, _track, Tuning.new())
+## Carries a car through segments in straight lines, without driving, and counts laps.
+func _carry(car: CarState, stops: Array) -> int:
+	var laps := 0
+	for stop: Variant in stops:
+		var to: Vector2 = stop if stop is Vector2 else Vector2(_track.xs[stop], _track.zs[stop])
+		var from := Vector2(car.x, car.z)
+		var steps := ceili(from.distance_to(to))
+		for k in steps:
+			var at := from.lerp(to, (k + 1.0) / steps)
+			var x := car.x
+			var z := car.z
+			car.x = at.x
+			car.z = at.y
+			car.events.clear()
+			Driving._pass_gates(car, x, z, _track)
 			laps += car.events.count(CarState.Event.LAP)
-		_check(laps == (0 if skipped else 1), "lap count with skipped=%s is %d" % [skipped, laps])
+	return laps
+
+
+func _test_gates() -> void:
+	var whole := range(3, _track.count) + [0, 1, 2]
+	var car := _car_at(2)
+	_check(_carry(car, whole + whole) == 2, "two full laps should count as 2")
+
+	car = _car_at(2)
+	_check(_carry(car, range(3, 114) + range(160, _track.count) + [0, 1, 2]) == 1, "a shortcut between key gates should count")
+
+	car = _car_at(2)
+	_carry(car, range(3, 34) + range(146, 172))
+	_check(car.missed, "cutting past a key gate should be reported")
+	_check(_carry(car, range(172, _track.count) + [0, 1, 2]) == 0, "a lap without a key gate should not count")
+	Driving.respawn(car, _track)
+	_check(car.index == 24 and not car.missed, "respawn should go back to the last gate that counted")
+
+	# Around the finish: over the line, back beside the road, over the line again.
+	car = _car_at(2)
+	var a := _track.direction(0)
+	var middle := Vector2(_track.xs[0], _track.zs[0])
+	var ring := []
+	for turn in 5:
+		for k in 12:
+			ring.append(middle + Vector2.from_angle(a - PI / 2.0 + k * TAU / 12.0) * 20.0 + Vector2.from_angle(a + PI / 2.0) * 20.0)
+	_check(_carry(car, ring) == 0, "circling the finish should not count")
+	ring.reverse()
+	_check(_carry(car, ring) == 0, "circling the finish the other way should not count")
+
+	car = _car_at(2)
+	var back := range(_track.count - 1, 340, -1)
+	_check(_carry(car, back + range(341, _track.count) + [0, 1, 2]) == 0, "going back and over the finish again should not count")
+
+
+func _test_obstacle() -> void:
+	var field := OpenField.new()
+	var car := _car_at(40, 50.0)
+	var ahead := Vector2(car.x, car.z) + Vector2.from_angle(car.heading) * 30.0
+	field.add_obstacle(ahead.x, ahead.y, 1.0)
+	var hits := 0
+	var closest := INF
+	for k in 240:
+		Driving.step(car, 0.0, false, field, Tuning.new())
+		hits += car.events.count(CarState.Event.HIT)
+		closest = minf(closest, Vector2(car.x, car.z).distance_to(ahead))
+	_check(hits > 0 and closest > 1.9, "car should hit the obstacle and not enter it")
+	_check(car.speed() > 20.0, "car should get away from the obstacle by itself")
+
+
+func _test_rejoins_the_road_far_ahead() -> void:
+	var car := _car_at(112)
+	car.x = _track.xs[160]
+	car.z = _track.zs[160]
+	for k in 12:
+		Driving.step(car, 0.0, false, _track, Tuning.new())
+	_check(not car.off_road and absi(car.index - 160) < 4, "road should be recognised after a shortcut")
+
+
+func _test_world_edge() -> void:
+	var car := _car_at(50)
+	car.progress = 2
+	car.x = Track.BOUNDS.end.x + 1.0
+	Driving.step(car, 0.0, false, _track, Tuning.new())
+	_check(car.index == Track.GATES[2], "leaving the world should respawn at the last gate")
