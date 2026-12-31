@@ -118,9 +118,15 @@ sequenceDiagram
 
 ## 7. Deployment
 
-One arm64 Android package, built from the command line and installed over USB
-during development. A Google Play release needs a signed app bundle; the signing
-key never enters the repository.
+```mermaid
+flowchart LR
+  M[Push to main] --> T[Three tests] --> E[Export and sign<br/>arm64 APK] --> R[GitHub release<br/>0.1.run number]
+  Q[Pull request] --> T
+```
+
+[`ci.yml`](../.github/workflows/ci.yml) does it; changes of only docs or the prototype are skipped. The APK is signed with
+the debug key in the secret `ANDROID_KEYSTORE`, so each release installs over the one before. A Google
+Play release needs a signed app bundle and a key of its own. Keys never enter the repository.
 
 ## 8. Cross-cutting concepts
 
@@ -131,6 +137,18 @@ key never enters the repository.
 - **Tests:** simulation tests run headless, without a screen.
 - **Language:** every text is in one translation file, in English and Italian.
 - **Assets:** commit both the `.sculta` source and the exported `.glb`.
+
+| Rule | Check, in CI |
+| --- | --- |
+| The simulation (`src`) does not know the scene, the screen, the phone or the clock | `tests/code.gd` |
+| Inside it, a script uses only those before it: Tuning, Cars, Track, TrainingGround, CarState, Driving, Race | `tests/code.gd` |
+| No six equal lines in two places | `tests/code.gd` |
+| No unused function, constant or variable | `tests/code.gd` |
+| No warnings; every variable has a type | Godot, set to errors in `project.godot`; `tests/code.gd` loads every script |
+| Every text in every language | `tests/scene.gd` |
+| The feel, the lap times and the shortcuts stay as approved | `tests/run.gd` |
+| The view never changes the state of a car | Review only |
+| One implementation per concept, also when the lines differ | Review only |
 
 ## 9. Decision log
 
@@ -157,6 +175,8 @@ key never enters the repository.
 | 2026-12-31 | Weekly time trial before live online | Real rivals without race servers | Live online at once |
 | 2026-12-31 | Menu over the live map, with free drive in the whole valley (free drive replaced the same day, see above) | The first look matters, and the valley already exists | Neutral stage; drive in the yard only |
 | 2026-12-31 | The menu opens every launch, on the training ground, with SkidStorm's entries; the valley loads at the first race | Owner's direction; the menu appears sooner | First launch into a race; free drive in the valley |
+| 2026-12-31 | Every change of the game on `main` becomes a release; linear history | Owner's direction: a fresh APK at hand | Releases by tag |
+| 2026-12-31 | Code rules checked by Godot itself and one test script | No new tools; the engine already has a linter | gdlint, jscpd |
 | 2026-12-31 | A second, open map to try the cars | Owner's direction: a training ground | A yard inside the valley |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 
@@ -179,7 +199,11 @@ key never enters the repository.
   input (`sandbox.gd`), valley (`world.gd`), training ground (`places/training.gd`), particles (`effects.gd`), HUD (`hud.gd`).
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
   covers them.
-- Test APKs were built with Android build tools 35 standing in for 36. Install the
+- `sandbox.gd` does several jobs: menu, garage, race, input, tyre marks. Split it when the View is built.
+- The bots steer in `sandbox.gd`, and `tests/run.gd` has its own driver with slightly different numbers, so
+  the simulation tests do not cover the real bots; only the scene test does. Move the rule to `src`.
+- `sawmill.gd` and `quarry.gd` each keep plants off their props in their own way (`_put`).
+- Local test APKs were built with Android build tools 35 standing in for 36. Install the
   real SDK 36 before any release.
 
 ## 11. Glossary

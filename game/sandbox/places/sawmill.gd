@@ -99,8 +99,8 @@ static func _build_crowd(world: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var people: Array = world._seated(_beside(world, ALONG.grandstand[0], true), rng)
-	for i in [2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 646, 647]:
+	for i: int in [2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 646, 647]:
 		people.append(_beside(world, Vector3(i, -15.2 - rng.randf(), rng.randf_range(-20, 20)), true))
-	for i in [641, 642, 644, 645, 3, 4, 6, 7, 10, 12, 13, 18, 19, 21, 23, 25]:
+	for i: int in [641, 642, 644, 645, 3, 4, 6, 7, 10, 12, 13, 18, 19, 21, 23, 25]:
 		people.append(_beside(world, Vector3(i, 15.4 + rng.randf(), 180 + rng.randf_range(-20, 20)), true))
 	world._place_people(people)

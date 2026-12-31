@@ -139,14 +139,14 @@ func _draw_results() -> void:
 ## Faint arrows and nitro buttons that light up when touched, and the boost bar.
 func _draw_controls() -> void:
 	var car := cars[0]
-	var ready := car.nitro >= 1.0 and car.boost_left == 0.0
+	var charged := car.nitro >= 1.0 and car.boost_left == 0.0
 	for side: String in ["L", "R"]:
 		var d := -1.0 if side == "L" else 1.0
 		var at := Vector2(size.x / 2 + d * (size.x / 2 - 110), size.y - 95)
 		var arrow: PackedVector2Array = [Vector2(40, 0), Vector2(2, -34), Vector2(2, -14), Vector2(-34, -14), Vector2(-34, 14), Vector2(2, 14), Vector2(2, 34)]
 		draw_colored_polygon(Transform2D(0, Vector2(d, 1), 0, at) * arrow, Color(1, 1, 1, 0.65 if game._pressed(side) else 0.25))
 		var nitro := at - Vector2(0, 165)
-		var tone := Color(AMBER, 0.75) if ready else Color(1, 1, 1, 0.25)
+		var tone := Color(AMBER, 0.75) if charged else Color(1, 1, 1, 0.25)
 		if game._pressed("N" + side):
 			tone.a = 1.0
 		draw_circle(nitro, 36, Color(tone, tone.a * 0.3))

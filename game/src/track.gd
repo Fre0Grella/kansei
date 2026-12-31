@@ -421,10 +421,10 @@ func terrain(x: float, z: float) -> float:
 	var near := ground_points[k]
 	var far := ground_points[k + columns + 1]
 	if u > v:
-		var corner := ground_points[k + 1]
-		return near + (corner - near) * u + (far - corner) * v
-	var corner := ground_points[k + columns]
-	return near + (corner - near) * v + (far - corner) * u
+		var right := ground_points[k + 1]
+		return near + (right - near) * u + (far - right) * v
+	var below := ground_points[k + columns]
+	return near + (below - near) * v + (far - below) * u
 
 
 ## True in the water or outside the world.

@@ -513,14 +513,14 @@ func _test_training_ground() -> void:
 	var place := TrainingGround.new()
 	var middle := TrainingGround.MIDDLE
 	var start := func(x: float, z: float, heading: float, speed: float) -> CarState:
-		var car := CarState.new(place, Tuning.new())
-		car.index = 0
-		car.x = middle.x + x
-		car.z = middle.y + z
-		car.heading = heading
-		car.vx = cos(heading) * speed
-		car.vz = sin(heading) * speed
-		return car
+		var new_car := CarState.new(place, Tuning.new())
+		new_car.index = 0
+		new_car.x = middle.x + x
+		new_car.z = middle.y + z
+		new_car.heading = heading
+		new_car.vx = cos(heading) * speed
+		new_car.vz = sin(heading) * speed
+		return new_car
 	for n in 64:
 		var car: CarState = start.call(0.0 if n % 2 else 210.0, -8.0, n * TAU / 64.0, 53.0)
 		var furthest := 0.0
@@ -544,21 +544,21 @@ func _test_training_ground() -> void:
 	_check(dirt.off_road and not concrete.off_road and dirt.speed() < concrete.speed() - 5.0, "dirt should be slower than concrete")
 	# Twice around the clay loop: drifts charge nitro and nothing stops the car.
 	var a := place.loop[0]
-	var car: CarState = start.call(a.x, a.y, PI / 2.0, 30.0)
+	var racer: CarState = start.call(a.x, a.y, PI / 2.0, 30.0)
 	var next := 1
 	var wide := 0
 	var steps := 0
 	while next < place.loop.size() * 2 and steps < 120 * 60:
 		steps += 1
 		var aim := place.loop[(next + 2) % place.loop.size()]
-		var way := Vector2(middle.x + aim.x - car.x, middle.y + aim.y - car.z)
-		if Vector2(middle.x + place.loop[next % place.loop.size()].x - car.x, middle.y + place.loop[next % place.loop.size()].y - car.z).length() < 16.0:
+		var way := Vector2(middle.x + aim.x - racer.x, middle.y + aim.y - racer.z)
+		if Vector2(middle.x + place.loop[next % place.loop.size()].x - racer.x, middle.y + place.loop[next % place.loop.size()].y - racer.z).length() < 16.0:
 			next += 1
-		var error := wrapf(way.angle() - atan2(car.vz, car.vx) - car.slip * 0.6, -PI, PI)
-		Driving.step(car, signf(error) if absf(error) > 0.08 else 0.0, false, place, Tuning.new())
-		wide += int(car.off_road)
-	print("Clay loop: %.1f s a lap, %.1f nitro, %d%% off it" % [steps / 240.0, car.nitro, 100 * wide / steps])
-	_check(steps < 120 * 40 and car.nitro >= 1.0 and wide < steps / 5, "the clay loop should be driven in drifts")
+		var error := wrapf(way.angle() - atan2(racer.vz, racer.vx) - racer.slip * 0.6, -PI, PI)
+		Driving.step(racer, signf(error) if absf(error) > 0.08 else 0.0, false, place, Tuning.new())
+		wide += int(racer.off_road)
+	print("Clay loop: %.1f s a lap, %.1f nitro, %d%% off it" % [steps / 240.0, racer.nitro, 100 * wide / steps])
+	_check(steps < 120 * 40 and racer.nitro >= 1.0 and wide < steps / 5, "the clay loop should be driven in drifts")
 	var lost: CarState = start.call(420.0, 10.0, PI, 5.0) # Gone wide, in the hollow.
 	for k in 120 * 5:
 		Driving.step(lost, 0.0, false, place, Tuning.new())
