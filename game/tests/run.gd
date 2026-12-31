@@ -106,7 +106,7 @@ func _test_bot_laps() -> void:
 		_check(laps.size() == 3, name + " should finish 3 laps in 150 s")
 		if laps.size() == 3:
 			averages.append((laps[0] + laps[1] + laps[2]) / 3.0)
-			_check(averages[-1] > 40.0 and averages[-1] < 50.0, name + " should need 40 to 50 s a lap")
+			_check(averages[-1] > 32.0 and averages[-1] < 42.0, name + " should need 32 to 42 s a lap")
 		_check(results[n].JUMP >= 3 and results[n].BOOST >= 3, name + " should jump and boost")
 	_check(averages.max() < averages.min() * 1.06, "no car should be more than 6% slower than another")
 
@@ -158,7 +158,7 @@ func _bot(tuning: Tuning, from := 2, to := -1, line: Array[Vector2] = []) -> Dic
 ## A fast car clears the gap, a slow one falls in and comes back at the last gate.
 func _test_bridge() -> void:
 	var edge := 0
-	while _track.zs[edge] < 400.0 or _track.terrain(_track.xs[edge], _track.zs[edge]) > 0.0:
+	while _track.zs[edge] < 300.0 or _track.terrain(_track.xs[edge], _track.zs[edge]) > 0.0:
 		edge += 1
 	for speed: float in [20.0, 45.0, 57.0]:
 		var car := _car_at(edge - 14, speed)
@@ -190,7 +190,7 @@ func _test_walls() -> void:
 	for i in _track.count:
 		if Vector2(_track.xs[i], _track.zs[i]).distance_to(Vector2(middle.x, middle.z)) < road.distance_to(Vector2(middle.x, middle.z)):
 			road = Vector2(_track.xs[i], _track.zs[i])
-	for from: Array in [[Vector2(780, 306), -PI / 2.0], [Vector2(710, 300), -1.0], [road, atan2(middle.z - road.y, middle.x - road.x)]]:
+	for from: Array in [[Vector2(520, 244), -PI / 2.0], [Vector2(512, 244), -1.0], [road, atan2(middle.z - road.y, middle.x - road.x)]]:
 		var car := _car_at(100)
 		car.x = from[0].x
 		car.z = from[0].y
@@ -234,8 +234,8 @@ func _test_shortcuts() -> void:
 				best = i
 		return best
 	var ways := [
-		["conveyor", near.call(618, 320), near.call(620, 152), [Vector2(648, 268), Vector2(669, 238), Vector2(684, 188), Vector2(684, 150)]],
-		["logging track", near.call(92, 180), near.call(200, 492), [Vector2(150, 220), Vector2(174, 250), Vector2(178, 285), Vector2(168, 345), Vector2(150, 400), Vector2(146, 440)]],
+		["crane", near.call(479, 322), near.call(440, 116), [Vector2(475, 268), Vector2(480, 240), Vector2(488, 224), Vector2(504, 200), Vector2(514, 172), Vector2(526, 134), Vector2(518, 104)]],
+		["trail", near.call(78, 154), near.call(160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
 	]
 	var results: Array[Dictionary] = [{}, {}, {}, {}]
 	var group := WorkerThreadPool.add_group_task(func(n: int) -> void:
@@ -270,8 +270,8 @@ func _test_way_back() -> void:
 	_check(not Driving.needs_respawn(car), "respawn should clear the offer")
 
 	car = _car_at(100)
-	car.x = 480.0
-	car.z = 260.0
+	car.x = 250.0
+	car.z = 210.0
 	car.height = _track.ground(car.x, car.z)
 	for k in 30:
 		Driving.step(car, 0.0, false, _track, Tuning.new())

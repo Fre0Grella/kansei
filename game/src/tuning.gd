@@ -15,4 +15,4 @@ extends Resource
 @export var boost_factor := 1.35
 @export var boost_time := 1.2
 @export var verge_factor := 0.6        ## Top speed multiplier on grass.
-@export var dirt_factor := 0.85        ## Top speed multiplier on dirt tracks.
+@export var dirt_factor := 0.93        ## Top speed multiplier on dirt tracks.

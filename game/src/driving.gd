@@ -8,6 +8,7 @@ const WALL := 0.7      ## Ground that rises more than this within a metre stops 
 const HOP := 0.03      ## Smaller drops in one step keep the wheels on the ground.
 const STUCK_TIME := 2.5
 const TOO_FAR := 60.0  ## Metres from the road.
+const FALLEN := 7.0    ## Metres below it.
 const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
 
@@ -50,6 +51,8 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 	if car.on_dirt or car.strayed < 0.0 or track.is_on_deck(car.x, car.z):
 		car.strayed = 0.0
 	car.off_road = car.strayed > 0.0
+	if car.off_road and track.heights[car.index] - car.height > FALLEN: # Off the cliff.
+		car.strayed = TOO_FAR + 1.0
 	car.rest_time += DT
 	if Vector2(car.x - car.rest_x, car.z - car.rest_z).length() > 8.0:
 		car.rest_x = car.x
@@ -157,7 +160,8 @@ static func _move(car: CarState, track: Track) -> void:
 			car.events.append(CarState.Event.LAND)
 			car.climb = 0.0
 		else:
-			car.climb = minf((ground - car.height) / DT, car.speed() * MAX_LAUNCH)
+			# Eased, so that a small step in the ground does not throw the car like a ramp.
+			car.climb += (minf((ground - car.height) / DT, car.speed() * MAX_LAUNCH) - car.climb) * _ease(30.0)
 		car.in_air = false
 		car.height = ground
 

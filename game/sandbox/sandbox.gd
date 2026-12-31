@@ -192,7 +192,10 @@ func _build_world() -> void:
 	halves.fill(Track.LOGGING_WIDTH / 2.0)
 	_add_mesh(_way(middle, halves, 0.06), _matte(Color("6f5d45")))
 	_build_structures()
-	_build_water(Rect2(-50, Track.DAM_Z, 950, 520), 0.0)
+	preload("res://sandbox/places/quarry.gd").build(self)
+	preload("res://sandbox/places/village.gd").build(self)
+	preload("res://sandbox/places/sawmill.gd").build(self)
+	_build_water(Rect2(-50, Track.DAM_Z, 800, 420), 0.0)
 	_build_water(Rect2(track.river_x(60) - 75, -50, 150, 50 + Track.DAM_Z), Track.LAKE_LEVEL)
 	for i in track.key_gates:
 		for s: float in [-1.0, 1.0]:
@@ -201,17 +204,17 @@ func _build_world() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# The wood, thick on both sides of the logging track.
-	_scatter("pine", 330, rng, 1.0, 1.8, Rect2(30, 140, 270, 290), 4.5, 3.6, Color("37482f"))
+	# The wood, thick on both sides of the trail.
+	_scatter("pine", 260, rng, 1.0, 1.8, Rect2(24, 130, 220, 215), 4.0, 3.4, Color("37482f"))
 	# Broad trees where people live: around the village and the mill.
 	for color in LEAVES:
-		_scatter("tree", 22, rng, 0.9, 1.5, Rect2(30, 40, 360, 120), 6.0, 5.0, color)
-		_scatter("tree", 16, rng, 0.9, 1.5, Rect2(40, 400, 330, 150), 6.0, 5.0, color)
-		_scatter("tree", 14, rng, 0.9, 1.5, Rect2(450, 60, 330, 120), 6.0, 5.0, color)
+		_scatter("tree", 18, rng, 0.9, 1.5, Rect2(24, 26, 290, 100), 6.0, 5.0, color)
+		_scatter("tree", 12, rng, 0.9, 1.5, Rect2(24, 330, 270, 110), 6.0, 5.0, color)
+		_scatter("tree", 14, rng, 0.9, 1.5, Rect2(390, 26, 250, 220), 6.0, 5.0, color)
 	# Broken stone in the quarry, reeds and stones on the river banks.
-	_scatter("rock", 130, rng, 0.8, 2.6, Rect2(596, 210, 210, 340), 5.0, 4.0)
-	_scatter("rock", 60, rng, 0.6, 1.8, Rect2(370, 150, 120, 390), 5.0, 4.0)
-	_scatter("tuft", 700, rng, 0.8, 1.6, Rect2(30, 30, 545, 530), 1.0, 0.0, Color("5b6634"))
+	_scatter("rock", 90, rng, 0.8, 2.6, Rect2(450, 180, 195, 230), 5.0, 4.0)
+	_scatter("rock", 50, rng, 0.6, 1.8, Rect2(290, 110, 120, 320), 5.0, 4.0)
+	_scatter("tuft", 700, rng, 0.8, 1.6, Rect2(24, 24, 615, 415), 1.0, 0.0, Color("5b6634"))
 	for i in 14:
 		_build_bird(rng)
 	_build_falling_leaves()
@@ -249,7 +252,7 @@ func _ground_color(at: Vector3, normal: Vector3, dryness: FastNoiseLite) -> Colo
 		if at.z > Track.DAM_Z and at.z < 170.0 and absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0:
 			return Color("7d7a73") # Dam.
 		return Color("6b6353") if int(at.y / 2.5) % 2 else Color("5d574c") # Layered rock.
-	if at.x > Track.QUARRY_X and at.z > 205.0:
+	if track.from_pit(at.x, at.z) < 0.0:
 		return Color("706a55").lerp(Color("5f5a4b"), clampf(0.5 + 2.0 * dryness.get_noise_2d(at.x * 4.0, at.z * 4.0), 0, 1)) # Quarry floor.
 	if at.y < 1.5 or absf(at.x - track.river_x(at.z)) < Track.LAKE_HALF + 8.0 and at.z < Track.DAM_Z and at.y < Track.LAKE_LEVEL + 0.6:
 		return Color("6e6653") # Shore.
@@ -280,7 +283,8 @@ func _build_structures() -> void:
 		match deck.look:
 			"slab": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
 			"planks": _build_planks(deck)
-			"belt":
+			"rail": _build_slab(a, b, deck.width, deck.thickness, Color("7d7a73"))
+			"crane":
 				_build_slab(a, b, deck.width, 0.5, Color("3b3a3c"))
 				for s: float in [-1.0, 1.0]:
 					var side: Vector3 = along.cross(Vector3.UP) * s * (deck.width / 2.0 + 0.2)
@@ -298,21 +302,6 @@ func _build_structures() -> void:
 	var from := track.decks.filter(func(d: Dictionary) -> bool: return d.look == "slab" and d.width > 5.0)
 	for n in range(0, from.size(), 4):
 		_build_piers(from[n].a, from[n].b, from[n].width, 20.0)
-
-	# The quarry at work: loading on the bench, crushing on the floor of the pit.
-	_place("crusher", _spots([Vector3(784, 378, 90), Vector3(712, 496, 0)]))
-	_place("digger", _spots([Vector3(690, 303, 20), Vector3(748, 238, 150), Vector3(674, 440, 200), Vector3(736, 494, 160)]))
-	_place("dumper", _spots([Vector3(712, 303, 80), Vector3(734, 252, 40), Vector3(778, 416, 10), Vector3(722, 440, 60), Vector3(664, 498, -70), Vector3(676, 346, 100)]))
-	_place("heap", _spots([Vector3(662, 303, 0), Vector3(736, 310, 60), Vector3(778, 334, 200), Vector3(780, 442, 100), Vector3(752, 482, 30),
-		Vector3(688, 494, 150), Vector3(640, 494, 250), Vector3(770, 258, 300), Vector3(716, 262, 90), Vector3(736, 366, 10),
-		Vector3(646, 388, 40), Vector3(724, 346, 120), Vector3(800, 402, 0)]))
-	for haul: Array in [[Vector2(700, 338), Vector2(730, 350), Vector2(738, 385), Vector2(730, 425), Vector2(700, 446), Vector2(664, 442)],
-			[Vector2(690, 312), Vector2(745, 318), Vector2(780, 345), Vector2(776, 400), Vector2(770, 440), Vector2(745, 485), Vector2(690, 505), Vector2(630, 500)],
-			[Vector2(690, 262), Vector2(730, 246), Vector2(790, 250)]]:
-		var halves := PackedFloat64Array()
-		halves.resize(haul.size())
-		halves.fill(3.5)
-		_add_mesh(_way(PackedVector2Array(haul), halves, 0.05), _matte(Color("5c5543")))
 
 
 ## x, z and turn in degrees, standing on the ground.

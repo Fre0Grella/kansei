@@ -1,0 +1,5 @@
+# Bystander with raised arms, 1.8 m.
+legs = union([box(0.2,0.24,0.85,at=(sx*0.14,0,0.42)) for sx in [-1,1]]) | mat("trousers",color=(0.2,0.22,0.28)) | flat()
+shirt = union([box(0.56,0.32,0.65,at=(0,0,1.15)), box(0.14,0.16,0.7,at=(-0.42,0,1.65),rot=(0,-20,0)), box(0.14,0.16,0.7,at=(0.42,0,1.65),rot=(0,20,0))]) | mat("shirt",color=(0.7,0.3,0.2)) | flat()
+head = union([box(0.28,0.28,0.32,at=(0,0,1.66)), box(0.12,0.14,0.14,at=(-0.55,0,2.02)), box(0.12,0.14,0.14,at=(0.55,0,2.02))]) | mat("skin",color=(0.72,0.52,0.4)) | flat()
+hair = box(0.32,0.32,0.14,at=(0,0.02,1.86)) | mat("hair",color=(0.2,0.14,0.1)) | flat()

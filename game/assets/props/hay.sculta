@@ -1,0 +1,3 @@
+# Round hay bales, two and one on top.
+hay = union([cyl(0.85,1.5,10,axis=y,at=(-0.9,0,0.85)), cyl(0.85,1.5,10,axis=y,at=(0.9,0.1,0.85)), cyl(0.85,1.5,10,axis=y,at=(0,0,2.3))]) | mat("hay",color=(0.68,0.54,0.27)) | flat()
+ends = union([cyl(0.55,1.56,10,axis=y,at=(-0.9,0,0.85)), cyl(0.55,1.56,10,axis=y,at=(0.9,0.1,0.85)), cyl(0.55,1.56,10,axis=y,at=(0,0,2.3))]) | mat("hay2",color=(0.55,0.42,0.2)) | flat()

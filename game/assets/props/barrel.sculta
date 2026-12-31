@@ -1,0 +1,3 @@
+# Steel drum.
+b = cyl(0.42,1.1,10,at=(0,0,0.55)) | mat("shirt",color=(0.7,0.3,0.15)) | flat()
+r = union([cyl(0.45,0.08,10,at=(0,0,z)) for z in [0.05,0.4,0.75,1.08]]) | mat("white",color=(0.5,0.48,0.45)) | flat()

@@ -5,70 +5,74 @@ extends RefCounted
 
 ## Road through these points: x, z, height, width.
 const ROUTE: Array[Vector4] = [
-	Vector4(160, 478, 4, 22),
-	Vector4(235, 500, 5, 20),
-	Vector4(290, 452, 7, 18),
-	Vector4(350, 440, 9, 16),
-	Vector4(430, 462, 10, 16),
-	Vector4(510, 480, 9, 18),
-	Vector4(562, 432, 8, 18),
-	Vector4(600, 368, 4.5, 18),
-	Vector4(655, 330, 2.2, 18),
-	Vector4(705, 322, 2, 18),
-	Vector4(748, 350, 2, 20),
-	Vector4(758, 400, 2.6, 20),
-	Vector4(740, 448, 4.5, 18),
-	Vector4(695, 470, 7, 18),
-	Vector4(645, 462, 9.5, 18),
-	Vector4(618, 420, 11.5, 16),
-	Vector4(612, 360, 13, 13),
-	Vector4(630, 290, 14, 16),
-	Vector4(690, 240, 15, 18),
-	Vector4(752, 198, 17, 18),
-	Vector4(738, 130, 19, 18),
-	Vector4(668, 118, 20, 18),
-	Vector4(612, 160, 19, 18),
-	Vector4(545, 146, 18, 14),
-	Vector4(425, 134, 18, 14),
-	Vector4(372, 92, 20, 16),
-	Vector4(312, 88, 23, 16),
-	Vector4(262, 130, 22, 16),
-	Vector4(205, 130, 20, 16),
-	Vector4(150, 104, 22, 16),
-	Vector4(94, 128, 21, 18),
-	Vector4(92, 190, 17, 18),
-	Vector4(156, 222, 13, 18),
-	Vector4(174, 274, 9.5, 18),
-	Vector4(116, 304, 7.5, 18),
-	Vector4(72, 346, 6, 20),
-	Vector4(86, 410, 4.8, 20),
-	Vector4(126, 446, 4, 22),
+	Vector4(125, 373, 4, 22),
+	Vector4(183, 390, 5, 20),
+	Vector4(226, 353, 7.5, 18),
+	Vector4(273, 343, 9.5, 16),
+	Vector4(335, 360, 10.5, 16),
+	Vector4(398, 372, 9.5, 18),
+	Vector4(436, 342, 8, 18),
+	Vector4(456, 300, 5.5, 17),
+	Vector4(492, 266, 2.8, 18),
+	Vector4(546, 257, 2, 19),
+	Vector4(584, 278, 3, 20),
+	Vector4(592, 318, 5.5, 19),
+	Vector4(573, 354, 9, 18),
+	Vector4(535, 370, 12.5, 18),
+	Vector4(497, 358, 16.5, 17),
+	Vector4(479, 322, 20, 16),
+	Vector4(474, 280, 23.5, 14),
+	Vector4(481, 238, 26.5, 16),
+	Vector4(507, 212, 27, 18),
+	Vector4(546, 205, 21.5, 18),
+	Vector4(582, 184, 14.5, 18),
+	Vector4(588, 144, 12, 18),
+	Vector4(562, 108, 12, 18),
+	Vector4(518, 98, 12, 18),
+	Vector4(477, 121, 12, 17),
+	Vector4(425, 114, 12, 14),
+	Vector4(332, 106, 12, 14),
+	Vector4(290, 74, 15, 16),
+	Vector4(243, 70, 18, 16),
+	Vector4(204, 100, 18, 16),
+	Vector4(160, 101, 16, 16),
+	Vector4(117, 81, 18, 16),
+	Vector4(74, 100, 17, 18),
+	Vector4(72, 148, 14, 18),
+	Vector4(122, 173, 11, 18),
+	Vector4(136, 213, 8.5, 17),
+	Vector4(90, 237, 7, 18),
+	Vector4(56, 270, 5.5, 20),
+	Vector4(67, 320, 4.5, 20),
+	Vector4(96, 350, 4, 22),
 ]
-const LOGGING_TRACK: Array[Vector3] = [Vector3(168, 240, 11), Vector3(180, 285, 8.8), Vector3(168, 345, 6.4), Vector3(150, 400, 4.8), Vector3(140, 446, 4)] ## x, z, height.
-const LOGGING_WIDTH := 9.0
-const RIVER: Array[Vector2] = [Vector2(-16, 520), Vector2(104, 480), Vector2(132, 476), Vector2(232, 432), Vector2(344, 400), Vector2(456, 428), Vector2(592, 472)] ## z, x of its middle.
-const RIVER_HALF := 23.0
-const DAM_Z := 132.0                   ## North of it the water stands high.
-const LAKE_HALF := 42.0
-const LAKE_LEVEL := 16.0               ## The river below the dam is at 0.
-const QUARRY_X := 592.0                ## East of it lies the pit.
-## Rock benches of the pit: z, height north of it.
-const BENCHES: Array[Vector2] = [Vector2(600, 2), Vector2(284, 14), Vector2(205, 18)]
-const PILLAR := Vector2(688, 396)      ## Stone left standing in the pit; the road climbs around it.
-const CROSSING := Vector2(612, 358)    ## The road out of the pit passes over the road into it.
+## A trail down the wood: x, z, height.
+const LOGGING_TRACK: Array[Vector3] = [Vector3(130, 184, 10.4), Vector3(134, 215, 8.4), Vector3(124, 244, 7.2), Vector3(126, 272, 6), Vector3(114, 300, 5.2), Vector3(115, 326, 4.4), Vector3(108, 350, 4)]
+const LOGGING_WIDTH := 5.5
+const RIVER: Array[Vector2] = [Vector2(-12, 406), Vector2(81, 374), Vector2(104, 371), Vector2(181, 337), Vector2(268, 312), Vector2(356, 334), Vector2(462, 368)] ## z, x of its middle.
+const RIVER_HALF := 19.0
+const DAM_Z := 104.0                   ## North of it the water stands high.
+const LAKE_HALF := 34.0
+const LAKE_LEVEL := 10.0               ## The river below the dam is at 0.
+const PIT := Vector3(548, 306, 92)     ## Middle and radius of the quarry.
+const PIT_EAST := Vector3(622, 226, 48) ## It reaches under the plunge.
+const PIT_FLOOR := 2.0
+const HILL := Vector2(504, 212)        ## The crag that carries the highest bend.
+const PILLAR := Vector2(538, 311)      ## Stone left standing in the pit; the road climbs around it.
+const CROSSING := Vector2(474, 280)    ## The road out of the pit passes over the road into it.
 const DECK_ROOM := 2.0                 ## Metres above a car from which it passes under a deck.
-const BOUNDS := Rect2(16, 16, 816, 560)
+const BOUNDS := Rect2(12, 12, 639, 438)
 
 const STEP := 3.0                      ## Length of a road segment.
 const SEARCH := 24                     ## Segments searched each way around the last position.
-const CELL := 4.0                      ## Of the ground, which is drawn from the same points.
+const CELL := 3.0                      ## Of the ground, which is drawn from the same points.
 const FILE_CELL := 8.0                 ## Of the lookup of solid things.
-const SHOULDER := 6.0                  ## Level ground beside the road.
+const SHOULDER := 5.0                  ## Level ground beside the road; less in the quarry.
 
-const GATE_SPACING := 75.0
+const GATE_SPACING := 62.0
 const GATE_REACH := 28.0               ## Metres each side of the centreline, so well beyond the road.
 ## A lap needs the finish and the gates nearest to these points; all others may be skipped.
-const KEY_POINTS: Array[Vector2] = [Vector2(758, 400), Vector2(668, 118), Vector2(262, 130), Vector2(92, 160)]
+const KEY_POINTS: Array[Vector2] = [Vector2(592, 310), Vector2(462, 119), Vector2(204, 100), Vector2(72, 130)]
 
 var xs := PackedFloat64Array()
 var zs := PackedFloat64Array()
@@ -82,6 +86,7 @@ var decks: Array[Dictionary] = []      ## See add_deck().
 var columns := int(BOUNDS.size.x / CELL) + 1
 var rows := int(BOUNDS.size.y / CELL) + 1
 var ground_points := PackedFloat32Array()
+var noise := FastNoiseLite.new()
 
 var _obstacles := {} # File cell -> Array of Vector3(x, z, radius).
 var _decks := {}     # File cell -> Array of deck.
@@ -142,13 +147,12 @@ static func _flat(p: Vector4) -> Vector2:
 
 func _shape_ground() -> void:
 	ground_points.resize(columns * rows)
-	var noise := FastNoiseLite.new()
 	noise.frequency = 0.02
 	for j in rows:
 		var z := BOUNDS.position.y + j * CELL
 		for i in columns:
 			var x := BOUNDS.position.x + i * CELL
-			ground_points[j * columns + i] = _wild_ground(x, z) + noise.get_noise_2d(x, z) * (0.3 if x > QUARRY_X else 1.2)
+			ground_points[j * columns + i] = _wild_ground(x, z)
 	# The logging track first, so that the road wins where they meet.
 	var distances := PackedFloat32Array()
 	var targets := PackedFloat32Array()
@@ -163,52 +167,61 @@ func _shape_ground() -> void:
 		var j := (i + 1) % count
 		if not is_bridge(i):
 			_stamp(Vector3(xs[i], zs[i], heights[i]), Vector3(xs[j], zs[j], heights[j]), halves[i], distances, targets)
+		elif not (is_bridge((i + 4) % count) and is_bridge(posmod(i - 4, count))):
+			# Keeps the banks from reaching under the first metres of the bridge.
+			_stamp(Vector3(xs[i], zs[i], INF), Vector3(xs[j], zs[j], INF), halves[i], distances, targets)
 	_carve(distances, targets)
 
 
 ## The valley before anyone built a road.
 func _wild_ground(x: float, z: float) -> float:
-	var height := lerpf(4.0, 18.0, smoothstep(376.0, 160.0, z))
-	height = maxf(height, lerpf(4.0, 9.0, smoothstep(270.0, 360.0, x))) # High banks where the bridge is.
-	if x > QUARRY_X:
-		for bench in BENCHES:
-			if z < bench.x:
-				height = bench.y
-		var from_pillar := Vector2(x, z).distance_to(PILLAR)
-		height += 9.0 * float(from_pillar < 30.0) + 9.0 * float(from_pillar < 19.0)
+	var high := lerpf(17.0, 12.0, smoothstep(250.0, 330.0, x))
+	var height := maxf(lerpf(4.0, high, smoothstep(293.0, 125.0, z)), lerpf(4.0, 9.0, smoothstep(210.0, 280.0, x))) # High banks where the bridge is.
+	height += 15.0 * smoothstep(38.0, 16.0, Vector2(x, z).distance_to(HILL)) + noise.get_noise_2d(x, z) * 1.2
+	var edge := from_pit(x, z)
+	if edge < 12.0: # Rock breaks off in two steps.
+		height = lerpf(PIT_FLOOR, height, 0.45 * smoothstep(-3.0, 1.0, edge) + 0.55 * smoothstep(7.0, 11.0, edge)) + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.4
+	var from_pillar := Vector2(x, z).distance_to(PILLAR) + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0
+	height += 9.0 * float(from_pillar < 27.0) + 9.0 * float(from_pillar < 17.0)
 	var from_river := absf(x - river_x(z))
 	if z < DAM_Z:
-		height = lerpf(12.0, height, smoothstep(LAKE_HALF, LAKE_HALF + 12.0, from_river))
+		height = lerpf(LAKE_LEVEL - 4.0, height, smoothstep(LAKE_HALF, LAKE_HALF + 12.0, from_river))
 	else:
-		height = lerpf(-3.0, height, smoothstep(RIVER_HALF - 4.0, RIVER_HALF + 12.0, from_river))
+		height = lerpf(-3.0, height, smoothstep(RIVER_HALF - 5.0, RIVER_HALF + 10.0, from_river + noise.get_noise_2d(x * 3.0, z * 3.0) * 5.0))
 	# Rock walls close the world, except where the river runs through.
 	var to_edge := minf(minf(x - BOUNDS.position.x, BOUNDS.end.x - x), minf(z - BOUNDS.position.y, BOUNDS.end.y - z))
 	if from_river > LAKE_HALF + 6.0:
-		height += 13.0 * smoothstep(24.0, 12.0, to_edge)
+		height += 13.0 * smoothstep(20.0, 9.0, to_edge + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0)
 	return height
+
+
+## Metres outside the rough edge of the quarry, negative inside.
+func from_pit(x: float, z: float) -> float:
+	var at := Vector2(x, z)
+	return minf(at.distance_to(Vector2(PIT.x, PIT.y)) - PIT.z, at.distance_to(Vector2(PIT_EAST.x, PIT_EAST.y)) - PIT_EAST.z) + noise.get_noise_2d(x * 2.0, z * 2.0) * 16.0
 
 
 ## Notes, for the ground points around a piece of road, the distance beyond its level part.
 func _stamp(a: Vector3, b: Vector3, half: float, distances: PackedFloat32Array, targets: PackedFloat32Array) -> void:
-	var reach := half + SHOULDER + 12.0
+	var rock := from_pit(a.x, a.y) < 14.0
+	var shoulder := 3.0 if rock else SHOULDER # Rock drops off right beside the road.
+	var reach := half + shoulder + 12.0
 	var along := Vector2(b.x - a.x, b.y - a.y)
 	for j in range(maxi(0, floori((minf(a.y, b.y) - reach - BOUNDS.position.y) / CELL)), mini(rows, ceili((maxf(a.y, b.y) + reach - BOUNDS.position.y) / CELL) + 1)):
 		for i in range(maxi(0, floori((minf(a.x, b.x) - reach - BOUNDS.position.x) / CELL)), mini(columns, ceili((maxf(a.x, b.x) + reach - BOUNDS.position.x) / CELL) + 1)):
 			var p := Vector2(BOUNDS.position.x + i * CELL - a.x, BOUNDS.position.y + j * CELL - a.y)
 			var t := clampf(p.dot(along) / along.length_squared(), 0.0, 1.0)
-			var distance := maxf(0.0, p.distance_to(along * t) - half - SHOULDER) + p.distance_to(along * t) * 0.001
+			var distance := maxf(0.0, p.distance_to(along * t) - half - shoulder) * (3.0 if rock else 1.0) + p.distance_to(along * t) * 0.001
 			var k := j * columns + i
 			if distance < distances[k]:
 				distances[k] = distance
-				targets[k] = lerpf(a.z, b.z, t)
+				targets[k] = a.z if a.z == INF else lerpf(a.z, b.z, t)
 
 
 func _carve(distances: PackedFloat32Array, targets: PackedFloat32Array) -> void:
 	for k in ground_points.size():
-		if distances[k] < 12.0:
-			var x := BOUNDS.position.x + (k % columns) * CELL
-			var blend := 4.0 if x > QUARRY_X else 12.0 # Rock is cut steeply, earth is not.
-			ground_points[k] = lerpf(targets[k], ground_points[k], smoothstep(0.0, blend, distances[k]))
+		if distances[k] < 12.0 and targets[k] != INF:
+			ground_points[k] = lerpf(targets[k], ground_points[k], smoothstep(0.0, 12.0, distances[k]))
 
 
 ## The road is carried by a deck here, so the ground is not raised to meet it.
@@ -217,11 +230,11 @@ func is_bridge(i: int) -> bool:
 
 
 func is_over_river(i: int) -> bool:
-	return zs[i] > 400.0 and absf(xs[i] - river_x(zs[i])) < RIVER_HALF + 13.0
+	return zs[i] > 300.0 and absf(xs[i] - river_x(zs[i])) < RIVER_HALF + 13.0
 
 
 func is_viaduct(i: int, reach := 32.0) -> bool:
-	return heights[i] > 9.0 and Vector2(xs[i], zs[i]).distance_to(CROSSING) < reach
+	return heights[i] > 15.0 and Vector2(xs[i], zs[i]).distance_to(CROSSING) < reach
 
 
 func _build_bridge_and_dam() -> void:
@@ -236,39 +249,40 @@ func _build_bridge_and_dam() -> void:
 	var gap := roundi(7.0 / STEP)
 	add_deck(_at(west - 3, 0.0, heights[west - 3]), _at(middle - gap, 0.0, 12.2), 15.0, 1.0, "planks")
 	add_deck(_at(middle + gap + 1, 0.0, 11.0), _at(east + 3, 0.0, heights[east + 3]), 15.0, 1.0, "planks")
+	# The arm of a tower crane, from the highest bend over the plunge to the dam road.
+	add_deck(Vector3(502, 26.9, 211), Vector3(528, 14.5, 127), 10.0, 1.0, "crane")
 	for i in count:
 		if is_viaduct(i, 46.0): # Rests on solid ground at both ends. Slabs overlap, to close the bend.
 			var along := (_at(i + 1, 0.0, heights[i + 1]) - _at(i, 0.0, heights[i])) * 0.25
 			add_deck(_at(i, 0.0, heights[i]) - along, _at(i + 1, 0.0, heights[i + 1]) + along, halves[i] * 2.0, 1.2, "slab")
 			for side: float in [-1.0, 1.0]:
-				var rail := Vector3.UP
-				add_deck(_at(i, side * (halves[i] - 0.3), heights[i]) + rail, _at(i + 1, side * (halves[i + 1] - 0.3), heights[i + 1]) + rail, 0.6, 1.0, "slab")
+				var from := _at(i, side * (halves[i] - 0.3), heights[i] + 1.0)
+				var to := _at(i + 1, side * (halves[i + 1] - 0.3), heights[i + 1] + 1.0)
+				add_deck(from, to, 0.6, 1.0, "rail")
 	for i in range(0, count, 3):
-		if zs[i] < 200.0 and absf(xs[i] - river_x(zs[i])) < LAKE_HALF + 4.0:
+		if zs[i] < 150.0 and absf(xs[i] - river_x(zs[i])) < LAKE_HALF + 4.0:
 			for side: float in [-1.0, 1.0]:
 				add_deck(_at(i, side * (halves[i] + 1.0), heights[i] + 1.2), _at(i + 3, side * (halves[i] + 1.0), heights[i] + 1.2), 1.0, 3.0, "slab")
 
 
 func _build_places() -> void:
-	# Quarry: a conveyor from the bench up to the plateau, past the last hairpin.
-	add_deck(Vector3(666, 14.5, 246), Vector3(684, 19.5, 188), 9.0, 0.8, "belt")
-	# Village: houses on both sides of the main street, where there is room, and a church.
-	var houses: Array[Vector2] = []
+	# Village: a church, and houses on both sides of the main street where there is room.
+	add_deck(Vector3(181, 25.0, 88), Vector3(181, 25.0, 70), 9.0, 8.0, "church")
+	var houses: Array[Vector2] = [Vector2(181, 86), Vector2(181, 72)]
 	for i in range(0, count, 2):
-		if zs[i] < 180.0 and xs[i] > 85.0 and xs[i] < 385.0:
+		if zs[i] < 135.0 and xs[i] < 300.0:
 			for side: float in [-1.0, 1.0]:
-				var at := _at(i, side * (halves[i] + 7.5), heights[i] + 6.0)
+				var at := _at(i, side * (halves[i] + 7.0), heights[i] + 6.0)
 				var spot := Vector2(at.x, at.z)
-				if is_way(at.x, at.z, 6.5) or houses.any(func(h: Vector2) -> bool: return h.distance_to(spot) < 16.0):
+				if is_way(at.x, at.z, 6.0) or houses.any(func(h: Vector2) -> bool: return h.distance_to(spot) < 16.0):
 					continue
 				houses.append(spot)
 				var along := Vector3(cos(direction(i)), 0, sin(direction(i))) * 5.5
 				add_deck(at - along, at + along, 9.0, 8.0, "house")
-	add_deck(Vector3(232, 28.0, 99), Vector3(232, 28.0, 81), 9.0, 8.0, "church")
-	# Sawmill: the hall, and stacks of logs inside the first bend.
-	add_deck(Vector3(105, 12.0, 520), Vector3(183, 12.0, 537), 19.0, 9.0, "mill")
-	for k in 6:
-		add_deck(Vector3(192 + k * 10, 8.2, 446), Vector3(192 + k * 10, 8.2, 432), 5.5, 5.0, "logs")
+	# Sawmill: the hall opens on the start, log stacks stand inside the first bend.
+	add_deck(Vector3(191, 10.5, 366), Vector3(138, 10.5, 351), 13.5, 7.0, "mill")
+	for k in 4:
+		add_deck(Vector3(205 + k * 4.5, 9.8, 357 - k * 4.5), Vector3(195 + k * 4.5, 9.8, 347 - k * 4.5), 5.5, 5.0, "logs")
 
 
 ## Point beside segment i, at a height above sea level.
@@ -381,7 +395,7 @@ func is_on_logging_track(x: float, z: float) -> bool:
 
 func _path_distance(x: float, z: float) -> float:
 	var best := INF
-	if x > 100.0 and x < 230.0 and z > 200.0 and z < 490.0:
+	if x > 80.0 and x < 170.0 and z > 150.0 and z < 380.0:
 		for i in path.size() - 1:
 			var a := Vector2(path[i].x, path[i].y)
 			var b := Vector2(path[i + 1].x, path[i + 1].y)

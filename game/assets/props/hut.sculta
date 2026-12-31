@@ -1,0 +1,5 @@
+# Site office container on blocks, 6 x 2.6 m, door and window to the front (-y).
+body = box(6,2.6,2.6,at=(0,0,1.6)) | mat("shirt",color=(0.3,0.42,0.48)) | flat()
+ribs = union([box(0.12,2.72,2.4,at=(-2.7+k*0.9,0,1.6)) for k in range(0,7)] + [box(6.2,2.8,0.18,at=(0,0,2.98)), box(6.2,2.8,0.18,at=(0,0,0.3))]) | mat("rib",color=(0.24,0.34,0.39)) | flat()
+panes = union([box(1.6,0.2,1.0,at=(-1.3,-1.32,1.9)), box(0.95,0.2,2.0,at=(1.6,-1.32,1.35))]) | mat("pane",color=(0.14,0.18,0.23)) | flat()
+steps = union([box(1.2,0.8,0.25,at=(1.6,-1.8,0.12)), box(0.9,0.7,0.6,at=(-2.1,0.2,3.3))]) | mat("steel",color=(0.42,0.43,0.43)) | flat()
