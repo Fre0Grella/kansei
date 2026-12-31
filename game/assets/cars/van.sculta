@@ -1,0 +1,11 @@
+# Van: a tall delivery box with a short nose. Front towards -y, tail at y=0. Axles are in game/src/cars.gd.
+def sec(w,b,m,h) = [(-w*0.9,b),(w*0.9,b),(w,m),(w*0.86,h),(-w*0.86,h),(-w,m)]
+def cab(w,b,t,r) = [(-w,b),(w,b),(r,t),(-r,t)]
+body = loft([(0,sec(0.93,0.32,0.80,1.12)),(3.6,sec(0.95,0.30,0.80,1.12)),(4.6,sec(0.86,0.34,0.72,0.92))]) | cut(cyl(0.42,0.5,8,axis=x), at=[(sx*0.95,0.36,d) for sx in [-1,1] for d in [0.85,3.75]]) | rot(90,0,0) | mat("paint",color=(0.6,0.15,0.1)) | flat()
+load = loft([(0.04,cab(0.84,1.08,1.98,0.74)),(2.55,cab(0.86,1.08,2.02,0.76))]) | rot(90,0,0) | mat("paint2",color=(0.6,0.15,0.1)) | flat()
+glass = loft([(2.5,cab(0.84,1.08,1.90,0.72)),(3.1,cab(0.83,1.08,1.86,0.70)),(4.0,cab(0.80,1.04,1.10,0.72))]) | rot(90,0,0) | mat("glass",color=(0.10,0.13,0.18)) | flat()
+roof = loft([(2.5,cab(0.76,1.86,2.01,0.72)),(3.15,cab(0.75,1.83,1.93,0.68))]) | rot(90,0,0) | mat("paint3",color=(0.6,0.15,0.1)) | flat()
+rack = union([box(1.3,0.10,0.10,at=(0,-d,2.05)) for d in [0.5,1.3,2.1]] + [box(0.08,2.1,0.08,at=(sx*0.5,-1.3,2.12)) for sx in [-1,1]]) | mat("rack",color=(0.45,0.45,0.45)) | flat()
+trim = union([box(1.65,0.14,0.22,at=(0,-4.58,0.44)), box(1.7,0.12,0.20,at=(0,-0.02,0.44))]) | mat("trim",color=(0.06,0.06,0.07)) | flat()
+head = union([box(0.18,0.14,0.13,at=(sx*0.64,-4.55,0.74)) for sx in [-1,1]]) | mat("head",color=(1,0.97,0.85),emissive=(0.8,0.78,0.65)) | flat()
+tail = union([box(0.18,0.08,0.12,at=(sx*0.8,-0.02,1.0)) for sx in [-1,1]]) | mat("tail",color=(0.9,0.03,0.03),emissive=(0.7,0,0)) | flat()

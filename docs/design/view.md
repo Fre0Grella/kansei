@@ -23,20 +23,26 @@ close camera and controls that almost disappear.
 | Road | Two flat greys, clean lines, kerbs only in corners |
 | Particles | Smoke, boost flame and landing dust are soft puffs; dirt, sparks, leaves and lap confetti are small scraps |
 | Roofs and tops | Carry the detail, because the camera looks down |
-| Triangles | Car about 3,300 today, to be judged on the phone; tree under 350, building under 500 |
+| Tyre marks | Stay dark for 5 s, then fade until 14 s |
+| Triangles | Car 500 to 700 with wheels; tree under 350, building under 500 |
 
 ## Camera
 
-Fixed direction, 53 degrees down, 47 m away (76 m before). It moves ahead of the car
+Fixed direction, 53 degrees down, 56 m away: far enough to see
+the surroundings and the road ahead (47 m was too close, 76 m too far). It moves ahead of the car
 by 0.26 s of travel across the screen and 0.16 s up and down.
 
 ## Controls
 
 - Four touch zones as in the prototype: steering at the bottom, nitro above it, on
   both sides.
-- Thin rings at 20% opacity that light up when touched.
+- Arrows and N buttons at 25% opacity that light up when touched. The N turns amber
+  when a boost is ready.
 - Lap, lap time and best time at the top left.
-- Boost bar at the bottom centre: three segments, bright when full.
+- Car name at the top centre: tap to change car and see its values.
+- Map of the track with all cars at the top right.
+- Boost bar at the bottom centre: three segments, red while charging, amber when full.
+- Layout inspired by SkidStorm, drawn from scratch.
 
 ## Technology
 

@@ -60,9 +60,24 @@ Values live in [tuning.gd](../../game/src/tuning.gd). The main ones:
 
 | Value | Prototype | Now |
 | --- | --- | --- |
-| Top speed | 52 m/s | 57 m/s |
+| Top speed | 52 m/s | 53.5 m/s (57 felt too fast) |
 | Grip: straight / steering / after release | 4 / 4 / 4 per s | 20 / 3.3 / 2.1 per s |
 | Jump | Fixed 0.9 s | From speed and slope, gravity 25 m/s2 |
+
+### Cars
+
+Each car is a model plus the values that differ from the defaults, in
+[cars.gd](../../game/src/cars.gd). **Draft values, to be tuned by driving.**
+
+| Car | Character | Top speed | Acceleration | Turning | Grip steering | Boost | Off-road |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Coupe | Balanced | 53.5 | 1.8 | 2.6 | 3.3 | 1.35 | 0.6 |
+| Hatch | Agile, short slides | 52 | 2.4 | 2.8 | 3.8 | 1.35 | 0.6 |
+| Muscle | Fast, long slides, charges sooner | 55.5 | 1.5 | 2.5 | 2.9 | 1.35 | 0.6 |
+| Pickup | Fast on grass: good for shortcuts | 52.5 | 1.7 | 2.5 | 3.3 | 1.35 | 0.85 |
+| Van | Slow to start, strong and long boost | 52.5 | 1.5 | 2.5 | 3.0 | 1.5 | 0.6 |
+
+No car may be more than 6% slower than another over three bot laps.
 
 `Track` searches only near the car's last position: searching the whole track,
 as the prototype does, costs too much with 8 cars on a phone. Coordinates are
@@ -80,7 +95,7 @@ prototype.
 
 - **Drift:** starts slightly later and slides out longer than with constant grip.
 - **Ramps:** more speed flies further, flat ground never launches, the back is a wall.
-- **Bot:** finishes 3 laps in 80 s, with jumps and boosts.
+- **Bot:** finishes 3 laps in 90 s with every car, with jumps and boosts, and the cars stay within 6%.
 - **Rules:** no charging in the air, nitro stays between 0 and 3, a skipped sector
   does not count as a lap.
 - **Feel:** the owner drives on the reference phone.

@@ -2,7 +2,7 @@ class_name Tuning
 extends Resource
 ## Every driving value, in metres, seconds and radians.
 
-@export var top_speed := 57.0
+@export var top_speed := 53.5
 @export var acceleration := 1.8        ## How fast speed eases up, per second.
 @export var turn_rate := 2.6
 ## Grip is how fast travel follows the nose, per second: lower slides more.

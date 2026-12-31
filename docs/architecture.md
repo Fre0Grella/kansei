@@ -6,7 +6,7 @@ arc42, trimmed to the sections that apply. Module detail lives in
 ## 1. Goals
 
 Kansei is an arcade drift racer for Android that is understood in seconds and
-hard to put down. The first release has one track, one car and the ghost of the
+hard to put down. The first release has one track, a few cars and the ghost of the
 best lap.
 
 | Quality goal | Target |
@@ -116,6 +116,7 @@ key never enters the repository.
 | 2026-12-31 | Project name Kansei; the store title is still open | Japanese for inertia (慣性), as in the kansei drift technique; a homophone (感性) means feeling | Skrt: SKRR and Skrrt Racing already exist |
 | 2026-12-31 | Compatibility renderer (OpenGL) | Twice as fast as Vulkan on the reference phone | Mobile renderer (Vulkan) |
 | 2026-12-31 | Photorealistic colours on low-poly shapes | Owner's direction after seeing samples | Origami with paper patterns: too saturated, patterns without a reason |
+| 2026-12-31 | Several cars, utility ones included, each with its own driving values | Owner's direction: the choice of car matters | One car in the first release |
 | 2026-12-31 | Open world with shortcuts | Owner's direction after the first drive | Closed track with barriers |
 
 ## 10. Risks and technical debt

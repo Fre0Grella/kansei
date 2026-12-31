@@ -80,12 +80,21 @@ func _test_drift_starts_late_and_runs_out() -> void:
 
 
 func _test_bot_laps() -> void:
+	var averages: Array[float] = []
+	for model in Cars.LIST:
+		for key: String in model.tuning:
+			_check(key in Tuning.new(), "%s sets an unknown value: %s" % [model.name, key])
+		averages.append(_bot_average(model.name, Cars.tuning(model)))
+	_check(averages.max() < averages.min() * 1.06, "no car should be more than 6% slower than another")
+
+
+## Average lap time over 3 laps.
+func _bot_average(name: String, tuning: Tuning) -> float:
 	var car := _car_at(2)
-	var tuning := Tuning.new()
-	var laps := []
+	var laps: Array[float] = []
 	var count := {}
 	var start := 0.0
-	for k in 120 * 80:
+	for k in 120 * 90:
 		var goal := (car.index + 8) % _track.count
 		var travel := atan2(car.vz, car.vx) if car.speed() > 0.1 else car.heading
 		var error := wrapf(atan2(_track.zs[goal] - car.z, _track.xs[goal] - car.x) - travel - car.slip * 0.6, -PI, PI)
@@ -95,9 +104,10 @@ func _test_bot_laps() -> void:
 			if event == CarState.Event.LAP:
 				laps.append(snappedf(car.time - start, 0.01))
 				start = car.time
-	print("Bot: laps %s, events %s" % [laps, count])
-	_check(laps.size() >= 3, "bot should finish 3 laps in 80 s")
-	_check(count.get("JUMP", 0) >= 3 and count.get("BOOST", 0) >= 3, "bot should jump and boost")
+	print("Bot, %s: laps %s, events %s" % [name, laps, count])
+	_check(laps.size() >= 3, name + " should finish 3 laps in 90 s")
+	_check(count.get("JUMP", 0) >= 3 and count.get("BOOST", 0) >= 3, name + " should jump and boost")
+	return (laps[0] + laps[1] + laps[2]) / 3.0 if laps.size() >= 3 else INF
 
 
 ## Air time comes from speed and slope alone.

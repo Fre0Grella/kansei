@@ -4,25 +4,41 @@ extends Node3D
 
 const CARS := 8
 const LOOK_AHEAD := Vector3(0.26, 0, 0.16) # Seconds of travel, across and up the screen.
-const CAMERA_OFFSET := Vector3(0, 38, 28)
+const CAMERA_OFFSET := Vector3(0, 45, 33)
 const PAINTS: Array[Color] = [
 	Color("8e1c17"), Color("b58a35"), Color("1f3f6b"), Color("c9c7c0"),
 	Color("2b5344"), Color("4b4358"), Color("9c5330"), Color("2b2d31"),
 ]
 const LEAVES: Array[Color] = [Color("5d6a35"), Color("6f7440"), Color("80693c"), Color("754e33")]
-const PAD := 58.0
+const VIVID := 1.15 # Saturation of every colour.
+const SKIDS := 6000 # Enough for 8 cars; the oldest mark is replaced after it has faded.
+const SKID_STEP := 1.5 # Metres.
+const SKID_CLOCK := 240.0 # Birth times wrap here: the phone stores them with 16 bits.
+const STATS: Array[Array] = [ # Label and how to read it from Tuning.
+	["SPEED", "top_speed"], ["ACCEL", "acceleration"], ["TURN", "turn_rate"],
+	["GRIP", "drift_grip"], ["BOOST", "boost_factor"], ["OFF-ROAD", "verge_factor"],
+]
+const AMBER := Color("eab22f")
+const RED := Color("d2452b")
 
 var track := Track.new()
-var tuning := Tuning.new()
+var tunings: Array[Tuning] = []
+var my_model := 0
+var show_stats := 8.0 # Seconds left.
 var cars: Array[CarState] = []
 var previous: Array[Vector4] = [] # x, height, z, heading one step ago
 var nodes: Array[Dictionary] = []
 var birds: Array[Node3D] = []
 var leaves: GPUParticles3D
+var skids := MultiMesh.new()
+var next_skid := 0
+var skid_material := ShaderMaterial.new()
 var taken: Array[Vector3] = [] # x, z, radius of placed props
 var camera := Camera3D.new()
 var focus := Vector3.ZERO
 var hud := Control.new()
+var font := FontVariation.new()
+var outline: PackedVector2Array # The track, for the map.
 
 var touches := {}
 var touched := false
@@ -36,11 +52,16 @@ var own_lap := true # False once the bot has driven part of this lap.
 
 func _ready() -> void:
 	_build_world()
+	_build_skids()
 	for i in CARS:
 		_build_car(i)
 	camera.fov = 40.0
 	add_child(camera)
 	focus = Vector3(cars[0].x, 0, cars[0].z)
+	font.base_font = ThemeDB.fallback_font
+	font.variation_embolden = 0.9
+	for i in track.count + 1:
+		outline.append(Vector2(track.xs[i % track.count], track.zs[i % track.count]))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -51,9 +72,14 @@ func _ready() -> void:
 
 # ---------- World ----------
 
+func _vivid(color: Color) -> Color:
+	color.s = minf(1.0, color.s * VIVID)
+	return color
+
+
 func _matte(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
+	m.albedo_color = _vivid(color)
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.roughness = 1.0
@@ -65,7 +91,7 @@ func _matte(color: Color) -> StandardMaterial3D:
 ## Car paint, glass and rims: they mirror the sky.
 func _glossy(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
+	m.albedo_color = _vivid(color)
 	m.metallic = 0.35
 	m.roughness = 0.32
 	return m
@@ -126,7 +152,7 @@ func _band(left: Vector2, right: Vector2, stripes: Array[Color] = [Color.WHITE],
 		for at: Array in [[i, left, start], [i, right, start], [j, right, metres], [j, left, metres]]:
 			var offset := _edge(at[0], at[1].x)
 			corners.append([_side(at[0], offset, at[1].y), Vector2(offset, at[2])])
-		st.set_color(stripes[i % stripes.size()])
+		st.set_color(_vivid(stripes[i % stripes.size()]))
 		for k: int in [0, 2, 1, 0, 3, 2]:
 			st.set_uv(corners[k][1])
 			st.add_vertex(corners[k][0])
@@ -158,7 +184,7 @@ func _build_world() -> void:
 	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_max_distance = 95.0
 	sun.shadow_opacity = 0.75
 	add_child(sun)
 
@@ -219,7 +245,7 @@ func _meadow() -> ArrayMesh:
 				var raised := face.map(func(v: Vector3) -> Vector3: return v + Vector3.UP * 3.0 * relief.get_noise_2d(v.x, v.z))
 				st.set_normal((raised[2] - raised[0]).cross(raised[1] - raised[0]).normalized())
 				for v: Vector3 in face:
-					st.set_color(Color("525e33").lerp(Color("7a724d"), clampf(0.4 + dryness.get_noise_2d(v.x, v.z), 0, 1)))
+					st.set_color(_vivid(Color("525e33").lerp(Color("7a724d"), clampf(0.4 + dryness.get_noise_2d(v.x, v.z), 0, 1))))
 					st.add_vertex(v)
 	return st.commit()
 
@@ -315,7 +341,8 @@ func _build_bird(rng: RandomNumberGenerator) -> void:
 # ---------- Cars ----------
 
 func _build_car(i: int) -> void:
-	var car := CarState.new(track, tuning)
+	tunings.append(Cars.tuning(Cars.LIST[i % Cars.LIST.size()]))
+	var car := CarState.new(track, tunings[i])
 	var normal := Vector2(-sin(car.heading), cos(car.heading))
 	var back := Vector2(cos(car.heading), sin(car.heading)) * -7.0 * (i / 2)
 	var side := normal * (3.0 if i % 2 else -3.0)
@@ -327,44 +354,92 @@ func _build_car(i: int) -> void:
 	cars.append(car)
 	previous.append(Vector4(car.x, 0, car.z, car.heading))
 
+	nodes.append(_build_model(Cars.LIST[i % Cars.LIST.size()], PAINTS[i]))
+
+
+func _build_model(model: Dictionary, paint: Color) -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
-	var body: Node3D = load("res://assets/cars/coupe.glb").instantiate()
-	body.position.z = -2.2
+	var middle: float = (model.axles.x + model.axles.y) / 2.0
+	var body: Node3D = load("res://assets/cars/%s.glb" % model.model).instantiate()
+	body.position.z = -middle
 	root.add_child(body)
-	_repaint(body, PAINTS[i])
+	_repaint(body, paint)
 	var wheels: Array[Node3D] = []
-	for z: float in [-1.38, 1.28]:
+	for axle: float in [model.axles.x, model.axles.y]:
 		for x: float in [-0.83, 0.83]:
 			var hub := Node3D.new()
-			hub.position = Vector3(x, 0.34, z)
+			hub.position = Vector3(x, model.wheel, axle - middle)
 			root.add_child(hub)
 			var wheel: Node3D = load("res://assets/cars/wheel.glb").instantiate()
 			wheel.rotation.y = PI if x < 0 else 0.0
-			_repaint(wheel, PAINTS[i])
+			wheel.scale = Vector3.ONE * model.wheel / 0.34
+			_repaint(wheel, paint)
 			hub.add_child(wheel)
 			wheels.append(hub)
-
-	var trails: Array[Node3D] = []
-	for x: float in [-0.83, 0.83]:
-		var trail := Trail3D.new()
-		trail.position = Vector3(x, 0.03, -1.38)
-		trail.lifetime = 2.5
-		trail.width = 0.26
-		trail.color = Color(0.08, 0.08, 0.1, 0.6)
-		trail.emitting = false
-		root.add_child(trail)
-		trails.append(trail)
-	nodes.append({
-		"root": root, "wheels": wheels, "trails": trails,
+	return {
+		"root": root, "wheels": wheels, "marks": [Vector3.INF, Vector3.INF], "radius": model.wheel,
 		"smoke": _particles(root, [Color(0.85, 0.85, 0.85, 0.42)], 60, 1.0, 1.9, Vector3(0, 0.3, -1.6)),
-		"jet": _particles(root, [Color(0.55, 0.72, 0.85, 0.7)], 36, 0.35, 0.8, Vector3(0, 0.4, -2.4)),
-		"flame": _particles(root, [Color("fff3b0"), Color("ff9a2e")], 24, 0.16, 0.6, Vector3(0, 0.4, -2.3)),
+		"jet": _particles(root, [Color(0.55, 0.72, 0.85, 0.7)], 36, 0.35, 0.8, Vector3(0, 0.45, -middle - 0.2)),
+		"flame": _particles(root, [Color("fff3b0"), Color("ff9a2e")], 24, 0.16, 0.6, Vector3(0, 0.45, -middle - 0.1)),
 		"dirt": _flakes(root, [Color("4c5a2b"), Color("6b5a45"), Color("4d4033")], 50, 0.7, 0.55, Vector3(0, 0.2, -1.5), 5.0),
 		"sparks": _burst(_flakes(root, [Color("fff3b0"), Color("ffb02e")], 22, 0.45, 0.28, Vector3(0, 0.6, 1.4), 11.0)),
 		"landing": _burst(_particles(root, [Color(0.58, 0.54, 0.47, 0.45)], 26, 0.7, 1.7, Vector3(0, 0.2, 0), 7.0, 85.0)),
 		"confetti": _burst(_flakes(root, PAINTS.slice(0, 7), 90, 1.8, 0.45, Vector3(0, 1.0, 2.0), 13.0)),
-	})
+	}
+
+
+## The player's next car. It keeps its place on the track; the best time starts again.
+func _change_car() -> void:
+	my_model = (my_model + 1) % Cars.LIST.size()
+	nodes[0].root.queue_free()
+	nodes[0] = _build_model(Cars.LIST[my_model], PAINTS[0])
+	tunings[0] = Cars.tuning(Cars.LIST[my_model])
+	best = 0.0
+	own_lap = false
+	show_stats = 6.0
+
+
+func _build_skids() -> void:
+	skid_material.shader = preload("res://sandbox/skid.gdshader")
+	skid_material.set_shader_parameter("clock", SKID_CLOCK)
+	var piece := PlaneMesh.new()
+	piece.size = Vector2.ONE
+	piece.material = skid_material
+	skids.transform_format = MultiMesh.TRANSFORM_3D
+	skids.use_custom_data = true
+	skids.mesh = piece
+	skids.instance_count = SKIDS
+	for i in SKIDS: # Hidden until used.
+		skids.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = skids
+	node.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(700, 40, 700))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## Lays tyre marks behind the rear wheels, one straight piece at a time.
+func _mark(node: Dictionary, drifting: bool) -> void:
+	for w in 2:
+		if not drifting:
+			node.marks[w] = Vector3.INF
+			continue
+		var at: Vector3 = node.wheels[w].global_position + Vector3.UP * (0.07 - node.radius)
+		var from: Vector3 = node.marks[w]
+		if from == Vector3.INF:
+			node.marks[w] = at
+		elif from.distance_to(at) >= SKID_STEP:
+			var along := at - from
+			var across := along.cross(Vector3.UP).normalized() * 0.26
+			skids.set_instance_transform(next_skid, Transform3D(Basis(across, Vector3.UP, along), (from + at) / 2.0))
+			skids.set_instance_custom_data(next_skid, Color(_skid_time(), 0, 0))
+			next_skid = (next_skid + 1) % SKIDS
+			node.marks[w] = at
+
+
+func _skid_time() -> float:
+	return fmod(Time.get_ticks_msec() / 1000.0, SKID_CLOCK)
 
 
 ## Parts named "paint" take the car's colour.
@@ -486,7 +561,7 @@ func _physics_process(_delta: float) -> void:
 			var bot := _bot(i)
 			steer = bot.x
 			boost = bot.y > 0.0
-		Driving.step(car, steer, boost, track, tuning)
+		Driving.step(car, steer, boost, track, tunings[i])
 		for event in car.events:
 			var effect: String = { CarState.Event.HIT: "sparks", CarState.Event.LAND: "landing", CarState.Event.LAP: "confetti" }.get(event, "")
 			if effect == "confetti" and i > 0:
@@ -508,7 +583,9 @@ func _physics_process(_delta: float) -> void:
 func _zone(at: Vector2) -> String:
 	var size := hud.size
 	var side := "L" if at.x < size.x * 0.4 else "R" if at.x > size.x * 0.6 else ""
-	if side == "" or at.y < size.y * 0.2:
+	if at.y < size.y * 0.2:
+		return "CAR" if side == "" else ""
+	if side == "":
 		return ""
 	return side if at.y > size.y * 0.68 else "N" + side
 
@@ -521,8 +598,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and not event.pressed:
 		touches.erase(event.index)
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
-		touched = true
 		var zone := _zone(event.position)
+		if zone == "CAR":
+			if event is InputEventScreenTouch:
+				_change_car()
+			return
+		touched = true
 		if zone.begins_with("N") and not str(touches.get(event.index, "")).begins_with("N"):
 			want_boost = true
 		touches[event.index] = zone
@@ -542,14 +623,15 @@ func _process(delta: float) -> void:
 		root.rotation = Vector3(pitch, PI / 2.0 - p.w, clampf(-car.slip * 0.14, -0.1, 0.1))
 		for w in 4:
 			var hub: Node3D = node.wheels[w]
-			hub.rotation = Vector3(hub.rotation.x + car.speed() * delta / 0.34, clampf(car.slip * 0.6, -0.5, 0.5) if w > 1 else 0.0, 0)
+			hub.rotation = Vector3(hub.rotation.x + car.speed() * delta / node.radius, clampf(car.slip * 0.6, -0.5, 0.5) if w > 1 else 0.0, 0)
 		var drifting := not car.in_air and absf(car.slip) > 0.15 and car.speed() > 12.0
 		node.smoke.emitting = drifting
 		node.jet.emitting = car.boost_left > 0.0
 		node.flame.emitting = car.boost_left > 0.0
 		node.dirt.emitting = car.off_road and not car.in_air and car.speed() > 10.0
-		for trail: Trail3D in node.trails:
-			trail.emitting = drifting
+		_mark(node, drifting)
+	skid_material.set_shader_parameter("now", _skid_time())
+	show_stats -= delta
 	for bird in birds:
 		var c: Vector4 = bird.get_meta("circle")
 		var a := c.w + Time.get_ticks_msec() * 0.00025
@@ -567,44 +649,74 @@ func _process(delta: float) -> void:
 	hud.queue_redraw()
 
 
-## Thin rings, barely visible until touched, plus lap, time and boost.
+## Faint arrows and nitro buttons that light up when touched, plus lap, times, map and boost.
 func _draw_hud() -> void:
 	var size := hud.size
 	var car := cars[0]
+	var ready := car.nitro >= 1.0 and car.boost_left == 0.0
 	for side: String in ["L", "R"]:
 		var d := -1.0 if side == "L" else 1.0
-		var steer := Vector2(size.x / 2 + d * (size.x / 2 - 110), size.y - 105)
-		var alpha := 0.6 if _pressed(side) else 0.2
-		hud.draw_arc(steer, PAD, 0, TAU, 48, Color(1, 1, 1, alpha), 2.5, true)
-		var tip := steer + Vector2(d * 12, 0)
-		hud.draw_polyline([tip - Vector2(d * 18, 20), tip, tip - Vector2(d * 18, -20)], Color(1, 1, 1, alpha), 4.0, true)
+		var at := Vector2(size.x / 2 + d * (size.x / 2 - 110), size.y - 95)
+		var arrow: PackedVector2Array = [Vector2(40, 0), Vector2(2, -34), Vector2(2, -14), Vector2(-34, -14), Vector2(-34, 14), Vector2(2, 14), Vector2(2, 34)]
+		hud.draw_colored_polygon(Transform2D(0, Vector2(d, 1), 0, at) * arrow, Color(1, 1, 1, 0.65 if _pressed(side) else 0.25))
+		var nitro := at - Vector2(0, 165)
+		var tone := Color(AMBER, 0.75) if ready else Color(1, 1, 1, 0.25)
+		if _pressed("N" + side):
+			tone.a = 1.0
+		hud.draw_circle(nitro, 36, Color(tone, tone.a * 0.3))
+		hud.draw_arc(nitro, 36, 0, TAU, 40, tone, 4.0, true)
+		_text("N", nitro + Vector2(-13, 13), 36, tone)
 
-		var nitro := steer - Vector2(0, 165)
-		var ready := car.nitro >= 1.0 and car.boost_left == 0.0
-		hud.draw_arc(nitro, PAD - 6, 0, TAU, 48, Color(1, 1, 1, 0.6 if _pressed("N" + side) else 0.2), 2.5, true)
-		hud.draw_string(ThemeDB.fallback_font, nitro + Vector2(-30, 12), "N", HORIZONTAL_ALIGNMENT_CENTER, 60, 34, Color(1, 1, 1, 0.7 if ready else 0.2))
-
-	# Boost bar: three slanted segments, bottom centre.
+	# Boost: full segments are amber, the one that is charging is red.
 	for n in 3:
-		var corner := Vector2(size.x / 2 - 186 + n * 126, size.y - 28)
+		var corner := Vector2(size.x / 2 - 159 + n * 108, size.y - 36)
 		var fill := clampf(car.nitro - n, 0.0, 1.0)
-		hud.draw_colored_polygon(_slanted(corner, 120), Color(0, 0, 0, 0.28))
-		if fill > 0.0:
-			hud.draw_colored_polygon(_slanted(corner, 120 * fill), Color("9fd3dc", 0.95 if fill == 1.0 else 0.5))
+		_pill(corner, 102, Color(1, 1, 1, 0.3))
+		if fill > 0.12: # Shorter than its own round ends otherwise.
+			_pill(corner, 102 * fill, AMBER if fill == 1.0 else RED)
 
-	_text("LAP %d" % lap, 52, 30)
-	_text(_clock(car.time - lap_start), 88, 34)
-	if best > 0.0:
-		_text("BEST " + _clock(best), 116, 20)
+	hud.draw_rect(Rect2(64, 20, 84, 84), RED)
+	_text("LAP", Vector2(84, 44), 20)
+	_text(str(lap), Vector2(106 - 13 * str(lap).length(), 94), 46)
+	hud.draw_rect(Rect2(148, 20, 178, 52), Color(0.1, 0.11, 0.14, 0.6))
+	_text(_clock(car.time - lap_start), Vector2(162, 58), 34)
+	hud.draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
+	_text("BEST " + (_clock(best) if best > 0.0 else "-:--.--"), Vector2(162, 95), 20)
+
+	# Tap the name to change car; its values show for a while.
+	var middle := size.x / 2
+	var tuning := tunings[0]
+	hud.draw_rect(Rect2(middle - 90, 20, 180, 36), Color(0.1, 0.11, 0.14, 0.6))
+	_text(Cars.LIST[my_model].name, Vector2(middle - 78, 46), 22)
+	hud.draw_colored_polygon([Vector2(middle + 66, 28), Vector2(middle + 78, 38), Vector2(middle + 66, 48)], AMBER)
+	if show_stats > 0.0:
+		hud.draw_rect(Rect2(middle - 90, 56, 180, 8 + 20 * STATS.size()), Color(0.1, 0.11, 0.14, 0.42))
+		for n in STATS.size():
+			var values := Cars.LIST.map(func(c: Dictionary) -> float: return Cars.tuning(c).get(STATS[n][1]))
+			var part: float = 0.25 + 0.75 * inverse_lerp(values.min(), values.max(), tuning.get(STATS[n][1]))
+			_text(STATS[n][0], Vector2(middle - 78, 76 + n * 20), 13)
+			hud.draw_rect(Rect2(middle, 66 + n * 20, 78, 8), Color(1, 1, 1, 0.25))
+			hud.draw_rect(Rect2(middle, 66 + n * 20, 78 * part, 8), AMBER)
+
+	# The whole track with every car on it, top right.
+	var to_map := Transform2D(0, Vector2.ONE * 0.6, 0, Vector2(size.x - 250, 14))
+	hud.draw_polyline(to_map * outline, Color(0.1, 0.11, 0.14, 0.5), 9.0, true)
+	hud.draw_polyline(to_map * outline, Color(1, 1, 1, 0.8), 4.0, true)
+	for i in range(CARS - 1, -1, -1):
+		var spot := to_map * Vector2(cars[i].x, cars[i].z)
+		hud.draw_circle(spot, 8.0 if i == 0 else 5.0, Color.WHITE)
+		hud.draw_circle(spot, 6.0 if i == 0 else 3.5, PAINTS[i])
 
 
-func _slanted(corner: Vector2, width: float) -> PackedVector2Array:
-	return [corner, corner + Vector2(10, -22), corner + Vector2(10 + width, -22), corner + Vector2(width, 0)]
+func _pill(corner: Vector2, width: float, color: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(8)
+	hud.draw_style_box(box, Rect2(corner, Vector2(width, 16)))
 
 
-func _text(text: String, y: float, font_size: int) -> void:
-	hud.draw_string_outline(ThemeDB.fallback_font, Vector2(76, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0, 0, 0, 0.35))
-	hud.draw_string(ThemeDB.fallback_font, Vector2(76, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.9))
+func _text(text: String, at: Vector2, font_size: int, color := Color.WHITE) -> void:
+	hud.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func _clock(seconds: float) -> String:

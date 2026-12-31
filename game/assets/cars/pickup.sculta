@@ -1,0 +1,11 @@
+# Pickup: high, open bed at the back. Front towards -y, tail at y=0. Axles are in game/src/cars.gd.
+def sec(w,b,m,h) = [(-w*0.9,b),(w*0.9,b),(w,m),(w*0.86,h),(-w*0.86,h),(-w,m)]
+def cab(w,b,t,r) = [(-w,b),(w,b),(r,t),(-r,t)]
+body = loft([(0,sec(0.96,0.44,0.80,1.14)),(3.6,sec(1.0,0.40,0.80,1.14)),(5.1,sec(0.94,0.44,0.76,1.02))]) | cut(cyl(0.48,0.5,8,axis=x), at=[(sx*0.95,0.42,d) for sx in [-1,1] for d in [1.05,4.1]]) | cut(box(1.44,0.60,1.85), at=(0,1.08,1.08)) | rot(90,0,0) | mat("paint",color=(0.6,0.15,0.1)) | flat()
+glass = loft([(2.12,cab(0.82,1.10,1.72,0.70)),(3.2,cab(0.82,1.10,1.74,0.70)),(3.95,cab(0.80,1.08,1.14,0.74))]) | rot(90,0,0) | mat("glass",color=(0.10,0.13,0.18)) | flat()
+roof = loft([(2.06,cab(0.73,1.70,1.81,0.66)),(3.3,cab(0.73,1.70,1.81,0.66))]) | rot(90,0,0) | mat("paint2",color=(0.6,0.15,0.1)) | flat()
+bar = box(1.56,0.12,0.70,at=(0,-2.06,1.42)) | mat("paint3",color=(0.6,0.15,0.1)) | flat()
+bed = box(1.42,1.84,0.05,at=(0,-1.08,0.80)) | mat("bed",color=(0.12,0.12,0.12)) | flat()
+trim = union([box(1.8,0.16,0.24,at=(0,-5.10,0.56)), box(1.8,0.14,0.20,at=(0,-0.02,0.56))]) | mat("trim",color=(0.06,0.06,0.07)) | flat()
+head = union([box(0.2,0.14,0.13,at=(sx*0.68,-5.05,0.84)) for sx in [-1,1]]) | mat("head",color=(1,0.97,0.85),emissive=(0.8,0.78,0.65)) | flat()
+tail = union([box(0.2,0.08,0.12,at=(sx*0.8,-0.02,0.92)) for sx in [-1,1]]) | mat("tail",color=(0.9,0.03,0.03),emissive=(0.7,0,0)) | flat()

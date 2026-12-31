@@ -1,3 +1,3 @@
 # One wheel, centred on the origin, axle along x, outer face towards +x.
-tyre = cyl(0.34,0.25,18,axis=x) | cut(cyl(0.235,0.4,18,axis=x)) | bevel(outer_rim,0.03) | mat("rubber",color=(0.03,0.03,0.035),roughness=0.9) | flat()
-rim = union([cyl(0.24,0.20,18,axis=x) | cut(cyl(0.205,0.12,18,axis=x),at=(0.07,0,0)), cyl(0.05,0.22,10,axis=x)] + [box(0.05,0.045,0.42,at=(0.075,0,0),rot=(a*36,0,0)) for a in range(5)]) | mat("rim",color=(0.72,0.74,0.77),metallic=0.8,roughness=0.3) | flat()
+tyre = cyl(0.34,0.24,10,axis=x) | mat("rubber",color=(0.05,0.05,0.055)) | flat()
+rim = cyl(0.20,0.27,6,axis=x) | mat("rim",color=(0.55,0.56,0.58)) | flat()
