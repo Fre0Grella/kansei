@@ -2,7 +2,9 @@ class_name Driving
 ## Moves a car by one fixed step. Design: docs/design/driving.md
 
 const DT := 1.0 / 120.0
-const GRAVITY := 140.0
+const GRAVITY := 25.0  ## Stronger than real, so jumps feel snappy.
+const MAX_STEP := 0.5  ## Higher steps in the ground stop the car.
+const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
 
 static func step(car: CarState, steer: float, boost: bool, track: Track, tuning: Tuning) -> void:
@@ -15,36 +17,26 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 		car.boost_left = tuning.boost_time
 		car.events.append(CarState.Event.BOOST)
 
-	var in_air := car.height > 0.0
 	var speed := car.speed()
 	var travel := atan2(car.vz, car.vx) if speed > 0.1 else car.heading
 
 	# The nose turns at once and travel follows late: that delay is the drift.
-	var turn := steer * tuning.turn_rate * minf(1.0, 0.35 + speed / 30.0) * (0.35 if in_air else 1.0)
+	var turn := steer * tuning.turn_rate * minf(1.0, 0.35 + speed / 30.0) * (0.35 if car.in_air else 1.0)
 	car.turn += (turn - car.turn) * _ease(12.0)
 	car.heading += car.turn * DT
 	car.slip = _wrap(car.heading - travel)
 
-	if not in_air:
-		travel += car.slip * _ease(tuning.grip)
+	if not car.in_air:
+		car.grip += (_wanted_grip(car, steer, tuning) - car.grip) * _ease(tuning.grip_change)
+		travel += car.slip * _ease(car.grip)
 		speed = _grounded_speed(car, speed, tuning)
 	car.vx = cos(travel) * speed
 	car.vz = sin(travel) * speed
-	car.x += car.vx * DT
-	car.z += car.vz * DT
-	if in_air:
-		_fall(car)
+	_move(car, track)
 
 	track.nearest(car.x, car.z, car.index)
 	car.off_road = track.near_distance > Track.WIDTH / 2.0
-	if not in_air and not car.off_road and tuning.jump_time > 0.0 \
-			and car.index < Track.RAMP and track.near_index >= Track.RAMP \
-			and track.near_index < Track.RAMP + 4:
-		car.climb = GRAVITY * tuning.jump_time / 2.0 * minf(1.0, speed / tuning.top_speed)
-		car.height = 0.001
-		car.events.append(CarState.Event.JUMP)
 	car.index = track.near_index
-
 	if track.near_distance > Track.LIMIT:
 		_hit_barrier(car, speed, track)
 
@@ -56,6 +48,12 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 			car.events.append(CarState.Event.LAP)
 
 
+static func _wanted_grip(car: CarState, steer: float, tuning: Tuning) -> float:
+	if steer != 0.0:
+		return tuning.drift_grip
+	return tuning.exit_grip if absf(car.slip) > 0.1 else tuning.planted_grip
+
+
 static func _grounded_speed(car: CarState, speed: float, tuning: Tuning) -> float:
 	var boosting := car.boost_left > 0.0
 	var target := tuning.top_speed * (tuning.boost_factor if boosting else 1.0) \
@@ -63,19 +61,43 @@ static func _grounded_speed(car: CarState, speed: float, tuning: Tuning) -> floa
 	var rate := tuning.acceleration * (2.0 if boosting else 1.0) if speed < target else 2.5
 	speed += (target - speed) * _ease(rate)
 	speed -= speed * tuning.drift_drag * absf(sin(car.slip)) * DT
+	speed -= GRAVITY * car.climb / maxf(speed, 1.0) * DT # Uphill slows, downhill speeds up.
 	var angle := absf(car.slip)
 	if angle > 0.15 and speed > tuning.top_speed * 0.3 and not car.off_road and car.charge_lock == 0.0:
 		car.nitro = minf(3.0, car.nitro + DT / tuning.seconds_per_segment * minf(1.2, angle / 0.5))
 	return speed
 
 
-static func _fall(car: CarState) -> void:
-	car.climb -= GRAVITY * DT
-	car.height += car.climb * DT
-	if car.height <= 0.0:
-		car.height = 0.0
-		car.climb = 0.0
-		car.events.append(CarState.Event.LAND)
+## Moves the car over the ground. It takes off by itself wherever the ground drops
+## away faster than gravity pulls the car down.
+static func _move(car: CarState, track: Track) -> void:
+	var x := car.x + car.vx * DT
+	var z := car.z + car.vz * DT
+	var ground := track.ground(x, z)
+	if ground - car.height > MAX_STEP: # The back of a ramp is a wall.
+		car.vx *= -0.3
+		car.vz *= -0.3
+		car.charge_lock = 0.5
+		car.events.append(CarState.Event.HIT)
+		return
+	car.x = x
+	car.z = z
+	var falling := car.climb - GRAVITY * DT
+	var height := car.height + falling * DT
+	if height > ground + 0.001:
+		if not car.in_air:
+			car.events.append(CarState.Event.JUMP)
+		car.in_air = true
+		car.climb = falling
+		car.height = height
+	else:
+		if car.in_air:
+			car.events.append(CarState.Event.LAND)
+			car.climb = 0.0
+		else:
+			car.climb = minf((ground - car.height) / DT, car.speed() * MAX_LAUNCH)
+		car.in_air = false
+		car.height = ground
 
 
 static func _hit_barrier(car: CarState, speed: float, track: Track) -> void:

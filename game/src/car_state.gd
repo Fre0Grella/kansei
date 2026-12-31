@@ -6,12 +6,14 @@ enum Event { BOOST, JUMP, LAND, HIT, LAP }
 
 var x: float
 var z: float
-var height := 0.0
+var height := 0.0      ## Above sea level, not above the ground.
+var in_air := false
 var vx := 0.0
 var vz := 0.0
 var climb := 0.0       ## Vertical speed.
 var heading: float     ## Never wrapped, so it can be interpolated.
 var turn := 0.0
+var grip: float
 var slip := 0.0        ## Angle between the nose and the direction of travel.
 var nitro := 0.0       ## Segments, 0 to 3.
 var boost_left := 0.0
@@ -23,7 +25,8 @@ var time := 0.0
 var events: Array[Event] = []
 
 
-func _init(track: Track) -> void:
+func _init(track: Track, tuning: Tuning) -> void:
+	grip = tuning.planted_grip
 	x = track.xs[index]
 	z = track.zs[index]
 	heading = track.direction(index)

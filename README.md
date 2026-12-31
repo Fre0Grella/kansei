@@ -6,11 +6,11 @@ An arcade drift racer for Android: steer, drift to charge nitro, chase your ghos
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Goals, structure, decision log, risks, glossary |
 | [docs/design/](docs/design/) | One design doc per module |
-| [prototype/index.html](prototype/index.html) | Browser prototype and driving-feel reference; open it, or add `#test` to run its bot test |
+| [prototype/index.html](prototype/index.html) | The first browser prototype; open it, or add `#test` to run its bot test |
 | [game/](game/) | Godot 4.8 project |
-| [game/assets/cars/](game/assets/cars/) | Sculta sources (`.sculta`) and exported models (`.glb`) |
+| [game/assets/](game/assets/) | Sculta sources (`.sculta`) and exported models (`.glb`) |
 
-Rebuild a car model with [Sculta](https://github.com/wrong-nebula/sculta) 0.6.0:
+Rebuild a model with [Sculta](https://github.com/wrong-nebula/sculta) 0.6.0:
 
 ```sh
 sculta eval --scene --out game/assets/cars/coupe.glb game/assets/cars/coupe.sculta
@@ -23,14 +23,7 @@ godot --headless --path game --import
 godot --headless --path game -s tests/run.gd
 ```
 
-After changing `step()` in the prototype, record its laps again with
-`node game/tests/record_replay.mjs`.
+## Try it on a phone
 
-## Performance spike
-
-Export the `spike-vulkan` and `spike-gl` presets, install each on the phone, let
-it run for 10 minutes, then read the results:
-
-```sh
-adb logcat -d -s godot | grep KANSEI_BENCH
-```
+`game/sandbox/` is a throwaway scene for driving feel and style. Export the
+`sandbox` preset, then `adb install -r build/kansei-sandbox.apk`.

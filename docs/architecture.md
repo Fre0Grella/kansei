@@ -11,7 +11,7 @@ best lap.
 
 | Quality goal | Target |
 | --- | --- |
-| Driving feel | Matches the [prototype](../prototype/index.html), which the owner approved |
+| Driving feel | Approved by the owner on the reference phone; started from the [prototype](../prototype/index.html) |
 | Smoothness | 60 FPS for 10 minutes, under 1% of frames over 20 ms, on the reference phone |
 | Response | Touch to visible steering under 80 ms |
 | Rhythm | Restart under 1 s, launch to driving under 15 s |
@@ -26,8 +26,7 @@ and purchases.
 - Reference phone: Realme 9 Pro+ (RMX3393: Dimensity 920, Mali-G68 MC4, 90 Hz screen, Android 14).
 - Works fully offline.
 - Original name, art, sounds and tracks. No real car brands or recognisable models.
-- Low-poly look: realistic car proportions, faceted surfaces, flat colours,
-  1,500 to 3,000 triangles per car.
+- Photorealistic colours and light on low-poly shapes; realistic car proportions.
 - Code and docs in English; the game ships in English and Italian.
 
 ## 3. Context (C4 level 1)
@@ -47,7 +46,6 @@ flowchart LR
   keeps the prototype's feel and makes it testable without a screen.
 - Simulation and presentation are separate: the view reads the car's state and
   never changes it.
-- Prove performance on the reference phone before building the game (section 9, R1).
 
 ## 5. Building blocks (C4 level 2)
 
@@ -67,10 +65,10 @@ An arrow means "uses".
 | Module | Responsibility | Design |
 | --- | --- | --- |
 | Driving | Moves a car by one fixed step: drift, nitro, jumps, barriers | [Implemented](design/driving.md) |
-| Track | Centreline, surface under a point, ramp, sectors | Not written; only what Driving needs exists |
+| Track | Centreline, surface under a point, ramp, sectors | [Draft](design/track.md) |
 | Race | Countdown, laps, ghost, restart | Not written |
 | Input | Turns touches into steering and nitro | Not written |
-| View | 3D scene, camera, effects, sound, HUD | Not written |
+| View | 3D scene, camera, effects, sound, HUD | [Draft](design/view.md), without sound |
 | Storage | Best lap and settings | Not written |
 
 ## 6. Runtime: one simulation step
@@ -111,25 +109,29 @@ key never enters the repository.
 
 | Date | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| 2026-12-31 | Godot 4.8, confirmed only if R1 passes | Free, MIT, text-based project, fits a small low-poly game | Unity 6 (fallback: stronger on Android and services, heavier to automate); Defold (more 3D to build ourselves); Unreal (too heavy); Three.js (web app) |
+| 2026-12-31 | Godot 4.8 | Free, MIT, text-based project, fits a small low-poly game | Unity 6 (fallback: stronger on Android and services, heavier to automate); Defold (more 3D to build ourselves); Unreal (too heavy); Three.js (web app) |
 | 2026-12-31 | Own car simulation | The approved feel already exists as about 80 lines | Engine vehicle physics: realistic, hard to tune to this feel |
 | 2026-12-31 | Sculta 0.6.0, pinned, for car models | Text sources, MIT, test coupe worked at 824 triangles | Blender: manual work, binary sources |
 | 2026-12-31 | Invented cars inspired by real categories | Avoids licensing | Real brands and models |
 | 2026-12-31 | Project name Kansei; the store title is still open | Japanese for inertia (慣性), as in the kansei drift technique; a homophone (感性) means feeling | Skrt: SKRR and Skrrt Racing already exist |
+| 2026-12-31 | Compatibility renderer (OpenGL) | Twice as fast as Vulkan on the reference phone | Mobile renderer (Vulkan) |
+| 2026-12-31 | Photorealistic colours on low-poly shapes | Owner's direction after seeing samples | Origami with paper patterns: too saturated, patterns without a reason |
+| 2026-12-31 | Open world with shortcuts | Owner's direction after the first drive | Closed track with barriers |
 
 ## 10. Risks and technical debt
 
 | ID | Risk | Response |
 | --- | --- | --- |
-| R1 | Godot 3D is too slow or stutters on mid-range phones | First task: one track, 8 cars of 3,000 triangles, shadows, smoke and trails on the reference phone, with both the Mobile and Compatibility renderers. If it misses the smoothness target after optimisation, repeat in Unity. **Status:** open. One-minute runs on 2026-12-31, phone at 11% battery with power saving on, so indicative only: Mobile (Vulkan) 27.8 FPS, 98% of frames over 20 ms; Compatibility (OpenGL) 55.8 FPS, 9.4% over 20 ms. Both froze once for over 3 s, cause unknown. Next: 10-minute runs, charged, power saving off |
+| R1 | Godot 3D is too slow on mid-range phones | **Accepted 2026-12-31.** One-minute runs with 8 cars, at 11% battery and power saving on: OpenGL 55.8 FPS, Vulkan 27.8. The owner finds OpenGL good enough for now. A freeze of over 3 s in the first minute is unexplained: check before release |
 | R2 | Sculta is weeks old and may break or vanish | Pinned version; exported models committed |
-| R3 | The feel is lost in the port | Replay test against the prototype, then a side-by-side drive |
+| R3 | The feel is lost in the port | Done: exact port first, then changes one at a time with the owner driving |
 | R4 | The feel is approved by one person only | Test with 5 people before adding content |
 | R5 | The store title is confused with Kansei Drift Racing (Steam), D96: Kansei (Steam) or Kansei Drifto (Google Play); KANSEI is also a registered US mark for car wheels | Choose a distinct store title and check trademarks before publishing; the Android package ID is permanent once published, so fix it then too |
 
-- `game/spike/` is throwaway code: delete it once R1 is decided.
-- Road edges fold over themselves on the inside of tight corners; the Track
-  design must handle this.
+- `game/sandbox/` is throwaway code to try feel and style: replace it with the View
+  and Race modules once their designs are approved.
+- Test APKs were built with Android build tools 35 standing in for 36. Install the
+  real SDK 36 before any release.
 
 ## 11. Glossary
 
@@ -140,6 +142,7 @@ key never enters the repository.
 | Grip | How fast the direction of travel catches up with the car's nose |
 | Nitro segment | One third of the nitro bar; one boost costs one segment |
 | Boost | The short speed gain from firing nitro |
-| Verge | Slow, drivable strip between the asphalt and the barrier |
+| Verge | Slow, drivable strip beside the road |
+| Key gate | Checkpoint that must be passed for a lap to count |
 | Sector | One eighth of the track; all must be passed in order for a lap to count |
 | Ghost | Replay of the player's best lap; it cannot be hit |

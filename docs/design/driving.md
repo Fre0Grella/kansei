@@ -1,14 +1,16 @@
 # Driving
 
-**Status:** approved 2026-12-31; implemented in [game/src](../../game/src/driving.gd). The feel test on the phone is still open.
+**Status:** approved 2026-12-31 and implemented in [game/src](../../game/src/driving.gd).
+Revised the same day after the first drive on the phone; the new values await a feel test.
 
-Ports the approved prototype to Godot without changing how it feels. The engine
+Started as an exact port of the prototype (0.008 mm apart after 80 s), then tuned
+from there: later and longer drifts, more speed, physical ramps. The engine
 choice and the use of our own simulation are in the
 [decision log](../architecture.md#9-decision-log).
 
 ## Goals and non-goals
 
-- Same handling as `step()` in [the prototype](../../prototype/index.html).
+- Easy to start a drift, satisfying to let it run out.
 - Runs without a scene, screen or sound, so tests can drive it.
 - Same inputs give the same lap, whatever the frame rate.
 - Not included: contact between cars, car upgrades, input handling, drawing.
@@ -27,7 +29,7 @@ static func step(car: CarState, steer: float, boost: bool,
 | `boost` | True only for the step in which nitro was tapped |
 | `CarState` | Position, height, velocity, heading, turn rate, slip, nitro (0 to 3), boost time left, charge lock, sector, time, events of the last step |
 | Events | `BOOST`, `JUMP`, `LAND`, `HIT`, `LAP` |
-| Needs from `Track` | For a point: nearest centreline point, distance, direction and sector; also the ramp position |
+| Needs from `Track` | For a point: nearest centreline point, distance, direction, sector and ground height |
 
 ## Design
 
@@ -37,7 +39,7 @@ the drift.
 ```mermaid
 flowchart LR
   A[Steering turns the nose] --> B[Slip grows]
-  B --> C[Grip pulls travel towards the nose]
+  B --> C[Grip pulls travel towards the nose:<br/>high when straight, lower when steering,<br/>lowest after letting go]
   B --> D[Nitro charges, some speed is lost]
   D --> E[Tap: one segment becomes a boost]
 ```
@@ -47,20 +49,20 @@ flowchart LR
 | Throttle | Always on; speed eases towards the current top speed |
 | Charging | Needs slip over 0.15 rad and 30% of top speed, on asphalt and on the ground |
 | Boost | Needs one full segment and no active boost |
+| Grip | Falls when steering starts, so the drift begins about 0.03 s later than in the prototype; stays low after release, so a slide lasts 1 s instead of 0.55 s |
+| Ground | The car follows the ground and takes off where the ground drops away faster than gravity pulls it down. Uphill slows it. Slopes steeper than 15% lift it without throwing it higher |
 | In the air | Steering at 35%, direction of travel fixed, no charging |
+| Steps over 0.5 m | Stop the car, like the back of a ramp |
 | Barrier | A scrape costs little speed, a head-on hit a lot; a hit blocks charging for 0.5 s |
 | Lap | Counts only if all 8 sectors were passed in order |
 
-Starting values, converted from the prototype at 0.1 m per unit:
+Values live in [tuning.gd](../../game/src/tuning.gd). The main ones:
 
-| Value | Start | Value | Start |
-| --- | --- | --- | --- |
-| Top speed | 52 m/s | Boost | x1.35 for 1.2 s |
-| Acceleration rate | 1.8 /s | Verge top speed | x0.6 |
-| Turn rate | 2.6 rad/s | Jump duration | 0.9 s |
-| Grip | 4 /s | Asphalt width | 21 m |
-| Speed lost drifting | 0.35 /s | Verge width | 8 m |
-| Drift per segment | 3 s | | |
+| Value | Prototype | Now |
+| --- | --- | --- |
+| Top speed | 52 m/s | 57 m/s |
+| Grip: straight / steering / after release | 4 / 4 / 4 per s | 20 / 3.3 / 2.1 per s |
+| Jump | Fixed 0.9 s | From speed and slope, gravity 25 m/s2 |
 
 `Track` searches only near the car's last position: searching the whole track,
 as the prototype does, costs too much with 8 cars on a phone. Coordinates are
@@ -76,12 +78,12 @@ prototype.
 
 ## Testing
 
-- **Replay:** record one lap of inputs and positions from the prototype, feed the
-  same inputs to the port, and require every position within 0.1 m and the same
-  events on the same steps. First result: 0.008 mm off after 80 s.
+- **Drift:** starts slightly later and slides out longer than with constant grip.
+- **Ramps:** more speed flies further, flat ground never launches, the back is a wall.
+- **Bot:** finishes 3 laps in 80 s, with jumps and boosts.
 - **Rules:** no charging in the air, nitro stays between 0 and 3, a skipped sector
   does not count as a lap.
-- **Feel:** the owner drives both versions on the reference phone.
+- **Feel:** the owner drives on the reference phone.
 
 ## Open questions
 

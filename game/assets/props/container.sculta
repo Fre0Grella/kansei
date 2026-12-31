@@ -1,0 +1,7 @@
+# 6 m container: walls and roof are folded like corrugated sheet.
+_n = 15
+_x = [-2.8+i*0.4 for i in range(_n)]
+shell = extrude2d([(_x[i], -1.06-0.14*(i%2)) for i in range(_n)] + [(_x[_n-1-i], 1.06+0.14*((_n-1-i)%2)) for i in range(_n)],0.2,2.35,plane="xy") | mat("leaf",color=(0.48,0.23,0.18)) | flat()
+roof = extrude2d([(-2.8,2.3),(2.8,2.3)] + [(_x[_n-1-i], 2.48+0.13*((_n-1-i)%2)) for i in range(_n)],-1.05,1.05,plane="xz") | mat("leaf2",color=(0.48,0.23,0.18)) | flat()
+frame = union([box(0.22,0.22,2.6,at=(sx*2.92,sy*1.13,1.38)) for sx in [-1,1] for sy in [-1,1]] + [box(5.7,0.18,0.2,at=(0,sy*1.15,z)) for sy in [-1,1] for z in [0.18,2.52]] + [box(0.2,2.2,0.2,at=(sx*2.93,0,z)) for sx in [-1,1] for z in [0.18,2.52]]) | mat("frame",color=(0.20,0.20,0.20)) | flat()
+doors = union([box(0.08,1.0,2.15,at=(2.9,sy*0.53,1.35)) for sy in [-1,1]] + [box(0.10,0.08,2.1,at=(2.99,y,1.35)) for y in [-0.75,-0.3,0.3,0.75]]) | mat("metal",color=(0.50,0.48,0.44)) | flat()
