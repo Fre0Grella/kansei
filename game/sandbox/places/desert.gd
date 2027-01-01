@@ -1,6 +1,8 @@
 extends "res://sandbox/world.gd"
 ## The red desert as it looks. Each place has its own script. Design: docs/design/desert.md
 
+var pumps: Array[Node3D] = [] # Oil pumps at work: each holds its beam, its rods and its cranks.
+
 
 func _map() -> Track:
 	return DesertTrack.new()
@@ -37,3 +39,19 @@ func _biomes(_at: Vector3) -> Dictionary:
 
 func _ground_color(_at: Vector3, _biome: Dictionary) -> Color:
 	return Color("a5794f")
+
+
+## The cranks turn, and the rods between them and the end of the beam make it nod.
+func _process(delta: float) -> void:
+	const END := Vector2(-3.2, 0.1) # Of the beam, from its bearing.
+	const CRANK := 0.9
+	super(delta)
+	for pump in pumps:
+		var turn := clock * 1.7 + pump.position.x
+		var tilt := -asin(sin(turn) * CRANK / -END.x)
+		var end := Vector2(0, 5.2) + END.rotated(tilt)
+		var pin := Vector2(END.x, 1.9) + Vector2.from_angle(turn) * CRANK
+		pump.get_child(0).rotation.z = tilt
+		pump.get_child(1).position = Vector3(end.x, end.y, 0)
+		pump.get_child(1).rotation.z = (pin - end).angle() + PI / 2.0
+		pump.get_child(2).rotation.z = turn

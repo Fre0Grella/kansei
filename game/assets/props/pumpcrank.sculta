@@ -1,0 +1,5 @@
+# Cranks of the oil pump with their weights, turn about the origin; the pin of the rods is at x = 0.9.
+def dcos(a)=cos(a*pi/180)
+def dsin(a)=sin(a*pi/180)
+arms = union([box(2.5,0.16,0.5,at=(0.1,sy*0.9,0)) for sy in [-1,1]] + [cyl(0.3,2.0,8,axis="y")]) | mat("steel",color=(0.25,0.25,0.25)) | flat()
+weights = union([extrude2d([(1.35*dcos(a),1.35*dsin(a)) for a in [115,140,165,195,220,245]],sy*1.12-0.16,sy*1.12+0.16,plane="xz") for sy in [-1,1]]) | mat("head",color=(0.43,0.25,0.20)) | flat()

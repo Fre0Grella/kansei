@@ -1,0 +1,2 @@
+# One metre of pipe with a radius of 1 m, through its origin along y: scaled to any run of pipe.
+p = cyl(1,1,8,axis="y") | rot(0,22.5,0) | mat("rust",color=(0.44,0.29,0.23)) | flat()

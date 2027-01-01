@@ -1,0 +1,7 @@
+# Where the big pipeline (pipedeck) goes into the ground: it bends down through a concrete block. Top of the grating at z = 0, pipe comes from +y.
+def ring(y,z,a)=[(3.1*cos(t),y-3.1*sin(t)*sin(a),z+3.1*sin(t)*cos(a)) for t in range(0,360,30)]
+p = union([cyl(3.1,1.6,16,axis="y",at=(0,-0.6,0),rot=(0,0,0)) | rot(a,0,0) | move(0,y,z) for (a,y,z) in [(0,0.3,-3.4),(18,-0.9,-3.55),(36,-2.1,-4.1),(54,-3.0,-5.0)]]) | mat("shirt",color=(0.53,0.48,0.40)) | flat()
+block = loft([(-9,[(-4.6,-7.2),(4.6,-7.2),(4.6,-0.6),(-4.6,-0.6)]),(-4.2,[(-4.3,-6.6),(4.3,-6.6),(4.3,-1.2),(-4.3,-1.2)]),(-3.8,[(-4.0,-6.3),(4.0,-6.3),(4.0,-1.5),(-4.0,-1.5)])]) | mat("concrete",color=(0.52,0.49,0.44)) | flat()
+plate = union([box(6.4,8.0,0.14,at=(0,-4.0,-0.07))] + [box(6.1,0.16,0.1,at=(0,-7.5+k,0)) for k in range(0,8)]) | mat("grate",color=(0.40,0.38,0.35)) | flat()
+beams = union([box(0.3,8,0.5,at=(sx*2.9,-4,-0.35)) for sx in [-1,1]] + [box(0.3,0.3,4.0,at=(sx*2.9,y,-2.1)) for sx in [-1,1] for y in [-5.6]]) | mat("steel",color=(0.25,0.25,0.25)) | flat()
+edge = union([box(0.28,8,0.2,at=(sx*3.11,-4,-0.06)) for sx in [-1,1]]) | mat("yellow",color=(0.62,0.51,0.32)) | flat()

@@ -29,6 +29,15 @@ const SOLID := {
 	"wagon": [Vector3(-1.3, 0, 1.4), Vector3(1.3, 0, 1.4)], "tractor": [Vector3(-0.6, 0, 1.2), Vector3(1, 0, 0.9)],
 	"shrine": [Vector3(0, 0, 0.9)], "logs": [Vector3(0, -4.5, 2.4), Vector3(0, 0, 2.4), Vector3(0, 4.5, 2.4)], "camp": [Vector3(-1.8, -1.5, 2.2)], "hide": [Vector3(0, 0, 2.0)],
 	"leaner": [Vector3(0, 0, 1.2), Vector3(4.2, -0.9, 0.7)], "arch": [Vector3(-7.6, 0, 0.9), Vector3(7.6, 0, 0.9)],
+	# Oil field, railway and mesa.
+	"pumpjack": [Vector3(-4.6, 0, 1.3), Vector3(-2.6, 0, 1.3), Vector3(0, 0, 1.5), Vector3(3.7, 0, 0.9)],
+	"oiltank": [Vector3(0, 0, 4.7)], "separator": [Vector3(-3.3, 0, 1.9), Vector3(0, 0, 1.9), Vector3(3.3, 0, 1.9)],
+	"flare": [Vector3(0, 0, 1.9)], "piperack": [Vector3(-13, 0, 1.3), Vector3(13, 0, 1.3)],
+	"oillorry": [Vector3(-4.2, 0, 1.3), Vector3(-1.7, 0, 1.3), Vector3(1, 0, 1.3), Vector3(4.2, 0, 1.2)],
+	"tankwagon": [Vector3(0, -4, 1.6), Vector3(0, -1.4, 1.6), Vector3(0, 1.4, 1.6), Vector3(0, 4, 1.6)],
+	"diesel": [Vector3(0, -4, 1.6), Vector3(0, -1.4, 1.6), Vector3(0, 1.4, 1.6), Vector3(0, 4, 1.6)],
+	"crossing": [Vector3(0, 0, 0.7)], "loadingrack": [Vector3(0, -6.4, 1), Vector3(0, 0, 1), Vector3(0, 6.4, 1)],
+	"derrick": [Vector3(0, 0, 5.2), Vector3(0, 6.5, 2.4)], "valve": [Vector3(0, 0, 0.9)], "barrelspill": [Vector3(0, 0, 1.1)], "pipefoot": [Vector3(0, 0, 0.7)],
 }
 const HOUSE_PAINT := {
 	"house": [{ "wall": Color("b5ab95"), "roof": Color("6b382b") }, { "wall": Color("a08a62"), "roof": Color("4b4a4c"), "plank": Color("6e5238") }],

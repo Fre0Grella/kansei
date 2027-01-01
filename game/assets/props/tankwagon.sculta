@@ -1,0 +1,6 @@
+# Railway tank wagon, 11 m along y with its buffers, rails 1.5 m apart; stands on the rail.
+tank = union([cyl(1.45,8.8,12,axis="y",at=(0,0,2.75)), cyl(1.15,9.3,12,axis="y",at=(0,0,2.75))]) | mat("shirt",color=(0.21,0.20,0.19)) | flat()
+bands = union([cyl(1.52,0.16,12,axis="y",at=(0,y,2.75)) for y in [-3.4,-1.2,1.2,3.4]] + [cyl(0.6,0.55,8,at=(0,0,4.3)), cyl(0.68,0.14,8,at=(0,0,4.6))]) | mat("band",color=(0.39,0.28,0.23)) | flat()
+frame = union([box(2.5,10.2,0.3,at=(0,0,1.1))] + [box(1.9,0.4,0.8,at=(0,y,1.5)) for y in [-3.2,3.2]] + [box(2.3,2.6,0.25,at=(0,y,0.72)) for y in [-3.3,3.3]] + [cyl(0.2,0.5,6,axis="y",at=(sx*0.8,sy*5.3,1.05)) for sx in [-1,1] for sy in [-1,1]] + [box(0.3,0.9,0.3,at=(0,sy*5.3,0.95)) for sy in [-1,1]]) | mat("steel",color=(0.27,0.25,0.23)) | flat()
+wheels = union([cyl(0.45,1.75,8,axis="x",at=(0,y,0.45)) for y in [-4.1,-2.5,2.5,4.1]]) | mat("iron",color=(0.33,0.25,0.21)) | flat()
+rails = union([box(0.5,7.8,0.07,at=(sx*0.75,0,4.24)) for sx in [-1,1]] + [box(0.06,7.8,0.06,at=(sx*1.02,0,4.9)) for sx in [-1,1]] + [box(0.06,0.06,0.75,at=(sx*1.02,y,4.55)) for sx in [-1,1] for y in [-3.8,0,3.8]] + [box(0.06,0.06,3.2,at=(1.6,y,2.7)) for y in [-0.25,0.25]] + [box(0.06,0.5,0.06,at=(1.6,0,1.4+k*0.45)) for k in range(0,7)]) | mat("rail",color=(0.61,0.56,0.48)) | flat()

@@ -1,0 +1,3 @@
+# Walking beam of the oil pump, turns about its origin. Its head is an arc of 3.7 m, so the rope hangs straight.
+beam = union([box(6.3,0.5,0.14,at=(-0.2,0,0.5)), box(6.3,0.5,0.14,at=(-0.2,0,0.02)), box(6.3,0.16,0.5,at=(-0.2,0,0.26)), box(0.3,0.7,0.5,at=(-3.2,0,0.1)), cyl(0.2,0.9,8,axis="y",at=(0,0,0))]) | mat("shirt",color=(0.54,0.43,0.27)) | flat()
+head = extrude2d([(2.5,-0.1),(3.0,-0.95),(3.48,-1.27),(3.64,-0.64),(3.7,0),(3.64,0.64),(3.5,1.2),(2.55,0.7)],-0.32,0.32,plane="xz") | mat("head",color=(0.43,0.25,0.20)) | flat()

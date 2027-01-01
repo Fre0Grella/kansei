@@ -1,0 +1,7 @@
+# Three metres (y) of the big pipeline that cars drive on: 6.5 m wide at the top of its grating, which is at z = 0.
+def rib(x)=box(0.14,3,0.24,at=(x,0,-0.13))
+pipe1 = cyl(3.1,3,16,axis="y",at=(0,0,-3.4)) | mat("shirt",color=(0.53,0.48,0.40)) | flat()
+ring = union([cyl(3.28,0.22,16,axis="y",at=(0,dy,-3.4)) for dy in [-0.16,0.16]]) | mat("band",color=(0.39,0.28,0.23)) | flat()
+grate = union([box(6.1,3,0.08,at=(0,0,-0.06))] + [box(6.1,0.16,0.1,at=(0,y,0)) for y in [-1,0,1]]) | mat("grate",color=(0.40,0.38,0.35)) | flat()
+ribs = union([rib(x) for x in [-2.9,-1.0,1.0,2.9]] + [tube([(sx*3.0,0.75,-0.2),(sx*2.75,0.75,-1.9)],r=0.09,segs=4) for sx in [-1,1]]) | mat("steel",color=(0.25,0.25,0.25)) | flat()
+edge = union([box(0.28,3,0.2,at=(sx*3.11,0,-0.06)) for sx in [-1,1]]) | mat("yellow",color=(0.62,0.51,0.32)) | flat()

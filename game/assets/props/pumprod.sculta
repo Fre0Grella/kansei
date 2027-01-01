@@ -1,0 +1,2 @@
+# Pair of rods from the beam of the oil pump (origin) down to its cranks.
+r = union([box(0.16,0.14,3.35,at=(0,sy*0.68,-1.68)) for sy in [-1,1]] + [cyl(0.17,1.55,6,axis="y",at=(0,0,0)), cyl(0.17,1.7,6,axis="y",at=(0,0,-3.3))]) | mat("rail",color=(0.61,0.57,0.49)) | flat()
