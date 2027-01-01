@@ -96,7 +96,7 @@ func _begin(stage: int) -> void:
 			host._press("START RACE")
 		5:
 			for game in _games:
-				_check(game.cars.size() == 3 and game.controls.touched, "everybody should drive in the same race")
+				_check(game.cars.size() == 3, "everybody should drive in the same race")
 				for i in 3:
 					var there := _find(host, game.rivals[i].id)
 					_check(game.cars[i].pose() == host.cars[there].pose() and game.slots[i] == host.slots[there], "all should see the same grid, cars and paints")

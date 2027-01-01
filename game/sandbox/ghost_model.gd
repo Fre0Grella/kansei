@@ -1,5 +1,5 @@
 extends "res://sandbox/car_model.gd"
-## The car of a ghost: one pale colour that can be seen through, with the flame of its nitro but without smoke, marks or shadow.
+## The car of a ghost: one pale colour that can be seen through, its nitro flame too, but without smoke, marks or shadow.
 
 const COLOR := Color("73859c")
 const OPACITY := 0.34
@@ -11,6 +11,7 @@ func _init(model: Dictionary) -> void:
 	super(model, COLOR)
 	mist.albedo_color = COLOR
 	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame.material_override = mist
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		part.material_override = mist
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

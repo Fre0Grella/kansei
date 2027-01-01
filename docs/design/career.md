@@ -18,7 +18,6 @@ Races against bots, where the player learns the maps and earns the first cars.
 | --- | --- |
 | Races | Five on each track, 3 laps against the usual 7 bots. They are all alike until there are more kinds of bots |
 | Going on | Finishing in the first three opens the next race on that track, also straight from the results |
-| Autopilot | A race that the player never touched opens nothing |
 | Repeating | Open races can always be driven again |
 | Memory | On the phone |
 

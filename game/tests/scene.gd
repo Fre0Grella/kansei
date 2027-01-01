@@ -17,6 +17,7 @@ func _init() -> void:
 	_game = load("res://sandbox/sandbox.tscn").instantiate()
 	DirAccess.remove_absolute(SETTINGS)
 	_game.settings_path = SETTINGS
+	_game.autopilot = true
 	root.add_child(_game)
 
 
@@ -185,7 +186,7 @@ func _test_ghost() -> void:
 	_check(_game.recording.laps.size() == 1 and _game.recording.laps[0] == _game.race.best_laps[0], "the end of a lap should be kept for the ghost")
 	for drive: Array in [[false, 40.0, INF], [true, 50.0, 50.0], [true, 60.0, 50.0], [true, 45.0, 45.0]]:
 		_game._press("RESTART")
-		_game.controls.touched = drive[0]
+		_game.autopilot = not drive[0]
 		_game.recording.record(0.0, Vector4(1, 2, 3, 4), true)
 		_game.recording.laps.append_array([20.0, 41.0])
 		_finish(drive[1])
@@ -197,7 +198,6 @@ func _test_ghost() -> void:
 	_game._use(other)
 	_game._press("RESTART")
 	_check(_game.ghost.time == 45.0 and _game.ghost.car == car and _game.ghost_model != null, "the ghost should also drive against another car")
-	_game.controls.touched = true
 	_game.recording.record(0.0, Vector4(1, 2, 3, 4), false)
 	_finish(44.0)
 	_game._use(car)
@@ -224,7 +224,7 @@ func _test_career() -> void:
 	_check("1" in _game.controls.buttons() and "2" not in _game.controls.buttons(), "only the first race should be open")
 	_game._press("1")
 	_check(_game.cars.size() == _game.CARS and _game.ghost_model == null, "a career race should be against bots, without a ghost")
-	_game.controls.touched = true
+	_game.autopilot = false
 	for n: int in [1, 2, 3]:
 		_game.race.finishes[n] = 90.0
 	_finish(100.0)

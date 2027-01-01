@@ -8,7 +8,7 @@ const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const GREEN := Color("7fd069")
 const DARK := Color(0.1, 0.11, 0.14, 0.6)
-const SPLIT_TIME := 2.0 # Seconds the gap to the ghost stays on the screen.
+const SPLIT_TIME := 3.0 # Seconds the gap to the ghost stays on the screen.
 const STATS: Array[Array] = [ # Label and how to read it from Tuning.
 	["SPEED", "top_speed"], ["ACCELERATION", "acceleration"], ["TURN", "turn_rate"],
 	["GRIP", "drift_grip"], ["BOOST", "boost_factor"], ["OFF-ROAD", "verge_factor"],
@@ -268,8 +268,9 @@ static func _lap_time(laps: PackedFloat64Array, n: int) -> float:
 	return INF if n >= laps.size() else laps[n] - (laps[n - 1] if n else 0.0)
 
 
-## Shortly after each lap of a time trial: the gap to the ghost since the start. It bounces in and fades out.
+## Shortly after each lap of a time trial: the gap to the ghost since the start. It bounces in, fades to faint and back twice, and fades out.
 func _draw_split() -> void:
+	const BREATH := 0.92 # Seconds. Two and a half fit after the bounce.
 	var laps: PackedFloat64Array = game.recording.laps
 	var n := laps.size() - 1
 	if n < 0 or n >= game.ghost.laps.size() or race.time - laps[n] > SPLIT_TIME:
@@ -277,7 +278,8 @@ func _draw_split() -> void:
 	var age := race.time - laps[n]
 	var other: float = game.ghost.laps[n]
 	var grown: float = Tween.interpolate_value(0.3, 0.7, minf(age, 0.7), 0.7, Tween.TRANS_ELASTIC, Tween.EASE_OUT)
-	var alpha := minf(age * 10.0, 1.0) * (1.0 - smoothstep(SPLIT_TIME - 0.5, SPLIT_TIME, age))
+	var faintest := 0.2 if age < SPLIT_TIME - BREATH / 2.0 else 0.0 # The last breath goes out.
+	var alpha := minf(age * 10.0, 1.0) * lerpf(faintest, 1.0, 0.5 + 0.5 * cos(maxf(0.0, age - 0.7) * TAU / BREATH))
 	var gap := _gap(laps[n], other)
 	var text := "%s 0%s" % [gap[0], _clock(absf(gap.to_float()))]
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 48.0

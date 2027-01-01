@@ -8,7 +8,6 @@ const ENTRIES: Array[String] = ["CAREER", "SINGLE RACE", "TIME TRIAL", "MULTIPLA
 var game: Node3D
 var touches := {}
 var swipe_from := {} # Finger -> where it touched the screen outside a button.
-var touched := false # The player has taken the wheel.
 var want_boost := false
 
 
@@ -153,7 +152,6 @@ func _input(event: InputEvent) -> void:
 		if zone == "":
 			touches.erase(event.index)
 			return
-		touched = true
 		if zone.begins_with("N") and not str(touches.get(event.index, "")).begins_with("N"):
 			want_boost = true
 		touches[event.index] = zone
@@ -168,13 +166,11 @@ func _key(key: Key, down: bool) -> void:
 	elif key == KEY_ESCAPE:
 		game._go_back()
 	elif side != "" and _is_driving():
-		touched = true
 		touches[key] = side
 	elif side != "" and game.mode == game.Mode.TRACKS:
 		var names: Array = game.TRACKS.keys()
 		game.chosen = names[posmod(names.find(game.chosen) + (1 if side == "R" else -1), names.size())]
 	elif key == KEY_SPACE and _is_driving():
-		touched = true
 		want_boost = true
 	else:
 		var shown := buttons()

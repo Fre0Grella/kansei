@@ -1,7 +1,7 @@
 extends Node3D
 ## The game on the screen: menu, garage, choice of track, career, free play, race and multiplayer, with input, cars and camera.
 ## The tracks are in TRACKS, the training ground in places/training.gd, what is drawn over them in hud.gd. Design: docs/design/menu.md
-## In a race the player car drives itself until the screen is touched, and again after the finish.
+## In a race the player car drives itself only after the finish.
 
 enum Mode { MENU, GARAGE, TRACKS, CAREER, DRIVE, RACE, GAMES, LOBBY }
 
@@ -41,6 +41,7 @@ var my_paints: Array[int] = [] # One for each car.
 var shown_model := 0 # In the garage.
 var slide := 0.0 # Metres from the pose of the car that enters the garage.
 var mode := Mode.MENU
+var autopilot := false # For the tests: the player's car drives itself and nothing it does is kept.
 var yard := randi() % TrainingGround.STARTS.size() # Where the car waits; another one after every race.
 var settings_path := "user://settings.cfg"
 var language := "" # Empty until the player chooses one.
@@ -66,7 +67,7 @@ var tyre_marks := TyreMarks.new()
 var camera := ViewCamera.new()
 var controls := Controls.new()
 var hud := Hud.new()
-var best: Dictionary[String, float] = {} # Lap of the player with this car on each track, over all races. Laps of the autopilot do not count.
+var best: Dictionary[String, float] = {} # Lap of the player with this car on each track, over all races.
 
 
 func _ready() -> void:
@@ -297,7 +298,6 @@ func _start_shared_race(ids: Array[int]) -> void:
 	var grid: Array[int] = []
 	grid.assign(rivals.map(func(rival: Rival) -> int: return ids.find(rival.id)))
 	_line_up(rivals.size(), grid)
-	controls.touched = true # Nobody meets an autopilot that looks like a person.
 
 
 func _line_up(count: int, grid: Array[int] = []) -> void:
@@ -314,7 +314,6 @@ func _line_up(count: int, grid: Array[int] = []) -> void:
 	models[0].warm_up(true)
 	camera.focus = Vector3(cars[0].x, cars[0].height, cars[0].z)
 	controls.release()
-	controls.touched = false
 	_pause(false)
 
 
@@ -332,9 +331,9 @@ func _call_ghost(on: bool) -> void:
 		add_child(ghost_model)
 
 
-## Keeps the best time trial and the way through the career. Drives of the autopilot do not count.
+## Keeps the best time trial and the way through the career.
 func _keep_result() -> void:
-	if not controls.touched:
+	if autopilot:
 		return
 	if event == "TIME TRIAL" and race.finishes[0] < ghost.time:
 		recording.time = race.finishes[0]
@@ -391,7 +390,7 @@ func _physics_process(delta: float) -> void:
 		var car := cars[i]
 		previous[i] = car.pose()
 		var wish: Vector2 # Steering, nitro.
-		if mode == Mode.DRIVE or i == 0 and controls.touched and not race.has_finished(0):
+		if mode == Mode.DRIVE or i == 0 and not autopilot and not race.has_finished(0):
 			wish = Vector2(controls.steering(), float(controls.take_boost()))
 		elif i > 0 and rivals and rivals[i]:
 			wish = Vector2(rivals[i].steer, 0.0)
@@ -410,7 +409,7 @@ func _physics_process(delta: float) -> void:
 		return
 	Driving.touch(cars, track)
 	if CarState.Event.LAP in cars[0].events and not race.has_finished(0):
-		if controls.touched:
+		if not autopilot:
 			best[chosen] = minf(best.get(chosen, INF), race.lap_time(0))
 	var racing := not race.has_finished(0)
 	race.close_laps(cars.slice(0, 1) if rivals else cars, track) # The other phones count their own.

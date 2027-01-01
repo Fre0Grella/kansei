@@ -32,7 +32,6 @@ stateDiagram-v2
 | Cars | Everyone drives the one in use in the garage |
 | Grid | Drawn by lot before each race |
 | Bots | None |
-| Before the first touch | The car goes straight on: no autopilot that looks like a person |
 | Pause | Only covers the screen: the race goes on |
 | Someone leaves | Their car disappears. After the finish it stays in the results and drives itself |
 | The host leaves | The game ends for all |
