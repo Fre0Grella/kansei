@@ -13,6 +13,7 @@ uniform vec3 gravel : source_color = vec3(0.43, 0.395, 0.335);
 uniform vec3 stone : source_color = vec3(0.51, 0.482, 0.431);
 uniform vec3 joint : source_color = vec3(0.365, 0.341, 0.306);
 uniform vec3 concrete : source_color = vec3(0.46, 0.45, 0.425);
+uniform vec4 sand : source_color = vec4(0.0); // Blown over the edges of the asphalt; alpha says how much, and how worn the paint is.
 
 // A zigzag between -1 and 1: broken edges without a texture.
 float zigzag(float x) {
@@ -66,8 +67,13 @@ void fragment() {
 			color = mod(floor(UV.x / 1.4) + floor(UV.y / 1.4), 2.0) < 1.0 ? paint : asphalt * 0.4;
 		} else if (UV2.y + 0.1 * torn > 0.22) {
 			color = mix(color, dirt, 0.3); // Dust, and the paint is worn off.
-		} else if (dash || border) {
+		} else if ((dash || border) && random(vec2(floor(UV.y / 0.6), sign(UV.x))) >= sand.a * 0.35) {
 			color = paint;
+		}
+		// Tongues of sand with a thinner seam, different on each side.
+		float bare = half_width - across - sand.a * (1.1 + 1.3 * zigzag(UV.y / 41.0 + 0.3 * sign(UV.x)) + 0.55 * zigzag(UV.y / 9.3) + 0.2 * zigzag(UV.y / 2.7));
+		if (sand.a > 0.0 && bare < 0.7) {
+			color = mix(color, sand.rgb, bare < 0.0 ? 1.0 : 0.4);
 		}
 	}
 	ALBEDO = color;

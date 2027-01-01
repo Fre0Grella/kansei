@@ -53,6 +53,10 @@ const SOLID := {
 	"caravan": [Vector3(-1.6, 0, 1.3), Vector3(0, 0, 1.3), Vector3(1.6, 0, 1.3)], "adobe": [Vector3(-1.6, 0, 3.2), Vector3(3.1, -0.5, 2.3)], "parasol": [Vector3(0, 0, 0.6)],
 	"kiosk": [Vector3(-1.9, 0, 0.8), Vector3(0, 0, 0.8), Vector3(1.7, 0, 0.8)],
 	"ghoststation": [Vector3(-1.5, -2.8, 2.6), Vector3(2.5, -2.8, 2.6), Vector3(-0.9, 4.3, 0.6), Vector3(1.5, 4.3, 0.6), Vector3(-3.6, 1.3, 0.3), Vector3(-3.6, 4.5, 0.3), Vector3(3.8, 1.3, 0.3), Vector3(3.8, 4.5, 0.3), Vector3(-5.7, 3.6, 0.5)],
+	# Desert.
+	"saguaro": [Vector3(0, 0, 0.6)], "joshua": [Vector3(0, 0, 0.5)], "snag": [Vector3(0, 0, 0.4)],
+	"boulder": [Vector3(-0.7, 0, 1.4), Vector3(0.7, 0, 1.4)], "hoodoo": [Vector3(0, 0, 1.9)], "rubble": [Vector3(-0.9, 0, 1.3), Vector3(1.4, 0, 1.2)],
+	"ledge": [Vector3(-3, 0, 1.7), Vector3(0, 0, 1.7), Vector3(2.8, 0, 1.7)], "stonearch": [Vector3(-16, 0, 3.3), Vector3(15.8, 0, 3.1)],
 }
 const HOUSE_PAINT := {
 	"house": [{ "wall": Color("b5ab95"), "roof": Color("6b382b") }, { "wall": Color("a08a62"), "roof": Color("4b4a4c"), "plank": Color("6e5238") }],
@@ -66,7 +70,11 @@ var track := _map()
 var outline: PackedVector2Array # The track, for the road and the map.
 var birds: Array[Node3D] = []
 var clock := 0.0
-var rock_tint := Color.WHITE # Of the layers in bare rock.
+var rock_layers := PackedVector3Array([ # Of bare rock, from below, in linear colours.
+	Vector3(0.47, 0.40, 0.31), Vector3(0.42, 0.355, 0.28), Vector3(0.50, 0.43, 0.33), Vector3(0.445, 0.385, 0.315),
+	Vector3(0.47, 0.40, 0.31), Vector3(0.42, 0.355, 0.28), Vector3(0.50, 0.43, 0.33), Vector3(0.445, 0.385, 0.315),
+])
+var road_look: Dictionary[String, Color] = {} # Uniforms of the road shader that differ from the valley.
 var taken: Array[Vector2] = [] # Placed props.
 var road_gaps := PackedFloat32Array() # Metres from each ground point to the road edge, at most FAR.
 var biomes := {} # Ground point (column, row) -> what _biomes() says there.
@@ -178,6 +186,8 @@ func _build_land(trail: Color) -> void:
 	_build_ground()
 	var road := ShaderMaterial.new()
 	road.shader = preload("res://sandbox/road.gdshader")
+	for part in road_look:
+		road.set_shader_parameter(part, road_look[part])
 	var middle := PackedVector2Array(outline)
 	_add_mesh(_way(middle, track.halves + PackedFloat64Array([track.halves[0]]), 0.1), road)
 	middle = PackedVector2Array(track.path.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.y)))
@@ -245,7 +255,7 @@ func _build_ground() -> void:
 	_measure_road_gaps()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://sandbox/ground.gdshader")
-	material.set_shader_parameter("rock_tint", rock_tint)
+	material.set_shader_parameter("layers", rock_layers)
 	for left in range(-OUTSIDE, track.columns + OUTSIDE, CHUNK):
 		for top in range(-OUTSIDE, track.rows + OUTSIDE, CHUNK):
 			var points: Array[Vector3] = []
@@ -525,7 +535,7 @@ func _scatter(prop: String, amount: int, rng: RandomNumberGenerator, small: floa
 			continue
 		if track.is_way(x, z, clearance) or room > 0.0 and taken.any(func(o: Vector2) -> bool: return o.distance_squared_to(Vector2(x, z)) < room * room):
 			continue
-		if prop in ["tree", "pine"] and minf(_road_gap(x, z - 5.0), _road_gap(x, z - 9.0)) < 1.0: # It would hide the road.
+		if prop in ["tree", "pine", "saguaro", "joshua"] and minf(_road_gap(x, z - 5.0), _road_gap(x, z - 9.0)) < 1.0: # It would hide the road.
 			continue
 		if room > 0.0 and track.is_landing(x, z):
 			continue

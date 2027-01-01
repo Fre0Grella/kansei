@@ -1,0 +1,5 @@
+# Balanced rock, 7 m tall: a wide cap on a thin worn neck.
+def ring(r,t)=[(r*(1+0.1*sin(a*2+t))*cos(a),r*(0.86+0.1*sin(a*3+t))*sin(a)) for a in [0.26,1.01,1.75,2.48,3.23,3.98,4.71,5.55]]
+stone = union([loft([(-0.3,ring(2.1,0)),(0.9,ring(1.75,0.2)),(1.5,ring(1.25,0.2))]), loft([(2.05,ring(1.05,0.7)),(3.0,ring(0.8,0.7)),(3.7,ring(0.72,0.7)),(4.35,ring(0.95,0.7))])]) | mat("stone",color=(0.52,0.41,0.33)) | flat()
+band = union([loft([(1.45,ring(1.05,0.4)),(2.1,ring(0.98,0.4))]), loft([(4.3,ring(1.3,1)),(4.75,ring(1.6,1))])]) | mat("band",color=(0.59,0.51,0.41)) | flat()
+cap = loft([(4.7,ring(1.9,1.6)),(5.5,ring(2.3,1.6)),(6.3,ring(1.95,1.6)),(6.8,ring(1.05,1.6))]) | rot(0,3,0) | move(-0.1,0,0) | mat("stone_cap",color=(0.50,0.38,0.31)) | flat()

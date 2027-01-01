@@ -24,6 +24,13 @@ const SLIDES: Array[Vector4] = [
 	Vector4(357, 367, -4, 3), Vector4(376, 385, 4, -3), Vector4(426, 434, 2, -4), Vector4(442, 447, -3, 3),
 	Vector4(519, 529, -4, 4), Vector4(537, 545, -4, 5), Vector4(566, 577, 4, -4), Vector4(603, 612, -4, 5),
 ]
+const REPAIRS: Array[Vector4] = [
+	Vector4(41, 4, 7, 3.4), Vector4(61, -4, 5, 4), Vector4(327, 3.8, 6, 3.5), Vector4(390, -3.5, 9, 3),
+	Vector4(549, 4, 6, 4), Vector4(588, 4, 9, 3.4), Vector4(620, -4, 6, 4),
+]
+const CRACKS: Array[Vector3] = [
+	Vector3(43.5, 2, 5), Vector3(64, -2, -5), Vector3(330, -2, -6), Vector3(393, -2, 5), Vector3(551.5, 2, 6), Vector3(591, 5, -5), Vector3(622, -6, 5),
+]
 
 var world: Node3D
 var track: Track
@@ -56,8 +63,11 @@ func _draw() -> void:
 
 
 func _draw_all() -> void:
-	_draw_start()
-	_draw_wear()
+	_start_boxes()
+	_draw_sawdust()
+	_arrows(ARROWS)
+	_wear(SLIDES, REPAIRS, CRACKS)
+	_draw_puddles()
 	_draw_village()
 	_draw_quarry()
 	_draw_field_gate()
@@ -179,14 +189,18 @@ func _pebbles(spots: Array, color: Color) -> void:
 
 # ---------- Asphalt ----------
 
-## A box for each car, and what falls off the timber lorries.
-func _draw_start() -> void:
+## A box for each car.
+func _start_boxes() -> void:
 	for row in range(1, 6):
 		for side: float in [-3.0, 3.0]:
 			var i := -row * 7.0 / Track.STEP
 			_box(i + 0.8, side, 0.22, 2.9, PAINT)
 			for s: float in [-1.34, 1.34]:
 				_box(i + 0.5, side + s, 1.8, 0.22, PAINT)
+
+
+## What falls off the timber lorries.
+func _draw_sawdust() -> void:
 	for spot: Vector4 in [Vector4(7, -7, 9, 4), Vector4(13.5, -6.5, 7, 5), Vector4(24, -5.5, 10, 4), Vector4(31, -6.5, 8, 4)]: # At the hall and at the log stacks.
 		_blob(spot.x, spot.y, spot.z, spot.w, Color(SAWDUST, 0.55))
 		_blob(spot.x + 0.3, spot.y - 0.6, spot.z * 0.55, spot.w * 0.55, SAWDUST)
@@ -194,8 +208,8 @@ func _draw_start() -> void:
 	_tyres(24, 36, -5.5, -3.5, 0.45, 2.0, Color(SAWDUST, 0.4))
 
 
-func _draw_wear() -> void:
-	for a in ARROWS:
+func _arrows(places: Array[Vector2i]) -> void:
+	for a in places:
 		for s: float in [-0.5, 0.5]:
 			var t := a.y
 			var i := float(a.x)
@@ -206,15 +220,21 @@ func _draw_wear() -> void:
 					[Vector2(2.35, 0.25 * t), Vector2(2.6, 2.2 * t), Vector2(0.75, 1.65 * t)]]:
 				var middle: Vector2 = part.reduce(func(sum: Vector2, c: Vector2) -> Vector2: return sum + c) / part.size()
 				_shape(i + middle.x / Track.STEP, across + middle.y, part.map(func(c: Vector2) -> Vector2: return c - middle), PAINT)
-	for slide in SLIDES:
+
+
+## Rubber in the bends, repairs (segment, metres across, length, width) and cracks (segment, metres across, length).
+func _wear(slides: Array[Vector4], repairs: Array[Vector4], cracks: Array[Vector3]) -> void:
+	for slide in slides:
 		_tyres(slide.x, slide.y, slide.z, slide.w, 0.34, 1.6, RUBBER)
 		_tyres(slide.x + 2.5, slide.y + 1.5, slide.z * 0.4, slide.w * 0.75, 0.3, 1.6, Color(RUBBER, 0.18))
-	for patch: Vector4 in [Vector4(41, 4, 7, 3.4), Vector4(61, -4, 5, 4), Vector4(327, 3.8, 6, 3.5), Vector4(390, -3.5, 9, 3),
-			Vector4(549, 4, 6, 4), Vector4(588, 4, 9, 3.4), Vector4(620, -4, 6, 4)]: # Repairs.
+	for patch in repairs:
 		_box(patch.x, patch.y, patch.z, patch.w, REPAIR, 0.05)
 		_box(patch.x + patch.z / 6.0 + 0.4, patch.y + 0.6, 2.6, patch.w * 0.6, REPAIR, 0.05)
-	for crack: Vector3 in [Vector3(43.5, 2, 5), Vector3(64, -2, -5), Vector3(330, -2, -6), Vector3(393, -2, 5), Vector3(551.5, 2, 6), Vector3(591, 5, -5), Vector3(622, -6, 5)]:
+	for crack in cracks:
 		_crack(crack.x, crack.y, crack.z)
+
+
+func _draw_puddles() -> void:
 	for puddle: Vector3 in [Vector3(58, 5.5, 3), Vector3(354.5, -6, 3.4), Vector3(405, 4.2, 3), Vector3(415, -4.6, 2.4), Vector3(480.5, 5.2, 2.6), Vector3(555, 6, 3), Vector3(616, 7, 3.6)]:
 		_puddle(puddle.x, puddle.y, puddle.z)
 	for i in range(397, 433, 5): # Joints between the blocks of the dam.

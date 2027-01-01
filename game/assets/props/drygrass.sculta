@@ -1,0 +1,2 @@
+# Clump of dry grass, 1 m tall: bent blades with seed heads. Soft, used by the hundred.
+leaf = union([cone(0.09,0.01,h,3,z0=0) | rot(t,0,a) | move(0.1*sin(a*pi/180),-0.1*cos(a*pi/180),0) for (h,t,a) in [(1.0,10,0),(0.8,30,50),(0.95,22,105),(0.75,36,160),(1.05,14,215),(0.8,32,265),(0.9,24,320)]]) | mat("leaf",color=(0.60,0.50,0.32)) | flat()

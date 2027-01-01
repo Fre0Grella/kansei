@@ -19,12 +19,12 @@ const HIGHWAY: Array[Vector4] = [
 	Vector4(544, 223, 23.4, 22), Vector4(509, 246, 21.6, 22), Vector4(494, 284, 19.7, 22), Vector4(515, 319, 17.3, 22),
 	Vector4(555, 335, 14.8, 23), Vector4(587, 361, 11.4, 23), Vector4(587, 401, 8.5, 22),
 ]
-## The other way around the rock, shorter but narrow and slower: x, z, height.
-const EAST_SHORE: Array[Vector3] = [Vector3(63, 198, 4.5), Vector3(70, 240, 4), Vector3(62, 290, 4), Vector3(62, 340, 4), Vector3(76, 390, 4.3)]
-const SHORE_WIDTH := 18.0
+## Straight over the salt, shorter but slower: x, z, height.
+const SALT_TRAIL: Array[Vector3] = [Vector3(63, 198, 4.5), Vector3(70, 240, 4), Vector3(62, 290, 4), Vector3(62, 340, 4), Vector3(76, 390, 4.3)]
+const TRAIL_WIDTH := 18.0
 const LAKE: Array[Vector2] = [Vector2(66, 262), Vector2(64, 320)] ## Middle line,
 const LAKE_REACH := 44.0 ## and its shore from there.
-const SALT := 4.0                      ## Its height.
+const SALT := 4.0 ## Its height.
 const LAKE_ROCK := Vector3(96, 292, 11) ## x, z, radius.
 const LEAP := Vector2(331, 232) ## Here the road jumps over the cutting, in which it runs itself.
 const LEAP_HALF := 15.0
@@ -45,18 +45,18 @@ func _route() -> Array[Vector4]:
 
 
 func _trail() -> Array[Vector3]:
-	return EAST_SHORE
+	return SALT_TRAIL
 
 
 func _trail_width() -> float:
-	return SHORE_WIDTH
+	return TRAIL_WIDTH
 
 
 func _shortcut_gates() -> Array[int]:
 	return []
 
 
-## On every hairpin, so that nobody drops from terrace to terrace, and behind the jump.
+## Before both shortcuts and behind the jump.
 func _key_points() -> Array[Vector2]:
 	return [Vector2(75, 212), Vector2(433, 146), Vector2(606, 180)]
 

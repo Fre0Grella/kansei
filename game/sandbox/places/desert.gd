@@ -1,6 +1,18 @@
 extends "res://sandbox/world.gd"
 ## The red desert as it looks. Each place has its own script. Design: docs/design/desert.md
 
+## Two tones of each kind of ground, mixed by noise. Later kinds cover the earlier ones.
+const GROUND := {
+	"dust": [Color("78654f"), Color("83705a")], "sand": [Color("877660"), Color("8e7e66")], "scrub": [Color("645f4b"), Color("6e6753")],
+	"clay": [Color("807463"), Color("897d6c")], "red": [Color("69513f"), Color("755b48")],
+	"town": [Color("766754"), Color("80715d")], "oil": [Color("483e35"), Color("5b4d40")], "salt": [Color("88847a"), Color("929086")],
+}
+## Kinds of ground that belong to a place: x, z, radius of circles that join. Filled in with the layout of the road.
+const AREAS: Dictionary[String, Array] = { "town": [], "oil": [], "salt": [] }
+## Of bare rock, from below: muted reds and ochres with two pale bands.
+const LAYERS: Array[Color] = [Color("775640"), Color("836349"), Color("6e4e3b"), Color("8f7c60"), Color("7b5941"), Color("876c52"), Color("6d4d3a"), Color("7f5e46")]
+const ROAD_SAND := Color("7f6d57")
+
 var pumps: Array[Node3D] = [] # Oil pumps at work: each holds its beam, its rods and its cranks.
 
 
@@ -9,11 +21,16 @@ func _map() -> Track:
 
 
 func _init() -> void:
-	rock_tint = Color(1.28, 0.86, 0.66)
+	for n in LAYERS.size():
+		rock_layers[n] = Vector3(LAYERS[n].r, LAYERS[n].g, LAYERS[n].b)
+	road_look = {
+		"asphalt": Color("5b5854"), "paint": Color("9f9786"), "sand": Color(ROAD_SAND, 0.8),
+		"dirt": Color("69584a"), "rut": Color("56483c"), "gravel": Color("75644f"),
+	}
 
 
 func _ready() -> void:
-	_build_land(Color("7d756c"))
+	_build_land(Color("69645d"))
 	preload("res://sandbox/places/oil_field.gd").build(self)
 	preload("res://sandbox/places/desert_town.gd").build(self)
 	preload("res://sandbox/places/desert_land.gd").build(self) # Last: plants keep off what the others placed.
@@ -33,12 +50,29 @@ func _face_color(color: Color, _middle: Vector3, _normal: Vector3) -> Color:
 	return color
 
 
-func _biomes(_at: Vector3) -> Dictionary:
-	return { "sand": 1.0 }
+func _biomes(at: Vector3) -> Dictionary:
+	var bend := patches.get_noise_2d(at.x * 2.0, at.z * 2.0) * 30.0 + patches.get_noise_2d(at.x * 7.0, at.z * 7.0) * 9.0
+	var red := maxf(smoothstep(9.0, 19.0, at.y + bend * 0.25), smoothstep(0.15, 0.6, _slope(at.x, at.z)))
+	var scrub := smoothstep(-0.02, 0.2, patches.get_noise_2d(at.x, at.z + 1500.0))
+	var found := {
+		"dust": 1.0, "sand": smoothstep(0.0, 0.25, patches.get_noise_2d(at.x * 1.5 + 700.0, at.z * 2.5)),
+		"scrub": scrub * 0.8, "clay": smoothstep(0.18, 0.32, patches.get_noise_2d(at.x * 2.0 + 300.0, at.z * 2.0 + 300.0)) * (1.0 - red), "red": red,
+	}
+	for kind: String in AREAS:
+		var outside := INF
+		for circle: Vector3 in AREAS[kind]:
+			outside = minf(outside, Vector2(at.x, at.z).distance_to(Vector2(circle.x, circle.y)) - circle.z)
+		found[kind] = smoothstep(14.0, -14.0, outside + bend) if outside < INF else 0.0
+	return found
 
 
-func _ground_color(_at: Vector3, _biome: Dictionary) -> Color:
-	return Color("a5794f")
+func _ground_color(at: Vector3, biome: Dictionary) -> Color:
+	var fine := clampf(0.5 + 1.4 * patches.get_noise_2d(at.x * 5.0, at.z * 5.0 + 900.0), 0.0, 1.0)
+	var color := Color.WHITE
+	for kind: String in GROUND:
+		color = color.lerp(GROUND[kind][0].lerp(GROUND[kind][1], fine), biome[kind])
+	# The sand on the road comes from beside it.
+	return color.lerp(ROAD_SAND, 0.75 * smoothstep(5.0, -1.0, _road_gap(at.x, at.z) + (fine - 0.5) * 9.0))
 
 
 ## The cranks turn, and the rods between them and the end of the beam make it nod.
