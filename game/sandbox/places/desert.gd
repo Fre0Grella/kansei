@@ -7,8 +7,11 @@ const GROUND := {
 	"clay": [Color("807463"), Color("897d6c")], "red": [Color("69513f"), Color("755b48")],
 	"town": [Color("766754"), Color("80715d")], "oil": [Color("483e35"), Color("5b4d40")], "salt": [Color("88847a"), Color("929086")],
 }
-## Kinds of ground that belong to a place: x, z, radius of circles that join. Filled in with the layout of the road.
-const AREAS: Dictionary[String, Array] = { "town": [], "oil": [], "salt": [] }
+## Kinds of ground that belong to a place: x, z, radius of circles that join.
+const AREAS: Dictionary[String, Array] = {
+	"town": [Vector3(540, 410, 34), Vector3(490, 395, 22)], "oil": [Vector3(150, 78, 48), Vector3(92, 110, 44), Vector3(215, 100, 24)],
+	"salt": [Vector3(62, 262, 40), Vector3(62, 320, 40)],
+}
 ## Of bare rock, from below: muted reds and ochres with two pale bands.
 const LAYERS: Array[Color] = [Color("775640"), Color("836349"), Color("6e4e3b"), Color("8f7c60"), Color("7b5941"), Color("876c52"), Color("6d4d3a"), Color("7f5e46")]
 const ROAD_SAND := Color("7f6d57")
@@ -43,7 +46,7 @@ func _trail_half(i: int) -> float:
 
 ## Of the road at segment i: 0 asphalt, 1 the dirt of the oil field.
 func _surface(i: int) -> float:
-	return smoothstep(108.0, 118.0, i) * smoothstep(222.0, 212.0, i)
+	return smoothstep(108.0, 118.0, i) * smoothstep(246.0, 236.0, i)
 
 
 func _face_color(color: Color, _middle: Vector3, _normal: Vector3) -> Color:
