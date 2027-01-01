@@ -38,6 +38,21 @@ const SOLID := {
 	"diesel": [Vector3(0, -4, 1.6), Vector3(0, -1.4, 1.6), Vector3(0, 1.4, 1.6), Vector3(0, 4, 1.6)],
 	"crossing": [Vector3(0, 0, 0.7)], "loadingrack": [Vector3(0, -6.4, 1), Vector3(0, 0, 1), Vector3(0, 6.4, 1)],
 	"derrick": [Vector3(0, 0, 5.2), Vector3(0, 6.5, 2.4)], "valve": [Vector3(0, 0, 0.9)], "barrelspill": [Vector3(0, 0, 1.1)], "pipefoot": [Vector3(0, 0, 0.7)],
+	# Town and highway of the desert.
+	"diner": [Vector3(-4.9, 0, 3.6), Vector3(-2.5, 0, 3.6), Vector3(0, 0, 3.6), Vector3(2.5, 0, 3.6), Vector3(4.9, 0, 3.6)],
+	"dinersign": [Vector3(-1.5, 0, 0.5), Vector3(1.5, 0, 0.5)],
+	"motel": [Vector3(-5, -1.6, 3.6), Vector3(-1, -1.6, 3.6), Vector3(3, -1.6, 3.6), Vector3(7, -1.6, 3.6), Vector3(11, -1.6, 3.6), Vector3(-10.6, 0, 4.2)],
+	"motelsign": [Vector3(0.2, 0, 1.2), Vector3(2, 0, 0.6)],
+	"station": [Vector3(-4.2, -4.1, 3.1), Vector3(-1.2, -4.1, 3.1), Vector3(1.8, -4.1, 3.1), Vector3(-0.6, 5.1, 0.6), Vector3(1.9, 5.1, 0.6), Vector3(-3, 2.7, 0.8), Vector3(4.4, 2.7, 0.8), Vector3(5.2, -1.3, 0.9)],
+	"garage": [Vector3(-2.8, -2.6, 2.9), Vector3(2.8, -2.6, 2.9), Vector3(-2.8, 2.6, 2.9), Vector3(2.8, 2.6, 2.9), Vector3(6.9, 4.2, 1.5), Vector3(-7.8, -2.6, 1), Vector3(-7.8, 1.2, 1)],
+	"startarch": [Vector3(0, 12.6, 1.3), Vector3(0, -12.9, 1.3), Vector3(-3.4, -11.9, 0.3), Vector3(3.4, -11.9, 0.3)], "watertower": [Vector3(0, 0, 3)],
+	"bleachers": [Vector3(-4, 0, 2.4), Vector3(0, 0, 2.4), Vector3(4, 0, 2.4)], "pole": [Vector3(0, 0, 0.4)], "oldcar": [Vector3(0, -1.4, 1.1), Vector3(0, 1.4, 1.1)],
+	"oldpickup": [Vector3(0, -1.4, 1.1), Vector3(0, 1.4, 1.1)], "billboard": [Vector3(-3.6, -1, 0.8), Vector3(0, -1, 0.8), Vector3(3.6, -1, 0.8)],
+	"arrowsign": [Vector3(0.6, -0.2, 0.5), Vector3(2.2, -0.2, 0.5)], "snake": [Vector3(0, 0, 5.2)],
+	"lookout": [Vector3(0, -0.3, 3.6), Vector3(-4.2, 1.2, 1.6), Vector3(4.2, 1.2, 1.6)], "pool": [Vector3(-2.2, 0, 3.4), Vector3(2.2, 0, 3.4)],
+	"caravan": [Vector3(-1.6, 0, 1.3), Vector3(0, 0, 1.3), Vector3(1.6, 0, 1.3)], "adobe": [Vector3(-1.6, 0, 3.2), Vector3(3.1, -0.5, 2.3)], "parasol": [Vector3(0, 0, 0.6)],
+	"kiosk": [Vector3(-1.9, 0, 0.8), Vector3(0, 0, 0.8), Vector3(1.7, 0, 0.8)],
+	"ghoststation": [Vector3(-1.5, -2.8, 2.6), Vector3(2.5, -2.8, 2.6), Vector3(-0.9, 4.3, 0.6), Vector3(1.5, 4.3, 0.6), Vector3(-3.6, 1.3, 0.3), Vector3(-3.6, 4.5, 0.3), Vector3(3.8, 1.3, 0.3), Vector3(3.8, 4.5, 0.3), Vector3(-5.7, 3.6, 0.5)],
 }
 const HOUSE_PAINT := {
 	"house": [{ "wall": Color("b5ab95"), "roof": Color("6b382b") }, { "wall": Color("a08a62"), "roof": Color("4b4a4c"), "plank": Color("6e5238") }],

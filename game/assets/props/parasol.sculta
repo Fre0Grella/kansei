@@ -1,0 +1,5 @@
+# Cafe table with a striped parasol and two stools.
+pole = union([cyl(0.05,2.6,6,at=(0,0,1.3)), cyl(0.32,0.12,8,at=(0,0,0.06)), cyl(0.62,0.07,10,at=(0,0,0.95))]) | mat("pole",color=(0.78,0.75,0.68)) | flat()
+shade = cone(1.55,0.06,0.6,8,at=(0,0,2.55)) | mat("cloth",color=(0.47,0.27,0.21)) | flat()
+stripes = union([box(1.3,0.5,0.05) | rot(0,22,0) | move(0.74,0,2.6) | rot(0,0,a) for a in [22,112,202,292]]) | mat("stripe",color=(0.72,0.66,0.55)) | flat()
+stools = union([cyl(0.24,0.1,8,at=(sx*1.0,0.1,0.62)) for sx in [-1,1]] + [cyl(0.05,0.6,6,at=(sx*1.0,0.1,0.3)) for sx in [-1,1]]) | mat("stool",color=(0.33,0.43,0.41)) | flat()

@@ -1,0 +1,12 @@
+# Motel pool, 11 m wide (x), 8 m deep, with loungers, a parasol, a diving board and a low fence. Front to -y.
+terrace = extrude2d(rect2d(11,7.6,r=1.6,segs=3) ,-2.0,0.16) | mat("stone",color=(0.58,0.54,0.47)) | flat()
+rim = extrude2d(slot2d(7.0,3.9,at=(-0.8,-0.5),segs=16),0.1,0.3) | mat("rim",color=(0.78,0.75,0.68)) | flat()
+water = extrude2d(slot2d(6.4,3.3,at=(-0.8,-0.5),segs=16),0.1,0.33) | mat("water",color=(0.35,0.50,0.51)) | flat()
+shine = union([box(l,0.1,0.04,at=(x,y,0.345),rot=(0,0,12)) for (x,y,l) in [(-2.2,-0.2,1.4),(-0.4,-1.1,1.0),(0.5,0.1,1.3),(-1.3,-1.3,0.7)]]) | mat("shine",color=(0.78,0.75,0.68)) | flat()
+plank = union([box(1.9,0.5,0.1,at=(-4.0,-0.5,0.75)), box(0.5,0.56,0.6,at=(-4.7,-0.5,0.42))]) | mat("plank",color=(0.47,0.27,0.21)) | flat()
+steps = union([tube([(1.9,y,0.3),(1.9,y,0.95),(2.3,y,1.0),(2.5,y,0.2)],r=0.05,segs=6) for y in [-0.8,-0.2]]) | mat("steel",color=(0.55,0.55,0.53)) | flat()
+beds = union([box(0.7,1.3,0.1,at=(x,2.1,0.5)) for x in [-2.6,-1.3,1.5]] + [box(0.7,0.75,0.1,at=(x,3.0,0.7),rot=(32,0,0)) for x in [-2.6,-1.3,1.5]] + [box(0.6,0.08,0.3,at=(x,y,0.3)) for x in [-2.6,-1.3,1.5] for y in [1.6,2.6]]) | mat("bed",color=(0.64,0.50,0.27)) | flat()
+pole = union([cyl(0.05,2.3,6,at=(0.1,2.4,1.2)), cyl(0.25,0.16,8,at=(0.1,2.4,0.2)), cyl(0.5,0.06,8,at=(0.1,2.4,0.8))]) | mat("pole",color=(0.78,0.75,0.68)) | flat()
+shade = cone(1.5,0.08,0.6,8,at=(0.1,2.4,2.4)) | mat("cloth",color=(0.33,0.43,0.41)) | flat()
+stripes = union([box(1.25,0.3,0.05) | rot(0,24,0) | move(0.72,0,2.46) | rot(0,0,a) | move(0.1,2.4,0) for a in [22,112,202,292]]) | mat("stripe",color=(0.72,0.66,0.55)) | flat()
+fence = union([box(0.07,0.07,0.95,at=(x,3.6,0.6)) for x in range(-4,5,1)] + [box(8.2,0.06,0.06,at=(0,3.6,z)) for z in [0.5,1.02]] + [box(0.07,0.07,0.95,at=(5.3,y,0.6)) for y in range(-2,3,1)] + [box(0.06,4.2,0.06,at=(5.3,0,z)) for z in [0.5,1.02]]) | mat("fence",color=(0.72,0.66,0.55)) | flat()
