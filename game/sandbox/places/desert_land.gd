@@ -53,8 +53,6 @@ func _draw_all() -> void:
 	_start_boxes()
 	_arrows(TURNS)
 	_wear(RUBBER_MARKS, PATCHES, SPLITS)
-	_draw_shield(88)
-	_draw_shield(638)
 	_draw_edges()
 	_draw_dirt()
 	for prop: String in BESIDE:
@@ -126,18 +124,6 @@ func _sign(at: Vector3, corners: Array, color: Color) -> void:
 	for n in corners.size():
 		for c: Vector2 in [Vector2.ZERO, corners[n], corners[(n + 1) % corners.size()]]:
 			flat.add_vertex(Vector3(at.x + c.x, track.terrain(at.x + c.x, at.z + c.y) + 0.12, at.z + c.y))
-
-
-## The badge of this highway: the sun over a mesa.
-func _draw_shield(i: int) -> void:
-	const INK := Color("4b4743")
-	var at := _at(i, 0.0)
-	var badge := [Vector2(-4, -4.6), Vector2(-2, -4.1), Vector2(0, -4.9), Vector2(2, -4.1), Vector2(4, -4.6), Vector2(4.7, -1), Vector2(3.6, 2.8), Vector2(0, 5.2), Vector2(-3.6, 2.8), Vector2(-4.7, -1)]
-	_sign(at, badge, WORN)
-	_sign(at, badge.map(func(c: Vector2) -> Vector2: return c * 0.87), INK)
-	_sign(at + Vector3(0.9, 0, -1.2), range(12).map(func(n: int) -> Vector2: return Vector2.from_angle(n * TAU / 12.0) * 1.7), Color("a8794a"))
-	_sign(at + Vector3(0, 0, 0.9), [Vector2(-3.7, 0.9), Vector2(-2.5, 0.5), Vector2(-2.0, -1.0), Vector2(1.1, -1.0), Vector2(1.6, 0.5), Vector2(3.7, 0.9)], Color("8d5c45"))
-	_sign(at + Vector3(0, 0, 2.3), [Vector2(-3.3, -0.25), Vector2(3.3, -0.25), Vector2(2.9, 0.25), Vector2(-2.9, 0.25)], WORN)
 
 
 ## The road ends at the slot canyon: sand has drifted over the asphalt there, the edge is bare rock, and signs warn of it.
