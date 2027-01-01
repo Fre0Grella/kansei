@@ -1,15 +1,17 @@
 extends Node3D
-## Sky, sun and falling leaves, the same for both maps.
+## Sky, sun and what the wind carries: leaves, or sand in the desert. It moves with the camera.
 
 const World := preload("res://sandbox/world.gd")
 const Effects := preload("res://sandbox/effects.gd")
 
-var leaves: GPUParticles3D
+var sun := DirectionalLight3D.new()
+var leaves := _build_drift(World.LEAVES, 0.6, Vector3(0.35, -0.5, 0.2))
+var sand := _build_drift([Color("c9a06c"), Color("b98a58"), Color("d3b283")], 0.28, Vector3(1.6, -0.25, 0.4))
 
 
 func _init() -> void:
 	_build_light()
-	_build_leaves()
+	change(false)
 
 
 func _build_light() -> void:
@@ -30,9 +32,7 @@ func _build_light() -> void:
 	var node := WorldEnvironment.new()
 	node.environment = env
 	add_child(node)
-	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 145, 0) # High, from the far right: short shadows fall towards the viewer.
-	sun.light_color = Color("fff0dc")
 	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -41,14 +41,21 @@ func _build_light() -> void:
 	add_child(sun)
 
 
-## Leaves drifting down around the camera.
-func _build_leaves() -> void:
-	leaves = Effects.flakes(self, World.LEAVES, 45, 7.0, 0.6, Vector3.ZERO, 1.0)
-	var process: ParticleProcessMaterial = leaves.process_material
+func change(sandy: bool) -> void:
+	leaves.visible = not sandy
+	sand.visible = sandy
+	sun.light_color = Color("ffead0") if sandy else Color("fff0dc")
+
+
+## Scraps that drift around the camera.
+func _build_drift(colors: Array, size: float, wind: Vector3) -> GPUParticles3D:
+	var drift := Effects.flakes(self, colors, 45, 7.0, size, Vector3.ZERO, 1.0)
+	var process: ParticleProcessMaterial = drift.process_material
 	process.emission_box_extents = Vector3(45, 1, 30)
-	process.gravity = Vector3(0.35, -0.5, 0.2)
+	process.gravity = wind
 	process.angular_velocity_min = -90.0
 	process.angular_velocity_max = 90.0
-	leaves.visibility_aabb = AABB(Vector3(-60, -20, -45), Vector3(120, 30, 90))
-	leaves.preprocess = 6.0
-	leaves.emitting = true
+	drift.visibility_aabb = AABB(Vector3(-60, -20, -45), Vector3(120, 30, 90))
+	drift.preprocess = 6.0
+	drift.emitting = true
+	return drift

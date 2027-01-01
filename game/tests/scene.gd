@@ -1,11 +1,12 @@
 extends SceneTree
 ## A whole race of eight bots in the real scene, with every prop solid, then a restart, the menu,
-## the garage and free play.
-## Run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd
+## the garage and free play. With "desert" the race is there, and then what each track keeps for itself.
+## Run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd [-- desert]
 
 var _failures := 0
 const SETTINGS := "user://test_settings.cfg" # Not those of the player.
 
+var _desert := "desert" in OS.get_cmdline_user_args()
 var _steps := 0
 var _restarted_at := 0
 var _start := Vector2.ZERO # Of the free play.
@@ -30,10 +31,14 @@ func _physics_process(_delta: float) -> bool:
 		return false
 	_steps += 1
 	if _steps == 1:
-		_check(_game.mode == _game.Mode.MENU and _game.track is TrainingGround and _game.valley == null, "every launch should open the menu, on the training ground")
+		_check(_game.mode == _game.Mode.MENU and _game.track is TrainingGround and _game.circuit == null, "every launch should open the menu, on the training ground")
 		_game._press("SINGLE RACE")
-		_check(_game.mode == _game.Mode.TRACKS and "VALLEY" in _game.controls.buttons(), "a race should start from the choice of track")
-		_game._press("VALLEY")
+		_check(_game.mode == _game.Mode.TRACKS and "VALLEY" in _game.controls.buttons() and "DESERT" in _game.controls.buttons(), "a race should start from the choice of track")
+		_game.controls._key(KEY_RIGHT, true)
+		_check(_game.chosen == "DESERT", "an arrow should choose the next track")
+		if not _desert:
+			_game.controls._key(KEY_RIGHT, true)
+		_game.controls._key(KEY_ENTER, true)
 		_check(_game.loading and _game.controls.buttons().is_empty(), "the first race should say that it is loading")
 	if _game.race == null and _restarted_at == 0:
 		return false
@@ -41,12 +46,16 @@ func _physics_process(_delta: float) -> bool:
 		var times: Array[float] = _game.race.finishes
 		if times.max() == INF and _steps < 120 * 150:
 			return false
+		_check((_game.track is DesertTrack) == _desert, "the race should be on the chosen track")
 		print("Finish times: ", times.map(func(t: float) -> float: return snappedf(t, 0.01)))
 		_check(times.max() < times.min() + 10.0, "all bots should finish within 10 s of each other")
-		_check(_game.best == INF, "laps of the autopilot should not be the player's best")
+		_check(_game.best.is_empty(), "laps of the autopilot should not be the player's best")
 		_check(_game.hud._clock(59.996) == "1:00.00" and _game.hud._clock(35.2) == "0:35.20", "times should round to whole minutes")
-		_game._start_race()
 		_restarted_at = _steps
+		if _desert:
+			_test_own_progress()
+		else:
+			_game._start_race()
 	elif _steps == _restarted_at + 60:
 		for i in range(1, _game.CARS): # The player's own effects are warming up, unseen.
 			for effect: String in ["smoke", "flame", "jet", "dirt"]:
@@ -70,7 +79,7 @@ func _physics_process(_delta: float) -> bool:
 		car.in_air = true
 		_back()
 		_check(_game.mode == _game.Mode.MENU and at == Vector2(car.x, car.z) and car.speed() == 0.0 and not car.in_air, "the menu should leave the car where it is, on the ground")
-		_check(_game.race == null and _game.best == INF, "free play should record nothing")
+		_check(_game.race == null and _game.best.is_empty(), "free play should record nothing")
 		_game._press("FREE PLAY")
 		_game._press("YARD")
 		_check(_start == Vector2(_game.cars[0].x, _game.cars[0].z), "the car should go back to the yard")
@@ -91,10 +100,36 @@ func _physics_process(_delta: float) -> bool:
 		for slot: Vector2i in _game.slots:
 			paints[slot.y] = true
 		_check(_game.slots[0].y == 3 and paints.size() == _game.CARS, "no bot should have the player's paint")
-		DirAccess.remove_absolute(SETTINGS)
-		print("FAILED: %d" % _failures if _failures else "All scene tests passed")
-		quit(1 if _failures else 0)
+		_end()
 	return false
+
+
+func _end() -> void:
+	DirAccess.remove_absolute(SETTINGS)
+	print("FAILED: %d" % _failures if _failures else "All scene tests passed")
+	quit(1 if _failures else 0)
+
+
+## Ghost and career of the desert leave those of the valley alone. Then the race goes back there.
+func _test_own_progress() -> void:
+	_game.event = "TIME TRIAL"
+	_test_ghost()
+	var path: String = _game._ghost_path()
+	_game.chosen = "VALLEY"
+	_check(path == "user://test_settings_desert_coupe.ghost" and _game._ghost_path() == "user://test_settings_valley_coupe.ghost", "each track should have its own ghost, the valley's where it always was")
+	_game.chosen = "DESERT"
+	_game._press("MENU")
+	_game.career_won["VALLEY"] = 2
+	_test_career()
+	var file := ConfigFile.new()
+	file.load(SETTINGS)
+	_check(file.get_value("career", "valley") == 2 and file.get_value("career", "desert") == 1, "each track should have its own career")
+	_game._press("SINGLE RACE")
+	_game._press("VALLEY")
+	while _game.loading:
+		await process_frame
+	_check(not _game.track is DesertTrack and _game.cars.size() == _game.CARS, "the other track should take the place of the first")
+	_end()
 
 
 ## Ends the race now, with the player in front.
@@ -125,7 +160,7 @@ func _test_ghost() -> void:
 ## Only the first three places open the next race, and it stays open.
 func _test_career() -> void:
 	_game._press("CAREER")
-	_game._press("VALLEY")
+	_game._press(_game.chosen)
 	_check("1" in _game.controls.buttons() and "2" not in _game.controls.buttons(), "only the first race should be open")
 	_game._press("1")
 	_check(_game.cars.size() == _game.CARS and _game.ghost_model == null, "a career race should be against bots, without a ghost")
@@ -133,14 +168,14 @@ func _test_career() -> void:
 	for n: int in [1, 2, 3]:
 		_game.race.finishes[n] = 90.0
 	_finish(100.0)
-	_check(_game.career_won == 0 and "NEXT RACE" not in _game.controls.buttons(), "the fourth place should open nothing")
+	_check(_game.career_won[_game.chosen] == 0 and "NEXT RACE" not in _game.controls.buttons(), "the fourth place should open nothing")
 	_finish(80.0)
 	_check("NEXT RACE" in _game.controls.buttons(), "a win should open the next race")
 	_game._press("NEXT RACE")
 	_check(_game.career_race == 2 and _game.race.time < 0.0, "the next race should start")
-	_game.career_won = 0
+	_game.career_won[_game.chosen] = 0
 	_game._load_settings()
-	_check(_game.career_won == 1, "the career should survive a restart")
+	_check(_game.career_won[_game.chosen] == 1, "the career should survive a restart")
 	_game._press("MENU")
 
 

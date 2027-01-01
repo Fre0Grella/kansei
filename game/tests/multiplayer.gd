@@ -49,7 +49,7 @@ func _is_over(stage: int) -> bool:
 	var host := _games[0]
 	var guest := _games[1]
 	match stage:
-		1: return host.valley != null
+		1: return host.circuit != null
 		2: return _games.slice(1).all(func(game: Node3D) -> bool: return not game.network.games.is_empty())
 		3: return _games.all(func(game: Node3D) -> bool: return game.network.players.size() == 3)
 		4: return _games.all(func(game: Node3D) -> bool: return game.race != null)
@@ -78,7 +78,7 @@ func _begin(stage: int) -> void:
 			host._press("MULTIPLAYER")
 		2:
 			for game: Node3D in [guest, leaver]:
-				game.valley = host.valley # One is enough here.
+				game.circuit = host.circuit # One is enough here.
 				game._press("MULTIPLAYER")
 			host._press("CREATE GAME")
 			_check(host.mode == host.Mode.LOBBY and "START RACE" not in host.controls.buttons(), "a host should wait for somebody")

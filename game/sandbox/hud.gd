@@ -1,10 +1,9 @@
 extends Control
-## Everything drawn over the valley: menu, garage, controls, lap, times, map, results. It only reads
+## Everything drawn over the scene: menu, garage, controls, lap, times, map, results. It only reads
 ## the game. Texts are keys of texts.csv.
 
 const CarModel := preload("res://sandbox/car_model.gd")
 const GhostModel := preload("res://sandbox/ghost_model.gd")
-const VALLEY := preload("res://assets/valley.jpg")
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
 const DARK := Color(0.1, 0.11, 0.14, 0.6)
@@ -64,8 +63,8 @@ func _draw() -> void:
 			_draw_languages(box)
 		elif button == "WAY BACK":
 			_draw_way_back(box)
-		elif button == "VALLEY":
-			_draw_track(box)
+		elif button in game.TRACKS:
+			_draw_track(button, box)
 		elif button.begins_with("GAME "):
 			var found: Dictionary = game.network.games[button.to_int()]
 			_draw_player(box, found.slot, "%d/%d" % [found.players, game.network.MOST_PLAYERS])
@@ -159,7 +158,7 @@ func _draw_choice() -> void:
 	if game.mode == game.Mode.TRACKS:
 		_centred(tr("CHOOSE TRACK"), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
 		return
-	_centred(tr("VALLEY"), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
+	_centred(tr(game.chosen), Vector2(size.x / 2, 118), 24, Color(1, 1, 1, 0.8))
 	_centred(tr("OPENS NEXT"), Vector2(size.x / 2, size.y / 2 + 170), 24)
 	for n in range(1, game.CAREER_RACES + 1):
 		_draw_career_race(n)
@@ -169,21 +168,24 @@ func _draw_choice() -> void:
 func _draw_career_race(n: int) -> void:
 	var box: Rect2 = game.controls.career_box(n)
 	var middle := box.get_center()
-	var locked: bool = n > game.career_won + 1
-	draw_rect(box, RED if n == game.career_won + 1 else Color(DARK, 0.45 if locked else 0.85))
+	var won: int = game.career_won[game.chosen]
+	var locked := n > won + 1
+	draw_rect(box, RED if n == won + 1 else Color(DARK, 0.45 if locked else 0.85))
 	_centred(str(n), middle + Vector2(0, 14), 84, Color(1, 1, 1, 0.35 if locked else 1.0))
 	if locked:
 		draw_rect(Rect2(middle.x - 13, middle.y + 46, 26, 20), Color(1, 1, 1, 0.5))
 		draw_arc(middle + Vector2(0, 46), 8, PI, TAU, 16, Color(1, 1, 1, 0.5), 4.0, true)
-	elif n <= game.career_won:
+	elif n <= won:
 		draw_polyline([middle + Vector2(-16, 52), middle + Vector2(-4, 64), middle + Vector2(18, 40)], AMBER, 7.0, true)
 
 
-## A picture of the track with its name below.
-func _draw_track(box: Rect2) -> void:
-	draw_rect(box, Color(DARK, 0.9))
-	draw_texture_rect(VALLEY, Rect2(box.position, Vector2(box.size.x, box.size.x * 9.0 / 16.0)), false)
-	_centred(tr("VALLEY"), Vector2(box.get_center().x, box.end.y - 22), 30)
+## A picture of the track with its name below, in a frame if Enter would take it.
+func _draw_track(place: String, box: Rect2) -> void:
+	if place == game.chosen:
+		draw_rect(box.grow(5), AMBER)
+	draw_rect(box, Color(DARK, 1.0))
+	draw_texture_rect(game.TRACKS[place].picture, Rect2(box.position, Vector2(box.size.x, box.size.x * 9.0 / 16.0)), false)
+	_centred(tr(place), Vector2(box.get_center().x, box.end.y - 22), 30)
 
 
 ## The name of the car, its values and an arrow on each side.
@@ -275,7 +277,7 @@ func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
 	draw_rect(Rect2(148, 20, 178, 52), DARK)
 	_text(_clock(race.lap_time(0)), Vector2(162, 58), 34)
 	draw_rect(Rect2(148, 72, 178, 32), Color(0.1, 0.11, 0.14, 0.42))
-	_text(tr("BEST") % _clock(game.best), Vector2(162, 95), 20)
+	_text(tr("BEST") % _clock(game.best.get(game.chosen, INF)), Vector2(162, 95), 20)
 	if cars.size() > 1:
 		draw_rect(Rect2(64, 104, 262, 52), DARK)
 		_place_text(game.shown_place, Vector2(80, 148), 50, AMBER if game.shown_place == 0 else Color.WHITE)

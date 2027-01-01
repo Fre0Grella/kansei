@@ -42,6 +42,8 @@ jobs:
         run: godot --headless --path game -s tests/run.gd
       - name: A whole race in the real scene
         run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd
+      - name: The same in the desert
+        run: godot --headless --fixed-fps 30 --path game -s tests/scene.gd -- desert
       - name: Three games over the network
         run: godot --headless --fixed-fps 30 --path game -s tests/multiplayer.gd
 

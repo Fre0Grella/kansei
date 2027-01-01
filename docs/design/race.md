@@ -35,7 +35,7 @@ stateDiagram-v2
 | Before the first touch | The car drives itself too |
 | Bots | [bot.gd](../../game/src/bot.gd) steers them along four lanes, and the player's car when it drives itself. The simulation tests use the same driver |
 | Pause | Stops cars, clock, particles and water. The Android back button pauses too; on the pause or results screen it opens the [menu](menu.md) |
-| Best lap | Only laps that the player drove with the present car |
+| Best lap | On this track, only laps that the player drove with the present car |
 
 ## Ghost
 
@@ -44,7 +44,7 @@ In a time trial the player drives beside their best one, as a grey-blue car that
 | Rule | Behaviour |
 | --- | --- |
 | What it repeats | The whole trial, all three laps from the grid |
-| Which one | The fastest with the present car. Each car has its own, on the phone |
+| Which one | The fastest with the present car on this track. Each car has its own on each track, on the phone |
 | Contact | None. It fades out where it would cover the player's car |
 | Results | Its time stands below the player's |
 | Autopilot | A trial that the player never touched leaves no ghost |
@@ -67,7 +67,7 @@ order(cars, track) -> Array[int]
 ## Testing
 
 Start behind the line, countdown, lap count, times, end after three laps and
-order. A ghost is where the player was. `tests/scene.gd` runs a whole race of eight bots in the real
+order. A ghost is where the player was. `tests/scene.gd` runs a whole race of eight bots on each track in the real
 scene without drawing: all finish within 10 s of each other.
 
 ## Open questions

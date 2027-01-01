@@ -16,8 +16,8 @@ Races against bots, where the player learns the maps and earns the first cars.
 
 | Rule | Behaviour |
 | --- | --- |
-| Races | Five in the sawmill valley, 3 laps against the usual 7 bots. They are all alike until there are more maps or kinds of bots |
-| Going on | Finishing in the first three opens the next race, also straight from the results |
+| Races | Five on each track, 3 laps against the usual 7 bots. They are all alike until there are more kinds of bots |
+| Going on | Finishing in the first three opens the next race on that track, also straight from the results |
 | Autopilot | A race that the player never touched opens nothing |
 | Repeating | Open races can always be driven again |
 | Memory | On the phone |
@@ -29,7 +29,7 @@ No chapters, rival, rewards or growing difficulty yet.
 | Rule | Behaviour |
 | --- | --- |
 | Races | Only classic ones: 3 laps against 7 bots, see [Race](race.md) |
-| Maps | 4 or 5 in total; the [sawmill valley](track.md#first-map-the-sawmill-valley) is the first |
+| Maps | 4 or 5 in total; the [sawmill valley](track.md#first-map-the-sawmill-valley) and the [red desert](desert.md) are the first |
 | Chapters | One for each class: 1 is class C, 2 is B, 3 is A |
 
 Proposed, not confirmed yet:

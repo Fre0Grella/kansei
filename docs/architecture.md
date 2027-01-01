@@ -208,8 +208,8 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
   | `car_model.gd`, `ghost_model.gd`, `effects.gd`, `tyre_marks.gd` | A car as it looks, the ghost, particles, marks |
   | `hud.gd` | Everything drawn over the scene |
   | `network.gd`, `rival.gd` | Other phones on the same Wi-Fi, and their cars |
-  | `sky.gd` | Sky, sun, falling leaves |
-  | `world.gd`, `places/` | The valley, the training ground and their places |
+  | `sky.gd` | Sky, sun, falling leaves or blowing sand |
+  | `world.gd`, `places/` | The valley, the desert, the training ground and their places |
 - The solid circles of the props are in `world.gd`, so `Track` alone does not know them. The scene test
   covers them.
 - Local test APKs were built with Android build tools 35 standing in for 36. Install the

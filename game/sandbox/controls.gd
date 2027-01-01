@@ -43,10 +43,14 @@ func buttons() -> Dictionary[String, Rect2]:
 			lobby["START RACE"] = Rect2(middle.x - 170, end.y - 132, 340, 76)
 		return lobby
 	if game.mode == game.Mode.TRACKS:
-		return { "MENU": Rect2(64, 20, 180, 56), "VALLEY": Rect2(middle.x - 256, middle.y - 150, 512, 352) }
+		var cards: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
+		var step := minf(552.0, (end.x - 88.0) / game.TRACKS.size()) # From one card to the next, 40 apart.
+		for track: String in game.TRACKS:
+			cards[track] = Rect2(middle.x + (cards.size() - 1 - game.TRACKS.size() / 2.0) * step + 20, middle.y - 150, step - 40, (step - 40) * 9 / 16 + 64)
+		return cards
 	if game.mode == game.Mode.CAREER:
 		var open: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
-		for n in range(1, mini(game.career_won + 1, game.CAREER_RACES) + 1):
+		for n in range(1, mini(game.career_won[game.chosen] + 1, game.CAREER_RACES) + 1):
 			open[str(n)] = career_box(n)
 		return open
 	if game.paused:
@@ -61,7 +65,7 @@ func buttons() -> Dictionary[String, Rect2]:
 		var names: Array[String] = ["MENU"]
 		if game.rivals.is_empty() or game.network.is_host():
 			names.append("RACE AGAIN")
-		if game.event == "CAREER" and game.career_race <= game.career_won and game.career_race < game.CAREER_RACES:
+		if game.event == "CAREER" and game.career_race <= game.career_won[game.chosen] and game.career_race < game.CAREER_RACES:
 			names.append("NEXT RACE")
 		var row: Dictionary[String, Rect2] = {}
 		for n in names.size():
@@ -155,7 +159,7 @@ func _input(event: InputEvent) -> void:
 		touches[event.index] = zone
 
 
-## The same controls on a computer: arrows or A and D, space for nitro, R way back, P pause,
+## The same controls on a computer: arrows or A and D, also to choose a track, space for nitro, R way back, P pause,
 ## Escape as the Android back button, Enter for the big button on the screen.
 func _key(key: Key, down: bool) -> void:
 	var side: String = { KEY_LEFT: "L", KEY_A: "L", KEY_RIGHT: "R", KEY_D: "R" }.get(key, "")
@@ -166,12 +170,15 @@ func _key(key: Key, down: bool) -> void:
 	elif side != "" and _is_driving():
 		touched = true
 		touches[key] = side
+	elif side != "" and game.mode == game.Mode.TRACKS:
+		var names: Array = game.TRACKS.keys()
+		game.chosen = names[posmod(names.find(game.chosen) + (1 if side == "R" else -1), names.size())]
 	elif key == KEY_SPACE and _is_driving():
 		touched = true
 		want_boost = true
 	else:
 		var shown := buttons()
-		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "NEXT RACE", "RACE AGAIN", "SINGLE RACE", "VALLEY", "USE", "START RACE", "CREATE GAME"] }.get(key, []):
+		for button: String in { KEY_LEFT: ["PREVIOUS"], KEY_RIGHT: ["NEXT"], KEY_R: ["WAY BACK"], KEY_P: ["PAUSE", "RESUME"], KEY_ENTER: ["RESUME", "NEXT RACE", "RACE AGAIN", "SINGLE RACE", game.chosen, "USE", "START RACE", "CREATE GAME"] }.get(key, []):
 			if shown.has(button):
 				game._press(button)
 				return
