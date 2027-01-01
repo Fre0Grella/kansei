@@ -3,7 +3,8 @@ def dcos(a) = cos(a*pi/180)
 def dsin(a) = sin(a*pi/180)
 def wide(t) = 4.1-t*0.0029
 def high(t) = 0.95+t*0.0029
-coil = union([tube([(wide(t)*dcos(t),wide(t)*dsin(t),high(t)) for t in range(s,s+181,20)],r=0.84,segs=8) for s in range(0,721,180)] + [tube([(-1.5,0.6,3.0),(-1.1,0.1,4.2),(-0.5,-0.1,5.4),(-0.1,0.0,6.6),(0,-0.3,7.8)],r=0.8,segs=8)]) | mat("skin",color=(0.58,0.46,0.36)) | flat()
+coil = union([tube([(wide(t)*dcos(t),wide(t)*dsin(t),high(t)) for t in range(s,s+181,20)],r=0.84,segs=8) for s in range(0,721,180)]) | mat("skin",color=(0.58,0.46,0.36)) | flat()
+coil_2 = union([tube([(-1.5,0.6,3.0),(-1.1,0.1,4.2),(-0.5,-0.1,5.4),(-0.1,0.0,6.6),(0,-0.3,7.8)],r=0.8,segs=8)]) | mat("skin",color=(0.58,0.46,0.36)) | flat()
 bands = union([tube([(wide(t)*dcos(t),wide(t)*dsin(t),high(t)+0.02) for t in [s,s+6,s+12]],r=0.89,segs=8) for s in range(20,840,40)] + [tube([(-0.95,0.03,4.5),(-0.69,-0.04,5.0)],r=0.86,segs=8), tube([(-0.38,-0.07,5.8),(-0.22,-0.03,6.3)],r=0.86,segs=8)]) | mat("band",color=(0.47,0.27,0.21)) | flat()
 tail = union([cone(0.84,0.45,1.3,8) | rot(90,0,0) | move(4.1,-0.55,0.9)] + [cyl(0.5-0.06*k,0.34,8) | move(4.1+0.06*k,-1.5-0.18*k,1.1+0.42*k) for k in range(0,6)]) | mat("rattle",color=(0.72,0.66,0.55)) | flat()
 head = loft([(0,[(-0.7,-0.5),(0.7,-0.5),(0.8,0.1),(0.5,0.6),(-0.5,0.6),(-0.8,0.1)]),(1.1,[(-1.15,-0.5),(1.15,-0.5),(1.25,0.1),(0.7,0.72),(-0.7,0.72),(-1.25,0.1)]),(2.7,[(-0.5,-0.4),(0.5,-0.4),(0.55,0.0),(0.35,0.3),(-0.35,0.3),(-0.55,0.0)])]) | rot(90,0,0) | move(0,-0.2,7.5) | mat("head",color=(0.58,0.46,0.36)) | flat()
