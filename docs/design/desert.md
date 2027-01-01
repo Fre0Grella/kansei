@@ -1,6 +1,6 @@
-# Red desert
+# Rattlesnake Rim
 
-**Status:** second shape, built 2027-01-01. The owner approved the shape; driven and liked; the name is to change.
+**Status:** second shape, built 2027-01-01. The owner approved the shape; driven and liked. In the code it is the desert.
 The first shape was boring to drive and its pipeline too narrow.
 
 The second race track: an old highway that lives off passing cars and off oil. It follows the
@@ -40,7 +40,7 @@ The phone shows about 59 m ahead to the left and right, 42 m up and 28 m down. S
 | --- | --- | --- | --- |
 | Pipeline (hard, to the left) | Along the top of the pipe over the gorge | 10 m wide; a fall goes back to the last gate | 1.4 s |
 | Salt (easy, downwards) | Straight over the lake, 16 m wide | Slower ground | 1.2 s |
-| Gap before the finish (hard) | From the last bend at the lake past the petrol station to the grid | A house, a tower and a train to hit. **No sign, line or track may point to it**: it is for those who look | 3.0 s, over the [limit of 2 s](track.md): the owner decides |
+| Gap before the finish (hard) | From the last bend at the lake past the petrol station to the grid | A house, a tower and a train to hit. **No sign, line or track may point to it**: it is for those who look | 3.0 s. The owner likes that much: it feels like a real racing shortcut |
 
 Between the town and the gorge a ridge of rock 9 m high closes the way, so nobody looks for a shortcut there.
 

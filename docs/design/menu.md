@@ -67,7 +67,7 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | Career | [Races that open one after the other](career.md#first-version) |
 | Single race | Three laps against seven bots |
 | Time trial | The same three laps, alone against the clock and the [ghost](race.md#ghost) |
-| Choice of track | After Career, Single race and Time trial: a picture and the name of each track, the sawmill valley and the red desert. A tap starts; on a keyboard the arrows move the frame and Enter starts. Tracks are one table, `TRACKS` in `sandbox.gd`: a new one is one line there and its name in `texts.csv` |
+| Choice of track | After Career, Single race and Time trial: a picture and the name of each track, the sawmill valley and Rattlesnake Rim. A tap starts; on a keyboard the arrows move the frame and Enter starts. Tracks are one table, `TRACKS` in `sandbox.gd`: a new one is one line there and its name in `texts.csv` |
 | Multiplayer | [Races with phones on the same Wi-Fi](online.md#same-wi-fi) |
 | Free play | Drives off from where the car stands |
 | Loading | The menu needs only the training ground; a track is built at its first race, behind a loading text. Only one is kept: both use the same ground, and a phone has little memory. Changing track loads again |

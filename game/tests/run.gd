@@ -251,7 +251,7 @@ func _test_two_levels() -> void:
 			_check(absf(car.height - _track.heights[car.index]) < 2.0, "a car should stay on its level")
 
 
-## Each shortcut counts and saves something, but at most 2 s, for the slowest car on grass.
+## Each shortcut counts and saves something, for the slowest car on grass.
 func _test_shortcuts() -> void:
 	var near := func(track: Track, x: float, z: float) -> int:
 		return range(track.count).reduce(func(best: int, i: int) -> int:
@@ -276,7 +276,7 @@ func _test_shortcuts() -> void:
 		var cut := results[n * 2 + 1]
 		print("Shortcut, %s: road %.2f s, cut %.2f s, hits %d" % [ways[n][0], road.time, cut.time, cut.HIT])
 		_check(cut.respawns == 0 and cut.progress == road.progress, ways[n][0] + " should count as driven")
-		_check(road.time - cut.time > 0.2 and road.time - cut.time < 2.0, ways[n][0] + " should save up to 2 s")
+		_check(road.time - cut.time > 0.2, ways[n][0] + " should save time")
 
 
 ## Only a jump off the end of the crane, turned in the air, gets through the wood.
@@ -287,7 +287,7 @@ func _test_crane_jump() -> void:
 		var turned := _crane_jump(START, off, 1.0)
 		var straight := _crane_jump(START, off, 0.0)
 		print("Crane jump, %+d degrees: turned %.1f s, not turned %.1f s" % [off, turned.x, straight.x])
-		_check(turned.y == 0 and turned.x < ROAD - 0.3 and turned.x > ROAD - 2.0, "a turned jump should be clean and save up to 2 s")
+		_check(turned.y == 0 and turned.x < ROAD - 0.3, "a turned jump should be clean and save time")
 		_check(straight.x > turned.x + 1.2, "a jump without turning should cost the gain")
 	for beside: Vector2 in [Vector2(500, 182), Vector2(512, 185)]: # Half way along the arm.
 		_check(_crane_jump(beside, 0.0, 1.0).x > ROAD + 2.0, "a car that leaves the arm early should not get through")

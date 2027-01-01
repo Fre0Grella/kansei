@@ -40,7 +40,7 @@ Shortcuts:
 | Crane | The level arm of a tower crane, from the top of the quarry to just past the middle of its last bend. Its last quarter has no sides. It ends in a 15 m drop | A dense wood below and beyond the bend: leave from the last quarter and turn left in the air, or crash | About 1.2 s |
 | Trail | Footpath down the wood | 7 m wide, slower ground, trees close by | 1.1 s |
 
-A shortcut may save at most 2 s a lap. On the trail a common mistake costs no more than
+On the trail a common mistake costs no more than
 it saves. The crane is the hard one: a bad jump ends in the trees. Each shortcut has a
 normal gate before it, so going back costs little; the one for the crane is in the middle
 of the viaduct.
@@ -147,8 +147,8 @@ Chosen: the map is shaped from data in code.
 
 - Laps: normal, skipping a key gate, cutting between key gates, circling the
   finish, going back over it.
-- Shortcuts: a bot drives each one; it must count and save less than 2 s.
-- Crane: from 2° left to 4° right, a turned jump is clean and saves up to 2 s; without
+- Shortcuts: a bot drives each one; it must count and save time.
+- Crane: from 2° left to 4° right, a turned jump is clean and saves time; without
   turning the gain is lost; a car that leaves the arm half way does not get through.
 - Bridge: a fast car clears the gap, a slow one falls in.
 - Walls: rock and houses stop the car.

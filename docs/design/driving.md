@@ -107,7 +107,7 @@ prototype.
 - **Bridge:** a fast car clears the gap, a slow one falls in; it never catapults the car.
 - **Walls:** rock and houses stop the car.
 - **Hits:** a head-on hit does not throw the car back; touching cars come apart and rubbing costs no speed.
-- **Shortcuts:** each counts and saves at most 2 s.
+- **Shortcuts:** each counts and saves time.
 - **Way back:** offered when stuck or far from the road, not sooner; leaving the world respawns.
 - **Rules:** no charging in the air, nitro stays between 0 and 3.
 - **Gates:** a fair shortcut counts; a skipped key gate, circling the finish and

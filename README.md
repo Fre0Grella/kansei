@@ -16,7 +16,7 @@ get past seven bots. *Kansei* (慣性) is Japanese for inertia, the idea behind 
 - **Career:** five races on each track; finish in the first three to open the next one.
 - **Single race:** three laps of one of two tracks, both with shortcuts:
   - the sawmill valley, with a quarry and a crane to jump from;
-  - the red desert, with an oil field, a salt lake and a jump over the road itself.
+  - Rattlesnake Rim, a red desert with an oil field, a salt lake and a jump over the road itself.
 - **Time trial:** the same laps, alone against the clock and the ghost of your best drive.
 - **Multiplayer:** up to eight phones on the same Wi-Fi or hotspot, without accounts or codes.
 - **Free play:** an old airfield with a skid pad, ramps, a sprint and clay hairpins.

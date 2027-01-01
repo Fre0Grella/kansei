@@ -1,6 +1,6 @@
 class_name DesertTrack
 extends Track
-## The red desert: out of a small town, round a gorge, up through a slot canyon to an oil field, along the rim,
+## Rattlesnake Rim, in the red desert: out of a small town, round a gorge, up through a slot canyon to an oil field, along the rim,
 ## then a jump over the slot canyon and past a salt lake. Design: docs/design/desert.md.
 ## It has the measures of the valley.
 

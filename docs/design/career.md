@@ -29,7 +29,7 @@ No chapters, rival, rewards or growing difficulty yet.
 | Rule | Behaviour |
 | --- | --- |
 | Races | Only classic ones: 3 laps against 7 bots, see [Race](race.md) |
-| Maps | 4 or 5 in total; the [sawmill valley](track.md#first-map-the-sawmill-valley) and the [red desert](desert.md) are the first |
+| Maps | 4 or 5 in total; the [sawmill valley](track.md#first-map-the-sawmill-valley) and the [Rattlesnake Rim](desert.md) are the first |
 | Chapters | One for each class: 1 is class C, 2 is B, 3 is A |
 
 Proposed, not confirmed yet:

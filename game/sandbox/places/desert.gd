@@ -1,5 +1,5 @@
 extends "res://sandbox/world.gd"
-## The red desert as it looks. Each place has its own script. Design: docs/design/desert.md
+## Rattlesnake Rim, the red desert, as it looks. Each place has its own script. Design: docs/design/desert.md
 
 ## Two tones of each kind of ground, mixed by noise. Later kinds cover the earlier ones.
 const GROUND := {
