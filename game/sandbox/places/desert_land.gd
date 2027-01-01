@@ -55,7 +55,7 @@ func _draw_all() -> void:
 	_wear(RUBBER_MARKS, PATCHES, SPLITS)
 	_draw_shield(88)
 	_draw_shield(638)
-	_draw_take_off()
+	_draw_edges()
 	_draw_dirt()
 	for prop: String in BESIDE:
 		world._put(prop, BESIDE[prop].map(func(p: Vector3) -> Transform3D: return Village._beside(world, p)))
@@ -140,18 +140,47 @@ func _draw_shield(i: int) -> void:
 	_sign(at + Vector3(0, 0, 2.3), [Vector2(-3.3, -0.25), Vector2(3.3, -0.25), Vector2(2.9, 0.25), Vector2(-2.9, 0.25)], WORN)
 
 
-## Somebody has painted where to fly off.
-func _draw_take_off() -> void:
-	const RED := Color("75402f")
-	var edge := 600
-	while not track.is_over_river(edge + 1):
-		edge += 1
-	for n in range(-8, 8):
-		if absf(n + 0.5) * 1.1 < track.halves[edge] - 0.8:
-			_box(edge - 0.3, (n + 0.5) * 1.1, 1.8, 1.1, RED if n % 2 else WORN)
-	for n in 4:
-		for s: float in [-1.0, 1.0]:
-			_shape(edge - 4.0 - n * 4.0, s * 1.9, [Vector2(1.9, -1.9 * s), Vector2(0.4, -1.9 * s), Vector2(-1.9, 1.9 * s), Vector2(-0.4, 1.9 * s)], Color(WORN, 0.9 - n * 0.15))
+## The road ends at the slot canyon: sand has drifted over the asphalt there, the edge is bare rock, and signs warn of it.
+func _draw_edges() -> void:
+	const PIECE := 0.7 # Metres across.
+	var rock: Color = world.LAYERS[5]
+	var gap := range(track.count).filter(track.is_over_river)
+	var stones: Array = []
+	for side: Array in [[gap[0] - 1, 1.0], [gap[-1] + 1, -1.0]]:
+		var edge: int = side[0]
+		var out: float = side[1] / Track.STEP
+		var half: float = track.halves[edge] + 1.0
+		var phase := rng.randf() * TAU
+		var drift := func(across: float) -> float: # Metres before the edge where the sand begins: in tongues, longer at the sides.
+			return 12.5 + 2.6 * sin(across * 0.75 + phase) + 1.3 * sin(across * 1.9 - phase) + 5.0 * pow(absf(across) / half, 2.0)
+		var bare := 2.5
+		for n in ceili(2.0 * half / PIECE):
+			var sides := Vector2(n, n + 1) * PIECE - Vector2.ONE * half
+			var sand := Vector2(drift.call(sides.x), drift.call(sides.y))
+			for layer: Array in [[2.4, 0.3], [1.1, 0.5], [0.0, 1.0]]: # It thins out.
+				_cover(edge, out, sides, sand + Vector2.ONE * layer[0], Color(world.ROAD_SAND, layer[1]))
+			var next := clampf(bare + rng.randf_range(-1.3, 1.3), 1.2, 4.5)
+			_cover(edge, out, sides, Vector2(bare, next), rock.darkened(rng.randf_range(0.0, 0.1)))
+			bare = next
+		for lane: Vector2 in [Vector2(-4, -3), Vector2(-1.5, 0.5), Vector2(1, -0.5), Vector2(4.5, 3)]: # Of all who have jumped here.
+			_tyres(edge - out * 15.0, edge - out * 0.5, lane.x, lane.y, 0.5, 1.7, Color(rock.darkened(0.25), 0.45))
+		for n in 26:
+			stones.append(Vector3(edge - out * rng.randf_range(0.0, 9.0), rng.randf_range(-half, half), rng.randf_range(0.6, 1.2)))
+	_pebbles(stones, rock)
+	world._put("danger", [Vector3(gap[0] - 22, 3, 0), Vector3(gap[0] - 22, -3, 0), Vector3(gap[0] - 5, 3, 0), Vector3(gap[0] - 5, -3, 0)].map(func(p: Vector3) -> Transform3D:
+		return Transform3D(Basis(Vector3.UP, 0.2), Village._beside(world, p).origin)))
+
+
+## Covers a strip of road, from so many metres before its end, on each side of the strip, to the end.
+func _cover(edge: int, out: float, sides: Vector2, before: Vector2, color: Color) -> void:
+	var pieces := ceili(maxf(before.x, before.y) / 1.5)
+	flat.set_color(color)
+	for n in pieces:
+		var corners: Array[Vector3] = []
+		for c: Vector2i in [Vector2i(0, n), Vector2i(1, n), Vector2i(1, n + 1), Vector2i(0, n + 1)]:
+			corners.append(_at(edge + out * lerpf(-before[c.x], 0.15, float(c.y) / pieces), sides[c.x], 0.2))
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			flat.add_vertex(corners[k])
 
 
 ## The dirt road: loose stones, treads of heavy tyres, earth pushed aside, and what wheels carry onto the asphalt.

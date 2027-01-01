@@ -51,6 +51,11 @@ func _surface(i: int) -> float:
 	return smoothstep(300.0, 310.0, i) * smoothstep(398.0, 388.0, i)
 
 
+## The last metres before and after the jump are rock and sand.
+func _is_bare(i: int) -> bool:
+	return range(-3, 4).any(func(n: int) -> bool: return track.is_over_river(posmod(i + n, track.count)))
+
+
 func _face_color(color: Color, _middle: Vector3, _normal: Vector3) -> Color:
 	return color
 

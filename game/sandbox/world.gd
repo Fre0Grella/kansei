@@ -127,6 +127,11 @@ func _side(i: int, offset: float, y: float) -> Vector3:
 	return Vector3(track.xs[i] - along.y * offset, y, track.zs[i] + along.x * offset)
 
 
+## Where the road has no surface.
+func _is_bare(i: int) -> bool:
+	return track.is_over_river(i)
+
+
 ## A way laid on the ground through these points. It leaves out what a bridge carries.
 ## UV is metres across and along it, UV2 half its width and its surface (see the shader).
 ## The dirt road has no straight edge.
@@ -137,7 +142,7 @@ func _way(points: PackedVector2Array, halves: PackedFloat64Array, lift: float) -
 	var closed := points[0] == points[-1]
 	var last := points.size() - 1
 	for i in last:
-		if closed and (track.is_over_river(i) or track.is_over_river((i + 1) % last)):
+		if closed and (_is_bare(i) or _is_bare((i + 1) % last)):
 			continue
 		for n in PIECES:
 			var corners: Array = []

@@ -1,0 +1,7 @@
+# Danger: a big old warning sign, 4 m high, on two posts. Front to -y, leaning back a little to be read from above.
+board = box(2.5,0.12,2.5,at=(0,0,2.7),rot=(0,45,0)) | mat("rim",color=(0.13,0.12,0.11)) | flat()
+face = box(2.2,0.1,2.2,at=(0,-0.06,2.7),rot=(0,45,0)) | mat("board",color=(0.95,0.70,0.17)) | flat()
+mark = extrude2d([(-0.26,3.75),(0.26,3.75),(0.14,2.45),(-0.14,2.45)],-0.16,-0.08,plane="xz") | mat("ink",color=(0.13,0.12,0.11)) | flat()
+dot = box(0.34,0.08,0.34,at=(0,-0.12,2.03)) | mat("inks",color=(0.13,0.12,0.11)) | flat()
+posts = union([box(0.16,0.16,3.6,at=(sx*0.6,0.14,1.5)) for sx in [-1,1]]) | mat("post",color=(0.38,0.30,0.23)) | flat()
+foot = union([box(0.5,0.5,0.7,at=(sx*0.6,0.14,-0.1)) for sx in [-1,1]]) | mat("stone",color=(0.52,0.45,0.37)) | flat()

@@ -28,7 +28,7 @@ About 2.55 km and 47 to 51 s.
 | Slot canyon | The only way up, through a stone arch and under the other road | Narrow, between walls |
 | Oil field | A dirt site road climbs round the pumps and tanks | One big drift with oil beside the line |
 | Rim | 28 m up, along the edge of the chasm | Bold bends to the right of the screen, then a hairpin round the derrick |
-| Leap | The bridge over the slot canyon is gone | Everybody clears it at 44 m/s; slower cars fall and go back to the last gate |
+| Leap | The road ends at the slot canyon: sand over the asphalt, then bare rock. Signs warn of it | Everybody clears it at 44 m/s; slower cars fall and go back to the last gate |
 | Salt lake | The road keeps to the shore | Three bends linked in one rhythm |
 
 ## Shortcuts

@@ -161,34 +161,24 @@ func _build_derrick() -> void:
 	_lay_pipe([Vector2(556, 112), Vector2(560, 107), Vector2(566, 106)])
 
 
-## The pipe that cars drive on. Both ends bend down into the ground beside the road.
+## The pipe that cars drive on, and the dirt tracks that lead from the road to both ends of it.
 func _build_pipeline() -> void:
-	const FIRST := 24.0 # Metres along the deck where the pipe comes out, and where it goes in.
-	const LAST := 113.0
 	var from := DesertTrack.PIPE_FROM
 	var ahead := (DesertTrack.PIPE_TO - from) / Vector2(DesertTrack.PIPE_TO.x - from.x, DesertTrack.PIPE_TO.z - from.z).length()
+	var open := DesertTrack.PIPE_OPEN
 	var on := func(distance: float) -> Transform3D: return Transform3D(Basis.looking_at(ahead), from + ahead * distance + Vector3.UP * 0.03)
-	var pieces := ceili((LAST - FIRST) / 3.0)
-	world._place("pipedeck", range(pieces).map(func(n: int) -> Transform3D: return on.call(FIRST + (n + 0.5) * (LAST - FIRST) / pieces).scaled_local(Vector3(DesertTrack.PIPE_WIDTH / 6.5, 1, (LAST - FIRST) / pieces / 3.0))))
-	var turned := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
-	world._place("pipeend", [on.call(FIRST), on.call(LAST) * turned].map(func(at: Transform3D) -> Transform3D: return at.scaled_local(Vector3(DesertTrack.PIPE_WIDTH / 6.5, 1, 1))))
-	# A way of steel mats shows the road to it. They follow the ground, which is higher than the deck there.
-	var mats: Array = []
-	var edges: Array = []
-	for n in range(6, 28):
-		var mat: Transform3D = on.call(n)
-		var side := mat.basis.x
-		for across: float in [-4.9, 0.0, 4.9]:
-			for along: float in [-1.0, 0.0, 1.0]:
-				var at := mat.origin + side * across + ahead * along
-				mat.origin.y = maxf(mat.origin.y, track.terrain(at.x, at.z) + 0.04)
-		mats.append(mat.scaled_local(Vector3(DesertTrack.PIPE_WIDTH - 0.5, 0.14, 0.86)))
-		for s: float in [-1.0, 1.0]:
-			edges.append(mat.translated_local(Vector3(s * (DesertTrack.PIPE_WIDTH / 2.0 - 0.15), 0.03, 0)).scaled_local(Vector3(0.3, 0.2, 1.05)))
-	world._boxes(mats, Color("5d574f"))
-	world._boxes(edges, Color("94763c"))
+	var pieces := ceili((open.y - open.x) / 3.0)
+	world._place("pipedeck", range(pieces).map(func(n: int) -> Transform3D: return on.call(open.x + (n + 0.5) * (open.y - open.x) / pieces).scaled_local(Vector3(DesertTrack.PIPE_WIDTH / 6.5, 1, (open.y - open.x) / pieces / 3.0))))
+	for ends: Vector2 in [Vector2(20, open.x + 0.5), Vector2(open.y - 0.5, 118)]:
+		var middle := PackedVector2Array()
+		var halves := PackedFloat64Array()
+		for n in 25:
+			var at := from + ahead * lerpf(ends.x, ends.y, n / 24.0)
+			middle.append(Vector2(at.x, at.z))
+			halves.append(DesertTrack.PIPE_WIDTH / 2.0 + 0.1 + 0.35 * sin(n * 1.3) + 0.25 * sin(n * 2.9))
+		world._add_mesh(world._way(middle, halves, 0.05), world._matte(world.ROAD_SAND.lerp(world.road_look.dirt, 0.6)))
 	var trestles: Array = []
-	for distance in range(32, 108, 13):
+	for distance in range(int(open.x) + 5, int(open.y) - 3, 13):
 		var saddle: Vector3 = on.call(distance).origin + Vector3.DOWN * 6.5
 		while track.terrain(saddle.x, saddle.z) < saddle.y + 6.0: # One on top of the other, down to the floor.
 			trestles.append(Transform3D(Basis.looking_at(ahead * Vector3(1, 0, 1)), saddle))

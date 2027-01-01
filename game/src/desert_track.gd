@@ -93,6 +93,7 @@ const LEAP_HALF := 15.0
 const PIPE_FROM := Vector3(556, 12.4, 303)
 const PIPE_TO := Vector3(425, 9.1, 303)
 const PIPE_WIDTH := 10.0
+const PIPE_OPEN := Vector2(40, 102) ## Metres from PIPE_FROM between which the pipe is above the ground. A dirt track leads to it on both sides.
 ## The canyon that the road drives through, and the deep ones beside it, from which there is no way out: middle lines.
 const CANYON: Array[Vector2] = [Vector2(640, 318), Vector2(594, 318), Vector2(530, 306), Vector2(470, 310), Vector2(412, 292), Vector2(350, 288), Vector2(327, 250), Vector2(326, 150)]
 const GORGE: Array[Vector2] = [Vector2(470, 304), Vector2(500, 300), Vector2(484, 326)]
@@ -128,6 +129,29 @@ func _key_points() -> Array[Vector2]:
 
 func _crossing() -> Vector2:
 	return LEAP
+
+
+func _shape_ground() -> void:
+	super()
+	var along := PIPE_TO - PIPE_FROM
+	var ahead := Vector2(along.x, along.z).normalized()
+	for k in ground_points.size():
+		var at := BOUNDS.position + Vector2(k % columns, floori(float(k) / columns)) * CELL
+		# The dirt tracks are as high as the pipe.
+		var from := at - Vector2(PIPE_FROM.x, PIPE_FROM.z)
+		var distance := from.dot(ahead)
+		var near := 0
+		for i in count if at.distance_to(LEAP) < LEAP_HALF + 12.0 or distance > 16.0 and distance < 118.0 and absf(from.cross(ahead)) < 12.0 else 0:
+			if heights[i] > 7.0 and at.distance_squared_to(Vector2(xs[i], zs[i])) < at.distance_squared_to(Vector2(xs[near], zs[near])):
+				near = i
+		var beside := at.distance_to(Vector2(xs[near], zs[near])) - halves[near]
+		if beside > 1.0 and absf(from.cross(ahead)) < PIPE_WIDTH / 2.0 + CELL and distance > 16.0 and distance < 118.0 and not (distance > PIPE_OPEN.x + CELL and distance < PIPE_OPEN.y - CELL):
+			ground_points[k] = PIPE_FROM.y + along.y * distance / Vector2(along.x, along.z).length() - 0.1
+		# Nothing sticks out of the road where it breaks off.
+		while is_over_river(near) and at.x < LEAP.x: # The side where cars land.
+			near += 1
+		if at.distance_to(LEAP) < LEAP_HALF + 12.0 and heights[near] > 10.0 and not is_over_river(near) and beside < CELL:
+			ground_points[k] = minf(ground_points[k], heights[near])
 
 
 ## The desert before anyone built a road.
