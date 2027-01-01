@@ -30,6 +30,7 @@ func _init() -> void:
 	_test_leap()
 	_test_oil()
 	_test_walls()
+	_test_cliffs()
 	_test_two_levels()
 	_test_shortcuts()
 	_test_crane_jump()
@@ -640,3 +641,37 @@ func _test_shared_race() -> void:
 	race.withdraw(1)
 	mine.remove_at(1)
 	_check(race.order(mine, _track) == [1, 0], "the others should keep their results when a car leaves")
+
+
+## Gorges and cliffs: a car cannot creep up at an angle, and below the pipeline it is not on it.
+func _test_cliffs() -> void:
+	for place: Array in [[_desert, Vector2(322, 224)], [_track, Vector2(560, 290)]]:
+		var track: Track = place[0]
+		for k in 96:
+			var car := _car_at(0, 0.0, 0.0, track)
+			car.x = place[1].x
+			car.z = place[1].y
+			car.height = track.ground(car.x, car.z)
+			car.index = range(track.count).reduce(func(a: int, b: int) -> int:
+				return a if Vector2(track.xs[a], track.zs[a]).distance_to(place[1]) < Vector2(track.xs[b], track.zs[b]).distance_to(place[1]) else b)
+			car.heading = k * TAU / 96.0
+			var climbed := 0.0
+			for n in 600:
+				var height := car.height
+				Driving.step(car, (k % 3 - 1) * 0.25, false, track, Tuning.new())
+				var rise := Vector2(track.terrain(car.x + 0.5, car.z) - track.terrain(car.x - 0.5, car.z), track.terrain(car.x, car.z + 0.5) - track.terrain(car.x, car.z - 0.5)).length()
+				if car.off_road and not car.in_air and rise > Driving.WALL:
+					climbed += maxf(0.0, car.height - height)
+			_check(climbed < 2.5, "a car should not climb %.1f m of cliff from %s" % [climbed, place[1]])
+	var middle := (DesertTrack.PIPE_FROM + DesertTrack.PIPE_TO) / 2.0
+	_check(_desert.is_on_deck(middle.x, middle.z, middle.y) and not _desert.is_on_deck(middle.x, middle.z, 12.0), "only a car up there should be on the pipeline")
+	var before := 560 # On the mesa.
+	var fallen := _car_at(before, 0.0, 0.0, _desert)
+	fallen.progress = _desert.gates.find_custom(func(i: int) -> bool: return i > before) - 1
+	fallen.x = middle.x
+	fallen.z = middle.z
+	fallen.height = middle.y - 4.0
+	fallen.in_air = true
+	for n in 120:
+		Driving.step(fallen, 0.0, false, _desert, Tuning.new())
+	_check(fallen.strayed == 0.0 and not fallen.off_road, "a car that falls off the pipeline should be back on the road")

@@ -442,9 +442,12 @@ func _deck_height(deck: Dictionary, x: float, z: float) -> float:
 	return lerpf(a.y, b.y, along / length)
 
 
-func is_on_deck(x: float, z: float) -> bool:
+## For a car at height `from`: one that passes below is not on it.
+func is_on_deck(x: float, z: float, from := INF) -> bool:
 	return _decks.get(Vector2i(floori(x / FILE_CELL), floori(z / FILE_CELL)), []).any(
-		func(deck: Dictionary) -> bool: return _deck_height(deck, x, z) > -INF)
+		func(deck: Dictionary) -> bool: 
+			var top := _deck_height(deck, x, z)
+			return top > -INF and top - deck.thickness < from + DECK_ROOM)
 
 
 ## Height of the bare ground: the triangles that are drawn, not a smooth surface.

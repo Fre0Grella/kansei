@@ -115,9 +115,9 @@ func _build_places() -> void:
 	pass
 
 
-## Outside the world, or short of the other side of the cutting: cars below are lower than that.
+## Outside the world, down in the ravine, or short of the other side of the cutting: cars below are lower than that.
 func is_lost(x: float, z: float, height: float) -> bool:
-	return not BOUNDS.has_point(Vector2(x, z)) or height > 5.5 and height < 9.0 and Vector2(x, z).distance_to(LEAP) < LEAP_HALF
+	return not BOUNDS.has_point(Vector2(x, z)) or height < 14.0 and _from_line(Vector2(x, z), RAVINE) < 14.0 or height > 5.5 and height < 9.0 and Vector2(x, z).distance_to(LEAP) < LEAP_HALF
 
 
 func is_oil(x: float, z: float) -> bool:

@@ -57,7 +57,7 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 	car.index = track.near_index
 	car.strayed = track.near_distance - track.halves[car.index]
 	car.on_dirt = car.strayed > 0.0 and track.is_on_logging_track(car.x, car.z)
-	if car.on_dirt or car.strayed < 0.0 or track.is_on_deck(car.x, car.z):
+	if car.on_dirt or car.strayed < 0.0 or track.is_on_deck(car.x, car.z, car.height):
 		car.strayed = 0.0
 	car.off_road = car.strayed > 0.0
 	car.in_brush = car.off_road and track.is_brush(car.x, car.z)
@@ -151,7 +151,7 @@ static func _move(car: CarState, track: Track) -> void:
 	var x := car.x + car.vx * DT
 	var z := car.z + car.vz * DT
 	var speed := maxf(car.speed(), 0.1)
-	if track.ground(x + car.vx / speed, z + car.vz / speed, car.height) - car.height > WALL:
+	if track.ground(x + car.vx / speed, z + car.vz / speed, car.height) - car.height > WALL or car.off_road and _climbs_cliff(car, track):
 		_hit_wall(car, track)
 		return
 	var ground := track.ground(x, z, car.height)
@@ -176,15 +176,29 @@ static func _move(car: CarState, track: Track) -> void:
 		car.height = ground
 
 
-## Steep ground, a building or the side of a deck: away from it is downhill.
-static func _hit_wall(car: CarState, track: Track) -> void:
-	var nx := 0.0
-	var nz := 0.0
+## Beside the road a car could creep up a cliff at an angle, where the ground right ahead rises less.
+static func _climbs_cliff(car: CarState, track: Track) -> bool:
+	if car.in_air:
+		return false
+	var away := _downhill(car, track)
+	return away.length() > WALL * 3.0 and car.vx * away.x + car.vz * away.y < 0.0 # On an even slope the eight add up to three times its rise in a metre.
+
+
+## Away from all that rises around the car, and longer the more it does.
+static func _downhill(car: CarState, track: Track) -> Vector2:
+	var away := Vector2.ZERO
 	for k in 8:
 		var a := k * PI / 4.0
 		var rise := clampf(track.ground(car.x + cos(a) * 1.5, car.z + sin(a) * 1.5, car.height) - car.height, 0.0, 2.0)
-		nx -= cos(a) * rise
-		nz -= sin(a) * rise
+		away -= Vector2(cos(a), sin(a)) * rise
+	return away
+
+
+## Steep ground, a building or the side of a deck: away from it is downhill.
+static func _hit_wall(car: CarState, track: Track) -> void:
+	var away := _downhill(car, track)
+	var nx := away.x
+	var nz := away.y
 	var length := sqrt(nx * nx + nz * nz)
 	if length < 0.01: # Walls on both sides.
 		nx = -cos(car.heading)

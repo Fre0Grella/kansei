@@ -82,7 +82,7 @@ flowchart LR
 | Lap | Crossing the finish after every key gate |
 | Way back button | Shown only when a key gate was missed, the car did not get 12 m away in 1.5 s, it is over 60 m from the road, or it fell more than 7 m below it (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
 | Wrong way | Gates passed backwards lower the progress, so circling the finish gains nothing |
-| Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water or outside the world |
+| Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water, in the ravine of the desert or outside the world |
 
 Gates reach well beyond the road, so that a fair shortcut still crosses the key
 ones. A shortcut is allowed by placing key gates around it, and blocked by placing
@@ -97,6 +97,8 @@ one in the part it would skip.
 | Bridge, crane | 100% | Yes | Count as road |
 | Grass | 60% | No | Cutting corners: pays off only with nitro |
 | Water, outside the map | Respawn | No | Natural borders |
+
+Ground that rises more than 0.7 m in a metre is a wall, at any angle: cars slide along cliffs and never climb them.
 
 Solid objects (rocks, trunks, buildings) stop the car, unless it flies more than 6 m above
 the ground.
@@ -122,7 +124,7 @@ road can cross itself. Gates count only on their own level.
 | `ground(x, z, from)` | Height a car at height `from` would stand on: ground or deck |
 | `terrain(x, z)` | Height of the bare ground |
 | `is_lost(x, z, height)` | In the water or outside the world? |
-| `is_on_deck(x, z)` | On a deck? |
+| `is_on_deck(x, z, from)` | On a deck, for a car at height `from`? Not when it passes below |
 | `is_on_logging_track(x, z)` | On the trail? |
 | `crossed(from_x, from_z, to_x, to_z, height)` | Gate crossed: n + 1 forwards, -(n + 1) backwards, 0 none |
 | `nearest_anywhere(x, z, hint, step)` | Nearest road segment, also after a shortcut |

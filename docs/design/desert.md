@@ -1,6 +1,8 @@
 # Red desert
 
-**Status:** draft, built 2027-01-01 at the owner's request; shape approved the same day; waiting for the first drive.
+**Status:** draft, built 2027-01-01 at the owner's request; shape approved the same day; driven the same day.
+The owner likes the landscape but finds the road boring, the proportions off and the pipeline too narrow: see
+[the next shape](#next-shape).
 
 The second race track: an old highway that lives off passing cars and off oil. It follows the
 [rules for every map](track.md#rules-for-every-map).
@@ -37,7 +39,30 @@ flowchart LR
 | Shortcut | What it is | Price | Saves |
 | --- | --- | --- | --- |
 | Salt | Straight over the lake | Slower ground | 0.6 s |
-| Pipeline | Drive along the top of the pipe over the ravine | 7 m wide, and a deep fall | 0.9 s |
+| Pipeline | Drive along the top of the pipe over the ravine | 7 m wide; a fall goes back to the last gate | 0.9 s |
+
+## Next shape
+
+Proposal of 2027-01-01, waiting for approval. Tried as a plain model, not in the game yet.
+
+![The plan](desert-plan.png)
+
+The phone shows about 59 m ahead to the left and right, 42 m up and 28 m down. So, by the owner's rule:
+**hard shortcuts run left or right, easy ones up or down.**
+
+| Measured | Valley | Desert now | Next shape |
+| --- | --- | --- | --- |
+| Road width, average | 17.5 m | 20.4 m | 17 m |
+| Bends tighter than 45 m | 18% | 5% | 25% |
+| Time in a drift, same driver | 76% | 33% | 69% |
+| Road that runs left or right | 60% | 38% | 66% |
+| Longest straight | 111 m | 387 m | 159 m |
+| Lap | 34 to 38 s | 39 to 42 s | 47 to 50 s |
+
+| Shortcut | Now | Next shape |
+| --- | --- | --- |
+| Pipeline | Downwards, 7 m wide, saves 0.9 s | To the left over a gorge, 10 m wide, saves 1.5 s |
+| Salt | Saves 0.6 s | Still downwards and easy, saves 1.2 s |
 
 ## Oil
 
