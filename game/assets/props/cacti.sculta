@@ -1,5 +1,7 @@
-# Three barrel cacti, 2.1 m wide, each with a ring of yellow flowers. Soft.
-def star(r)=[(r*(1-0.2*(k%2))*cos(k*pi/7),r*(1-0.2*(k%2))*sin(k*pi/7)) for k in range(14)]
-def body(r,h)=loft([(-0.1,star(r*0.7)),(h*0.4,star(r)),(h*0.8,star(r*0.82)),(h,star(r*0.4))])
-leaf = union([body(0.62,1.15) | move(-0.35,0.1,0), body(0.48,0.8) | rot(0,8,20) | move(0.7,-0.2,0), body(0.36,0.55) | rot(-8,0,10) | move(0.05,-0.85,0)]) | mat("leaf",color=(0.44,0.47,0.33)) | flat()
-flower = union([cone(0.07,0.13,0.1,5,at=(x+r*cos(a*pi/2.5),y+r*sin(a*pi/2.5),z)) for (x,y,z,r) in [(-0.35,0.1,1.12,0.3),(0.8,-0.2,0.78,0.22),(0.05,-0.8,0.55,0.16)] for a in range(5)]) | mat("flower",color=(0.66,0.53,0.30)) | flat()
+# Three barrel cacti, 2.1 m wide, each with a crown of yellow flowers. Soft.
+def star(r)=[(r*(1-0.22*(k%2))*cos(k*pi/7),r*(1-0.22*(k%2))*sin(k*pi/7)) for k in range(14)]
+def body(r,h)=loft([(-0.1,star(r*0.7)),(h*0.45,star(r)),(h,star(r*0.5))])
+big = body(0.62,1.15) | move(-0.35,0.1,0) | mat("leaf",color=(0.44,0.47,0.33)) | flat()
+middle = body(0.48,0.8) | rot(0,8,20) | move(0.7,-0.2,0) | mat("leaf",color=(0.44,0.47,0.33)) | flat()
+small = body(0.36,0.55) | rot(-8,0,10) | move(0.05,-0.85,0) | mat("leaf",color=(0.44,0.47,0.33)) | flat()
+flower = union([cone(0.06,0.16,0.14,4,at=(x+r*cos(a*pi/1.5),y+r*sin(a*pi/1.5),z)) for (x,y,z,r) in [(-0.35,0.1,1.18,0.22),(0.82,-0.17,0.83,0.17)] for a in range(3)]) | mat("flower",color=(0.66,0.53,0.30)) | flat()

@@ -17,6 +17,8 @@ const LAYERS: Array[Color] = [Color("775640"), Color("836349"), Color("6e4e3b"),
 const ROAD_SAND := Color("7f6d57")
 
 var pumps: Array[Node3D] = [] # Oil pumps at work: each holds its beam, its rods and its cranks.
+var vultures: Array[Node3D] = [] # Middles of the circles they fly in.
+var tumbleweeds: Array[Node3D] = []
 
 
 func _map() -> Track:
@@ -33,7 +35,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_build_land(Color("69645d"))
+	_build_land(Color("7d776b"))
 	preload("res://sandbox/places/oil_field.gd").build(self)
 	preload("res://sandbox/places/desert_town.gd").build(self)
 	preload("res://sandbox/places/desert_land.gd").build(self) # Last: plants keep off what the others placed.
@@ -41,7 +43,7 @@ func _ready() -> void:
 
 
 func _trail_half(i: int) -> float:
-	return 4.8 + 0.3 * sin(i * 0.9) + 0.25 * sin(i * 2.3)
+	return 7.0 + 0.5 * sin(i * 0.9) + 0.4 * sin(i * 2.3)
 
 
 ## Of the road at segment i: 0 asphalt, 1 the dirt of the oil field.
@@ -57,15 +59,18 @@ func _biomes(at: Vector3) -> Dictionary:
 	var bend := patches.get_noise_2d(at.x * 2.0, at.z * 2.0) * 30.0 + patches.get_noise_2d(at.x * 7.0, at.z * 7.0) * 9.0
 	var red := maxf(smoothstep(9.0, 19.0, at.y + bend * 0.25), smoothstep(0.15, 0.6, _slope(at.x, at.z)))
 	var scrub := smoothstep(-0.02, 0.2, patches.get_noise_2d(at.x, at.z + 1500.0))
+	var sand := smoothstep(0.0, 0.25, patches.get_noise_2d(at.x * 1.5 + 700.0, at.z * 2.5))
+	red *= 1.0 - 0.5 * sand
 	var found := {
-		"dust": 1.0, "sand": smoothstep(0.0, 0.25, patches.get_noise_2d(at.x * 1.5 + 700.0, at.z * 2.5)),
+		"dust": 1.0, "sand": sand,
 		"scrub": scrub * 0.8, "clay": smoothstep(0.18, 0.32, patches.get_noise_2d(at.x * 2.0 + 300.0, at.z * 2.0 + 300.0)) * (1.0 - red), "red": red,
 	}
 	for kind: String in AREAS:
 		var outside := INF
 		for circle: Vector3 in AREAS[kind]:
 			outside = minf(outside, Vector2(at.x, at.z).distance_to(Vector2(circle.x, circle.y)) - circle.z)
-		found[kind] = smoothstep(14.0, -14.0, outside + bend) if outside < INF else 0.0
+		found[kind] = smoothstep(14.0, -14.0, outside + bend)
+	found["plants"] = (0.22 + 0.78 * scrub) * (1.0 - found["salt"]) * (1.0 - 0.7 * found["oil"])
 	return found
 
 
@@ -78,11 +83,15 @@ func _ground_color(at: Vector3, biome: Dictionary) -> Color:
 	return color.lerp(ROAD_SAND, 0.75 * smoothstep(5.0, -1.0, _road_gap(at.x, at.z) + (fine - 0.5) * 9.0))
 
 
-## The cranks turn, and the rods between them and the end of the beam make it nod.
+## The wind rolls tumbleweeds over the road, always along the same lines. The cranks turn, and the rods between them and the end of the beam make it nod.
 func _process(delta: float) -> void:
 	const END := Vector2(-3.2, 0.1) # Of the beam, from its bearing.
 	const CRANK := 0.9
 	super(delta)
+	for middle in vultures:
+		middle.rotation.y = -clock * 0.22
+	for n in tumbleweeds.size():
+		_roll(tumbleweeds[n], clock * 5.0 + n * 37.0)
 	for pump in pumps:
 		var turn := clock * 1.7 + pump.position.x
 		var tilt := -asin(sin(turn) * CRANK / -END.x)
@@ -92,3 +101,11 @@ func _process(delta: float) -> void:
 		pump.get_child(1).position = Vector3(end.x, end.y, 0)
 		pump.get_child(1).rotation.z = (pin - end).angle() + PI / 2.0
 		pump.get_child(2).rotation.z = turn
+
+
+func _roll(weed: Node3D, way: float) -> void:
+	const WIND := Vector3(-0.8, 0, 0.6)
+	const WAY := 110.0 # It begins and ends out of view.
+	var at: Vector3 = weed.get_meta("middle") + WIND * (fposmod(way, WAY) - WAY / 2.0)
+	at.y = track.ground(at.x, at.z) + 0.6 + 0.9 * absf(sin(way * 0.35))
+	weed.transform = Transform3D(Basis(WIND.cross(Vector3.UP), -way / 0.6), at)

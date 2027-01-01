@@ -295,9 +295,15 @@ func _draw_quarry() -> void:
 				for n in 22:
 					for s: float in [-0.36, 0.36]:
 						_box(i + n * 0.24, 2.7 * signf(side) + s, 0.26, 0.62, Color(MUD, 0.75), signf(s) * 0.5)
+	_berms(122, 318, Color("7d715d"), stones)
+	_pebbles(stones, Color("858071"))
+
+
+## Earth pushed to both edges of a dirt road; adds places for stones on it.
+func _berms(from: int, to: int, color: Color, stones: Array) -> void:
 	for side: float in [-1.0, 1.0]:
 		var places: Array = []
-		for i in range(122, 318):
+		for i in range(from, to):
 			var across := side * (track.halves[i] + 0.3 + rng.randf_range(-0.4, 0.4))
 			var at := _at(i, across)
 			var free: bool = world._surface(i) <= 1.0 and not track.decks.any(func(d: Dictionary) -> bool: return track._deck_height(d, at.x, at.z) > at.y - 1.5 and track._deck_height(d, at.x, at.z) < at.y + 1.5)
@@ -305,13 +311,12 @@ func _draw_quarry() -> void:
 				places.append(Vector3(i, across, maxf(0.02, 0.28 + 0.22 * sin(i * 0.7 + side) + rng.randf_range(-0.12, 0.12)) * world._surface(i)))
 				if rng.randf() < 0.5:
 					stones.append(Vector3(i + rng.randf(), across + side * rng.randf_range(-1.0, 1.4), rng.randf_range(0.4, 1.0)))
-			if places.size() > 1 and (not free or i == 317):
+			if places.size() > 1 and (not free or i == to - 1):
 				places[0].z = 0.0
 				places[-1].z = 0.0
-				_ridge(places, 3.0, Color("7d715d"))
+				_ridge(places, 3.0, color)
 			if not free:
 				places = []
-	_pebbles(stones, Color("858071"))
 
 
 # ---------- Footpath ----------

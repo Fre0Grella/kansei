@@ -1,4 +1,4 @@
 # Plates of a salt lake, 4.5 m wide, pushed up against each other where the crust dried and cracked. Soft.
 def plate(r)=extrude2d([(r*cos(a)*(1+0.14*sin(a*2)),r*sin(a)*(1+0.12*sin(a*3))) for a in [0.2,1.3,2.3,3.5,4.4,5.4]],-0.07,0.07)
-salt = union([plate(r) | rot(a,b,t) | move(x,y,z) for (x,y,z,r,a,b,t) in [(-1.3,0.3,0.16,0.8,10,-16,20),(0.35,0.5,0.2,0.85,14,12,110),(1.6,-0.1,0.14,0.62,-8,14,200),(-0.4,-0.9,0.13,0.6,-14,-6,65)]]) | mat("salt",color=(0.63,0.61,0.57)) | flat()
-shade = union([plate(r) | rot(a,b,t) | move(x,y,z) for (x,y,z,r,a,b,t) in [(-2.1,-0.5,0.08,0.42,-8,-10,0),(0.75,-0.75,0.1,0.48,-12,10,150),(1.3,0.9,0.1,0.46,12,10,40)]]) | mat("salt_low",color=(0.56,0.53,0.48)) | flat()
+salt = union([plate(r) | rot(a,b,t) | move(x,y,z) for (x,y,z,r,a,b,t) in [(-1.3,0.3,0.16,0.8,10,-16,20),(0.35,0.5,0.2,0.85,14,12,110),(1.6,-0.1,0.14,0.62,-8,14,200),(-0.4,-0.9,0.13,0.6,-14,-6,65)]]) | mat("salt",color=(0.55,0.53,0.48)) | flat()
+shade = union([plate(r) | rot(a,b,t) | move(x,y,z) for (x,y,z,r,a,b,t) in [(-2.1,-0.5,0.08,0.42,-8,-10,0),(0.75,-0.75,0.1,0.48,-12,10,150),(1.3,0.9,0.1,0.46,12,10,40)]]) | mat("salt_low",color=(0.49,0.46,0.41)) | flat()
