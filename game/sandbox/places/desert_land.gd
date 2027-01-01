@@ -7,46 +7,35 @@ const SALT_LINE := Color(0.33, 0.3, 0.25, 0.5)
 const WORN := Color("a39a86") # Old paint.
 
 ## Bends to warn of: segment, 1 for right.
-const TURNS: Array[Vector2i] = [Vector2i(267, 1), Vector2i(312, -1), Vector2i(511, 1), Vector2i(622, -1), Vector2i(678, 1)]
+const TURNS: Array[Vector2i] = [Vector2i(128, -1), Vector2i(290, -1), Vector2i(491, 1), Vector2i(694, -1), Vector2i(776, -1)]
 const RUBBER_MARKS: Array[Vector4] = [
-	Vector4(8, 22, -4, 3), Vector4(51, 62, 3, -4), Vector4(247, 261, 4, -4), Vector4(277, 290, -5, 2), Vector4(291, 306, -4, 5),
-	Vector4(317, 329, 5, -2), Vector4(331, 345, 3, -6), Vector4(349, 362, 2, -5), Vector4(486, 496, 3, -3), Vector4(516, 532, -5, 3), Vector4(534, 549, -3, 5),
-	Vector4(561, 577, -5, 3), Vector4(582, 597, -4, 4), Vector4(628, 640, 5, -3), Vector4(642, 654, 4, -5), Vector4(657, 667, 3, -4),
-	Vector4(682, 693, -5, 3), Vector4(695, 707, -4, 5),
+	Vector4(6, 18, -4, 3), Vector4(22, 40, 4, -4), Vector4(60, 80, -4, 4), Vector4(108, 128, 4, -5), Vector4(140, 158, 5, -3), Vector4(161, 177, 3, -5),
+	Vector4(182, 203, -5, 3), Vector4(205, 220, -3, 4), Vector4(224, 240, 4, -4), Vector4(250, 268, -4, 5), Vector4(294, 303, 5, 0), Vector4(396, 418, 5, -4),
+	Vector4(440, 460, -4, 4), Vector4(473, 488, 4, -5), Vector4(495, 512, -5, 3), Vector4(514, 530, -3, 5), Vector4(562, 580, -3, 4), Vector4(588, 606, 4, -3),
+	Vector4(656, 676, -3, 4), Vector4(690, 708, 4, -4), Vector4(710, 728, 5, -3), Vector4(742, 759, -4, 4), Vector4(761, 777, -3, 5), Vector4(779, 796, 4, -5),
+	Vector4(799, 818, 5, -3), Vector4(832, 846, -3, 3),
 ]
 const PATCHES: Array[Vector4] = [
-	Vector4(32, 4, 8, 3.4), Vector4(69, -4, 6, 4), Vector4(83, 3.5, 7, 3), Vector4(273, 5, 8, 4), Vector4(345, -5, 9, 3.5), Vector4(383, 4, 7, 3.4),
-	Vector4(404, -4, 10, 3), Vector4(464, 3.5, 7, 3.5), Vector4(502, -4, 8, 4), Vector4(557, 5, 9, 4), Vector4(604, -5, 7, 3.4), Vector4(671, 4, 9, 4), Vector4(710, -5, 6, 4),
+	Vector4(32, 4, 8, 3.4), Vector4(69, -4, 6, 4), Vector4(93, 3.5, 7, 3), Vector4(150, 4, 8, 4), Vector4(198, -4, 9, 3.5), Vector4(236, 4, 7, 3.4), Vector4(277, -4, 8, 3),
+	Vector4(426, 3.5, 7, 3.5), Vector4(465, -4, 8, 4), Vector4(519, 4, 9, 4), Vector4(552, -4, 7, 3.4), Vector4(643, 4, 9, 4), Vector4(683, -4, 7, 3.5), Vector4(736, 4, 8, 4), Vector4(808, -4, 6, 4),
 ]
 const SPLITS: Array[Vector3] = [
-	Vector3(27, -6, 5), Vector3(40, 2, 6), Vector3(75, 6, -6), Vector3(91, -6, 5), Vector3(256, 2, 7), Vector3(284, 8, -7), Vector3(313, -8, 6), Vector3(327, 2, 6),
-	Vector3(354, 7, -6), Vector3(376, -7, 6), Vector3(392, 6, -7), Vector3(415, -6, 6), Vector3(422, 6, -6), Vector3(467, -6, 5), Vector3(494, 7, -6), Vector3(523, -8, 7),
-	Vector3(543, 3, 7), Vector3(572, -8, 6), Vector3(599, 8, -7), Vector3(615, -3, 6), Vector3(636, 8, -6), Vector3(661, -8, 7), Vector3(689, 2, 6), Vector3(703, 8, -7),
+	Vector3(27, -6, 5), Vector3(40, 2, 6), Vector3(85, 6, -6), Vector3(101, -6, 5), Vector3(134, 2, 7), Vector3(169, 7, -7), Vector3(190, -7, 6), Vector3(213, 2, 6),
+	Vector3(245, 7, -6), Vector3(261, -7, 6), Vector3(284, 6, -7), Vector3(405, -6, 6), Vector3(433, 6, -6), Vector3(454, -6, 5), Vector3(480, 7, -6), Vector3(506, -7, 7),
+	Vector3(540, 3, 7), Vector3(559, -7, 6), Vector3(584, 7, -7), Vector3(639, -3, 6), Vector3(671, 7, -6), Vector3(697, -7, 7), Vector3(723, 2, 6), Vector3(751, 7, -7), Vector3(790, -3, 6), Vector3(825, 6, -6),
 ]
 ## Along the road: segment, metres from its edge (negative on the left of the driving direction), turn in degrees.
 const BESIDE := {
-	"hoodoo": [Vector3(70, 11, 0), Vector3(131, -15, 70), Vector3(261, -13, 0), Vector3(305, -16, 120), Vector3(411, 9, 40), Vector3(466, -10, 200), Vector3(606, 17, 60), Vector3(646, -15, 0), Vector3(649, -21, 90), Vector3(660, -15, 0)],
-	"ledge": [
-		Vector3(80, 7, 0), Vector3(272, -12, 0), Vector3(351, 7, 0), Vector3(414, -9, 0), Vector3(462, 9, 0),
-		Vector3(572, -14, 0), Vector3(630, -6, 8), Vector3(662, 9, 0), Vector3(667, -14, 0),
+	"hoodoo": [
+		Vector3(88, -12, 0), Vector3(166, 13, 60), Vector3(206, -12, 0), Vector3(262, 12, 120), Vector3(276, -11, 40), Vector3(300, -9, 200), Vector3(425, -11, 60),
+		Vector3(444, 13, 0), Vector3(485, -13, 90), Vector3(524, -12, 0), Vector3(553, -12, 30), Vector3(578, 12, 200), Vector3(642, 14, 70), Vector3(682, 11, 0), Vector3(748, -14, 120),
 	],
-	"rubble": [
-		Vector3(28, -9, 0), Vector3(396, 9, 0), Vector3(590, -13, 70), Vector3(635, -5.5, 200), Vector3(682, 11, 0),
-		Vector3(73, 6, 20), Vector3(83.5, -6, 200), Vector3(122, -9, 0), Vector3(258, -8, 40), Vector3(275, -9, 90), Vector3(349, 11, 0), Vector3(417, 7, 0), Vector3(432, -6, 120), Vector3(457, 9, 60),
-		Vector3(470, 8, 0), Vector3(520, -7, 0), Vector3(604, 8, 150), Vector3(626, -5, 30), Vector3(659, 8, 200), Vector3(691, -10, 0), Vector3(706, -9, 70),
-	],
-	"boulder": [
-		Vector3(26, -12, 0), Vector3(36, 9, 80), Vector3(401, 12, 0), Vector3(404, -8, 200), Vector3(583, -9, 0), Vector3(593, -16, 90), Vector3(684, 8, 40),
-		Vector3(66, -9, 0), Vector3(119, 8, 0), Vector3(254, -14, 30), Vector3(264, -9, 200), Vector3(288, -8, 0), Vector3(308, -10, 90), Vector3(325, 12, 0), Vector3(346, -12, 40), Vector3(366, -10, 0),
-		Vector3(409, 6, 0), Vector3(435, 6.5, 30), Vector3(438, -5, 100), Vector3(440.4, 4.4, 200), Vector3(454, -5, 0), Vector3(459, -7, 50), Vector3(472, -8, 0), Vector3(489, -9, 0), Vector3(514, 9, 30), Vector3(566, -11, 0),
-		Vector3(602, 11, 0), Vector3(638, 9, 40), Vector3(666, 7, 0), Vector3(663, -9, 120),
-	],
-	"bones": [Vector3(284, 22, 200), Vector3(360, -9, 0), Vector3(424, 8, 60), Vector3(613, -13, 20)],
-	"vulture": [Vector3(284.9, 20, 20), Vector3(283.4, 24.6, 190), Vector3(360.9, -7, 30), Vector3(359.3, -11, 200), Vector3(613.8, -11, 0)],
-	"snag": [Vector3(44, 8, 0), Vector3(587, -10, 0), Vector3(271, 16, 0), Vector3(302, -8, 90), Vector3(357, -7, 40), Vector3(398, -12, 0), Vector3(428, 10, 200), Vector3(497, -9, 0), Vector3(611, -10, 120), Vector3(655, 10, 0)],
+	"bones": [Vector3(96, 9, 200), Vector3(664, -9, 0), Vector3(734, -9, 20)],
+	"vulture": [Vector3(96.9, 8, 20), Vector3(95, 11, 190), Vector3(664.9, -7, 30), Vector3(734.8, -7, 0)],
 }
-## Plants: how many, smallest and largest, metres off the road, metres apart.
+## Stones and plants: how many, smallest and largest, metres off the road, metres apart.
 const PLANTS := {
+	"ledge": [26, 0.8, 1.3, 5.0, 16.0], "boulder": [64, 0.7, 1.3, 4.0, 7.0], "rubble": [44, 0.8, 1.2, 4.0, 9.0], "snag": [18, 0.8, 1.2, 4.0, 12.0],
 	"joshua": [46, 0.85, 1.3, 4.0, 6.0], "saguaro": [78, 0.7, 1.2, 3.5, 5.0], "cacti": [56, 0.7, 1.2, 2.0, 3.0], "prickly": [100, 0.7, 1.3, 2.0, 3.0],
 	"agave": [85, 0.8, 1.3, 2.0, 2.5], "sage": [540, 0.7, 1.5, 1.6, 1.5], "drygrass": [1500, 0.8, 1.5, 0.8, 0.0], "rock": [180, 0.3, 1.1, 2.2, 2.5], "pebble": [500, 0.5, 1.4, 0.6, 0.0],
 }
@@ -64,17 +53,17 @@ func _draw_all() -> void:
 	_start_boxes()
 	_arrows(TURNS)
 	_wear(RUBBER_MARKS, PATCHES, SPLITS)
-	_draw_shield(61)
-	_draw_shield(608)
+	_draw_shield(88)
+	_draw_shield(638)
 	_draw_take_off()
 	_draw_dirt()
 	for prop: String in BESIDE:
 		world._put(prop, BESIDE[prop].map(func(p: Vector3) -> Transform3D: return Village._beside(world, p)))
-	var arch: Transform3D = Village._beside(world, Vector3(477, 0.01, 90)) # Across the road.
-	arch.origin = world._side(477, 0.0, track.heights[477] - 0.3)
+	var arch: Transform3D = Village._beside(world, Vector3(268, 0.01, 90)) # Across the road.
+	arch.origin = world._side(268, 0.0, track.heights[268] - 0.3)
 	world._put("stonearch", [arch])
 	# Boards on the outside of the two sharp bends to the left. They face the viewer.
-	world._put("chevron", [330, 334, 338, 641, 645, 649].map(func(i: int) -> Transform3D:
+	world._put("chevron", [139, 144, 149, 701, 706, 711].map(func(i: int) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP, 0.25), _at(i, track.halves[i] + 3.5, 0.0))), { "red": Color("7a4232"), "white": WORN })
 	for i: int in track.key_gates.slice(1):
 		for s: float in [-1.0, 1.0]:
@@ -107,7 +96,7 @@ func _plant() -> void:
 
 ## Vultures over what has died, and weeds that the wind rolls over the road.
 func _build_life() -> void:
-	for spot: Vector3 in [Vector3(284, 22, 15), Vector3(424, 14, 15), Vector3(613, -14, 14), Vector3(530, 30, 15)]: # Segment, metres from the edge, height.
+	for spot: Vector3 in [Vector3(96, 9, 15), Vector3(476, 24, 12), Vector3(664, -9, 14), Vector3(734, -9, 15)]: # Segment, metres from the edge, height.
 		var middle := Node3D.new()
 		middle.position = Village._beside(world, Vector3(spot.x, spot.y, 0)).origin + Vector3.UP * spot.z
 		world.add_child(middle)
@@ -120,7 +109,7 @@ func _build_life() -> void:
 			bird.rotation.y = n * 2.3
 			for wing: MeshInstance3D in bird.get_children():
 				wing.material_override = world._matte(Color("3a302a"))
-	for i: int in [40, 78, 262, 318, 362, 398, 426, 468, 508, 560, 618, 664]:
+	for i: int in [44, 90, 150, 200, 404, 452, 506, 552, 590, 650, 690, 750, 800]:
 		world._place("tumbleweed", [Transform3D(Basis(), Vector3.DOWN * 0.6)])
 		var weed := Node3D.new()
 		weed.set_meta("middle", _at(i, 0.0))
@@ -154,7 +143,7 @@ func _draw_shield(i: int) -> void:
 ## Somebody has painted where to fly off.
 func _draw_take_off() -> void:
 	const RED := Color("75402f")
-	var edge := 436
+	var edge := 600
 	while not track.is_over_river(edge + 1):
 		edge += 1
 	for n in range(-8, 8):
@@ -168,16 +157,16 @@ func _draw_take_off() -> void:
 ## The dirt road: loose stones, treads of heavy tyres, earth pushed aside, and what wheels carry onto the asphalt.
 func _draw_dirt() -> void:
 	var stones: Array = []
-	for i in range(112, 242, 4):
+	for i in range(304, 392, 4):
 		var side := rng.randf_range(-7.0, 7.0)
 		_blob(i, side, rng.randf_range(3, 7), rng.randf_range(1.5, 3), Color("7d6a55", 0.8) if i % 8 else Color("54463a", 0.7))
 		for n in 3:
 			stones.append(Vector3(i + rng.randfn(0.0, 0.7), side + rng.randfn(0.0, 1.5), rng.randf_range(0.2, 0.4)))
-	_berms(112, 241, Color("75624e"), stones)
+	_berms(304, 392, Color("75624e"), stones)
 	_pebbles(stones, Color("75634f"))
 	for s: float in [-2.7, 2.7]:
-		_tyres(111, 97, s, s * 0.8, 0.8, 0.9, Color("6b5948", 0.6))
-		_tyres(243, 260, s, s * 1.3, 0.8, 0.9, Color("6b5948", 0.6))
+		_tyres(303, 289, s, s * 0.8, 0.8, 0.9, Color("6b5948", 0.6))
+		_tyres(394, 411, s, s * 1.3, 0.8, 0.9, Color("6b5948", 0.6))
 
 
 ## The dried floor breaks into plates. Cars that take the straight way have left their tracks, between stakes.

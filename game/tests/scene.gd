@@ -44,11 +44,11 @@ func _physics_process(_delta: float) -> bool:
 		return false
 	if _restarted_at == 0:
 		var times: Array[float] = _game.race.finishes
-		if times.max() == INF and _steps < 120 * 150:
+		if times.max() == INF and _steps < 120 * 170:
 			return false
 		_check((_game.track is DesertTrack) == _desert, "the race should be on the chosen track")
 		print("Finish times: ", times.map(func(t: float) -> float: return snappedf(t, 0.01)))
-		_check(times.max() < times.min() + 10.0, "all bots should finish within 10 s of each other")
+		_check(times.max() < times.min() * 1.09, "no bot should need over 9% longer than another")
 		_check(_game.best.is_empty(), "laps of the autopilot should not be the player's best")
 		_check(_game.hud._clock(59.996) == "1:00.00" and _game.hud._clock(35.2) == "0:35.20", "times should round to whole minutes")
 		_restarted_at = _steps

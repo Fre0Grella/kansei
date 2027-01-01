@@ -104,7 +104,7 @@ prototype.
 ## Testing
 
 - **Drift:** starts slightly later and slides out longer than with constant grip.
-- **Bot:** finishes 3 laps in 150 s with every car, 40 to 50 s a lap, with jumps and boosts, and the cars stay within 6%.
+- **Bot:** finishes 3 laps in 170 s with every car, at 46 to 61 m/s on average, with jumps and boosts, and the cars stay within 6%.
 - **Bridge:** a fast car clears the gap, a slow one falls in; it never catapults the car.
 - **Walls:** rock and houses stop the car.
 - **Hits:** a head-on hit does not throw the car back; touching cars come apart and rubbing costs no speed.

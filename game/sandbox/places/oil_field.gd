@@ -11,39 +11,34 @@ const PAINT_OF := {
 }
 ## Segment, metres from the road's edge (positive = right of the driving direction), turn in degrees as seen on the screen.
 const PUMPS: Array[Vector3] = [
-	Vector3(125, 9, -14), Vector3(129, -14.5, 12), Vector3(149, -9, -24), Vector3(155, 9, -40), Vector3(168, 8, -20), Vector3(176, 12, 14),
-	Vector3(187, 7.5, 8), Vector3(190, -9, -10), Vector3(203, 9, 20), Vector3(213, -10, -30), Vector3(222, 8, 70), Vector3(231, -9, 15), Vector3(239, -11, -18),
+	Vector3(344, 12, 10), Vector3(352, 11, -14), Vector3(360, 9, 16), Vector3(370, 9, -8), Vector3(380, 11, 12), Vector3(388, 12, -20),
+	Vector3(350, -11, 14), Vector3(358, -12, -12), Vector3(367, -9, 20),
 ]
-const TANKS: Array[Vector3] = [Vector3(137, 11, -33), Vector3(163, -15, 20), Vector3(226, -17, -60)] ## Pairs with a walkway.
+const TANKS: Array[Vector3] = [Vector3(364, 24, 10), Vector3(343, -15, -30)] ## Pairs with a walkway.
 const PLACES := {
-	"hut": [Vector3(117, 9, -24), Vector3(182, 7, 6), Vector3(218, -8, 12)],
-	"oillorry": [Vector3(126, -4.6, 147), Vector3(144, 5, -33), Vector3(193, 5.5, 176), Vector3(235, -5, 84)],
-	"separator": [Vector3(146, 12, -33), Vector3(208, -9, 24)],
-	"flare": [Vector3(151, 13, 0), Vector3(199, 11, 0)],
-	"flood": [Vector3(122, 4, -40), Vector3(133, -4, -30), Vector3(160, 4.5, -50), Vector3(184, 4, 0), Vector3(206, 5, 30), Vector3(217, -4, -40), Vector3(236, 4.5, 60)],
-	"beams": [Vector3(142, -8, -36), Vector3(185, -6, 10), Vector3(210, 6, 40)],
-	"pipes": [Vector3(135, -6, 30), Vector3(177, -9, -40), Vector3(228, 5, 80)],
-	"barrel": [Vector3(118, 5, 0), Vector3(118, 6, 0), Vector3(132, 3.6, 0), Vector3(142, -4, 0), Vector3(142, -5, 0), Vector3(178, 4, 0), Vector3(183, 3.6, 0), Vector3(209, -4, 0), Vector3(219, -4, 0), Vector3(219, -5, 0), Vector3(240, -4, 0)],
-	"van": [Vector3(215, 4.5, 30)],
+	"hut": [Vector3(355, -7, 24), Vector3(384, 7, 6)],
+	"oillorry": [Vector3(348, 5, 100), Vector3(376, 5, 176)],
+	"separator": [Vector3(376, 17, 12)],
+	"flare": [Vector3(354, -19, 0), Vector3(373, -9, 0)],
+	"flood": [Vector3(340, 4, -40), Vector3(355, 4, -30), Vector3(364, -4, 20), Vector3(386, 4, 0)],
+	"beams": [Vector3(362, -6, -36), Vector3(392, 7, 40)],
+	"pipes": [Vector3(346, -6, 30), Vector3(382, 6, -40)],
+	"barrel": [Vector3(341, 4, 0), Vector3(356, 4, 0), Vector3(357, 4.4, 0), Vector3(369, -4, 0), Vector3(370, -4.6, 0), Vector3(385, 3.6, 0), Vector3(391, 4, 0)],
+	"van": [Vector3(372, 4.5, 30)],
 	"sawyer": [
-		Vector3(117, 4.4, 10), Vector3(123, -3.4, 200), Vector3(124, 3.5, 30), Vector3(135, 3.6, -20), Vector3(143, 3.2, 160), Vector3(150, -3.6, 60), Vector3(154, 3.6, -30),
-		Vector3(167, 3.4, 0), Vector3(183, 5, 40), Vector3(186, 3.4, -10), Vector3(194, 3.2, 180), Vector3(204, 3.8, 20), Vector3(214, -3.8, -30), Vector3(218, -3.4, 30), Vector3(230, -3.6, -60), Vector3(234, -3.3, 250),
+		Vector3(342, 3.5, 30), Vector3(347, -3.6, 200), Vector3(353, 3.6, -20), Vector3(359, -3.4, 160), Vector3(365, 3.6, 60), Vector3(368, -3.6, -30),
+		Vector3(374, 3.4, 0), Vector3(381, 3.8, 40), Vector3(387, 3.4, -10), Vector3(393, 3.6, 180),
 	],
 }
-const RACKS: Array[Vector2] = [Vector2(120, 0), Vector2(158, 0)] ## Pipes over the road: segment, metres to the right.
+const RACKS: Array[Vector2] = [Vector2(339, 0), Vector2(394, 0)] ## Pipes over the road: segment, metres to the right.
 ## Pipes along the road, between the pumps and the tanks: segment, metres from its edge.
 const PIPES: Array[Array] = [
-	[Vector2(121, 5), Vector2(126, 4.6), Vector2(130, 8), Vector2(132, 15)],
-	[Vector2(122, -5), Vector2(126, -13)],
-	[Vector2(142, 13), Vector2(144, 17), Vector2(147, 17), Vector2(150, 16)],
-	[Vector2(149, 11), Vector2(151, 6), Vector2(157, 4.5)],
-	[Vector2(160, -5), Vector2(163, -6.5), Vector2(166, -14)],
-	[Vector2(171, 12), Vector2(174, 7), Vector2(179.0, 5)],
-	[Vector2(189, 12), Vector2(194, 11.5), Vector2(198, 12)],
-	[Vector2(207, -14), Vector2(212, -17), Vector2(219, -17), Vector2(223, -12)],
+	[Vector2(353, 14), Vector2(358, 18), Vector2(362, 20)],
+	[Vector2(370, 12), Vector2(369, 17), Vector2(367, 20)],
+	[Vector2(350, -14), Vector2(346, -15)],
 ]
 const RAIL := Vector2(434, 250) ## First and last z of the railway.
-const DERRICK := Vector3(587, 158, 8) ## x, z, turn.
+const DERRICK := Vector3(570, 112, 8) ## x, z, turn.
 
 
 static func build(sandbox: Node3D) -> void:
@@ -76,7 +71,6 @@ func _build_field() -> void:
 		_lay_pipe(line.map(func(p: Vector2) -> Vector2:
 			var at: Vector3 = Quarry._by_road(world, int(p.x), p.y, 0.0).origin
 			return Vector2(at.x, at.z)))
-	_lay_pipe([Vector2(219, 244), Vector2(224, 205), Vector2(205, 165), Vector2(186, 130), Vector2(185, 118)]) # From the tanks to the trains.
 
 
 func _put(prop: String, spots: Array) -> void:
@@ -110,7 +104,7 @@ static func _between(a: Vector3, b: Vector3, width: float, height: float) -> Tra
 
 ## On the sleepers of the railway at this z.
 func _on_rails(z: float) -> Vector3:
-	var x := lerpf(215.0, 205.0, smoothstep(262.0, 372.0, z))
+	var x := lerpf(142.0, 145.0, smoothstep(262.0, 372.0, z))
 	var height := 0.0
 	for n in range(-2, 3):
 		height += track.terrain(x, z + n * 2.0) / 5.0
@@ -146,31 +140,31 @@ func _build_railway() -> void:
 	_put("diesel", [standing.call(361.0)])
 	_put("tankwagon", [349.0, 337.4, 412.0, 423.6, 263.0].map(standing))
 	_put("loadingrack", [standing.call(262.0).translated_local(Vector3(3.5, -0.3, 0))])
-	_put("hut", [Transform3D(Basis(Vector3.UP, 0.45), Vector3(187, track.terrain(187, 382) - 0.1, 382))])
-	_put("beams", [Transform3D(Basis(Vector3.UP, 1.4), Vector3(199, track.terrain(199, 366), 366)), Transform3D(Basis(Vector3.UP, 1.2), Vector3(212, track.terrain(212, 406), 406))])
-	_put("sawyer", [Vector3(192.5, 385, 30), Vector3(201.4, 370.5, 200), Vector3(209.4, 404, -60)].map(func(p: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(p.z)), Vector3(p.x, track.terrain(p.x, p.y), p.y))))
-	_put("crossing", [Vector2(210.3, 371.5), Vector2(199.6, 405.5)].map(func(at: Vector2) -> Transform3D: return Transform3D(Basis(Vector3.UP, 0.15), Vector3(at.x, track.terrain(at.x, at.y), at.y))))
+	_put("hut", [Transform3D(Basis(Vector3.UP, 0.45), Vector3(122, track.terrain(122, 380) - 0.1, 380))])
+	_put("beams", [Transform3D(Basis(Vector3.UP, 1.4), Vector3(133, track.terrain(133, 366), 366)), Transform3D(Basis(Vector3.UP, 1.2), Vector3(152, track.terrain(152, 417), 417))])
+	_put("sawyer", [Vector3(127, 384, 30), Vector3(136, 370.5, 200), Vector3(150, 411, -60)].map(func(p: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(p.z)), Vector3(p.x, track.terrain(p.x, p.y), p.y))))
+	_put("crossing", [Vector2(151, 373), Vector2(137, 413)].map(func(at: Vector2) -> Transform3D: return Transform3D(Basis(Vector3.UP, 0.15), Vector3(at.x, track.terrain(at.x, at.y), at.y))))
 
 
-## The well on the mesa, beside the bend where the pipeline begins.
+## The well, inside the bend at the end of the rim.
 func _build_derrick() -> void:
 	var on := func(x: float, z: float, turn: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(x, track.terrain(x, z) - 0.1, z))
 	_put("derrick", [on.call(DERRICK.x, DERRICK.y, DERRICK.z)])
-	_put("oiltank", [on.call(591, 136, 20)])
-	_put("hut", [on.call(588, 118, 24)])
-	_put("oillorry", [on.call(596, 125, 100)])
-	_put("pipes", [on.call(573, 167, 30), on.call(595, 148, 70)])
-	_put("beams", [on.call(576, 150, 80)])
-	_put("flood", [on.call(597, 153, 30), on.call(580, 171, -20)])
-	_put("barrel", [on.call(594, 155, 0), on.call(595, 156.1, 0), on.call(593, 119, 0), on.call(583, 172, 0)])
-	_put("sawyer", [on.call(593.4, 160, 60), on.call(590.5, 168.6, 120), on.call(589.2, 169.4, 250), on.call(594, 121, 90), on.call(576.6, 169.5, 20)])
-	_lay_pipe([Vector2(588, 143), Vector2(579, 150), Vector2(577, 160), Vector2(579, 171)])
+	_put("oiltank", [on.call(552, 116, 20)])
+	_put("hut", [on.call(556, 101, 24)])
+	_put("oillorry", [on.call(579, 100, 100)])
+	_put("pipes", [on.call(560, 131, 30), on.call(581, 110, 70)])
+	_put("beams", [on.call(571, 95, 80)])
+	_put("flood", [on.call(584, 106, 30), on.call(562, 136, -20)])
+	_put("barrel", [on.call(579, 115, 0), on.call(580, 116.1, 0), on.call(563, 101, 0), on.call(567, 128, 0)])
+	_put("sawyer", [on.call(577.4, 119, 60), on.call(573.5, 125, 120), on.call(572.2, 125.8, 250), on.call(563, 104, 90), on.call(560, 126, 20)])
+	_lay_pipe([Vector2(556, 112), Vector2(560, 107), Vector2(566, 106)])
 
 
 ## The pipe that cars drive on. Both ends bend down into the ground beside the road.
 func _build_pipeline() -> void:
-	const FIRST := 31.0 # Metres along the deck where the pipe comes out, and where it goes in.
-	const LAST := 136.0
+	const FIRST := 24.0 # Metres along the deck where the pipe comes out, and where it goes in.
+	const LAST := 113.0
 	var from := DesertTrack.PIPE_FROM
 	var ahead := (DesertTrack.PIPE_TO - from) / Vector2(DesertTrack.PIPE_TO.x - from.x, DesertTrack.PIPE_TO.z - from.z).length()
 	var on := func(distance: float) -> Transform3D: return Transform3D(Basis.looking_at(ahead), from + ahead * distance + Vector3.UP * 0.03)
@@ -181,10 +175,10 @@ func _build_pipeline() -> void:
 	# A way of steel mats shows the road to it. They follow the ground, which is higher than the deck there.
 	var mats: Array = []
 	var edges: Array = []
-	for n in range(13, 35):
+	for n in range(6, 28):
 		var mat: Transform3D = on.call(n)
 		var side := mat.basis.x
-		for across: float in [-3.4, 0.0, 3.4]:
+		for across: float in [-4.9, 0.0, 4.9]:
 			for along: float in [-1.0, 0.0, 1.0]:
 				var at := mat.origin + side * across + ahead * along
 				mat.origin.y = maxf(mat.origin.y, track.terrain(at.x, at.z) + 0.04)
@@ -194,10 +188,11 @@ func _build_pipeline() -> void:
 	world._boxes(mats, Color("5d574f"))
 	world._boxes(edges, Color("94763c"))
 	var trestles: Array = []
-	for distance in range(39, 130, 13):
+	for distance in range(32, 108, 13):
 		var saddle: Vector3 = on.call(distance).origin + Vector3.DOWN * 6.5
-		if track.terrain(saddle.x, saddle.z) < saddle.y + 1.0:
+		while track.terrain(saddle.x, saddle.z) < saddle.y + 6.0: # One on top of the other, down to the floor.
 			trestles.append(Transform3D(Basis.looking_at(ahead * Vector3(1, 0, 1)), saddle))
+			saddle.y -= 6.5
 	world._place("trestle", trestles)
 
 
@@ -222,8 +217,8 @@ func _draw_all() -> void:
 	for lorry: Vector3 in PLACES.oillorry: # Where it left the road.
 		var across := lorry.y + signf(lorry.y) * track.halves[int(lorry.x)]
 		_tyres(lorry.x + 9.0, lorry.x + 1.0, across - signf(across) * 7.0, across, 0.6, 1.9, STAIN)
-	_box(375.3, 0.0, 0.5, 2.0 * track.halves[375] - 1.6, world.road_look.paint) # Stop: trains.
-	_box(376.0, 0.0, 0.5, 2.0 * track.halves[375] - 1.6, world.road_look.paint)
+	for line: float in [821.3, 822.0]: # Stop: trains.
+		_box(line, 0.0, 0.5, 2.0 * track.halves[821] - 1.6, world.road_look.paint)
 	var leaks := { "barrelspill": [], "valve": [] }
 	for n in DesertTrack.SLICKS.size():
 		var slick := DesertTrack.SLICKS[n]

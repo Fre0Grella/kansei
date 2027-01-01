@@ -9,8 +9,8 @@ const GROUND := {
 }
 ## Kinds of ground that belong to a place: x, z, radius of circles that join.
 const AREAS: Dictionary[String, Array] = {
-	"town": [Vector3(540, 410, 34), Vector3(490, 395, 22)], "oil": [Vector3(150, 78, 48), Vector3(92, 110, 44), Vector3(215, 100, 24)],
-	"salt": [Vector3(62, 262, 40), Vector3(62, 320, 40)],
+	"town": [Vector3(205, 350, 38), Vector3(265, 385, 26)], "oil": [Vector3(252, 104, 40), Vector3(190, 90, 26), Vector3(566, 110, 24)],
+	"salt": [Vector3(60, 270, 32), Vector3(56, 325, 32)],
 }
 ## Of bare rock, from below: muted reds and ochres with two pale bands.
 const LAYERS: Array[Color] = [Color("775640"), Color("836349"), Color("6e4e3b"), Color("8f7c60"), Color("7b5941"), Color("876c52"), Color("6d4d3a"), Color("7f5e46")]
@@ -48,7 +48,7 @@ func _trail_half(i: int) -> float:
 
 ## Of the road at segment i: 0 asphalt, 1 the dirt of the oil field.
 func _surface(i: int) -> float:
-	return smoothstep(108.0, 118.0, i) * smoothstep(246.0, 236.0, i)
+	return smoothstep(300.0, 310.0, i) * smoothstep(398.0, 388.0, i)
 
 
 func _face_color(color: Color, _middle: Vector3, _normal: Vector3) -> Color:

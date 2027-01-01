@@ -7,7 +7,10 @@ static func follow(car: CarState, track: Track, lane: int) -> Vector2:
 	var goal := (car.index + 7) % track.count
 	var across := (lane % 4 - 1.5) * 2.2
 	var way := track.direction(goal)
-	return towards(car, Vector2(track.xs[goal] - sin(way) * across, track.zs[goal] + cos(way) * across))
+	var wish := towards(car, Vector2(track.xs[goal] - sin(way) * across, track.zs[goal] + cos(way) * across))
+	if absf(wrapf(track.direction((car.index + 24) % track.count) - way, -PI, PI)) > 0.9: # No nitro into a sharp bend.
+		wish.y = 0.0
+	return wish
 
 
 static func towards(car: CarState, aim: Vector2) -> Vector2:

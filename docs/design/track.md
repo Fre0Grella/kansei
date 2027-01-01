@@ -58,7 +58,9 @@ of the viaduct.
 7. The camera looks from the south and shows about 22 m to each side. Put models within
    14 m of the road, best on its north side; keep the south side low.
 8. Surfaces and biomes change gradually, never along a line.
-9. The valley is rural: stone, timber and animals. Machines belong to the quarry only.
+9. A phone lies on its side: it shows 59 m ahead to the left and right, 42 m up and 28 m down.
+   Hard shortcuts run left or right, where you see them coming; easy ones run up or down.
+10. The valley is rural: stone, timber and animals. Machines belong to the quarry only.
 
 ## Checkpoints
 
@@ -82,7 +84,7 @@ flowchart LR
 | Lap | Crossing the finish after every key gate |
 | Way back button | Shown only when a key gate was missed, the car did not get 12 m away in 1.5 s, it is over 60 m from the road, or it fell more than 7 m below it (there is no reverse gear). A tap returns to the last gate. The map shows the next key gate |
 | Wrong way | Gates passed backwards lower the progress, so circling the finish gains nothing |
-| Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water, in the ravine of the desert or outside the world |
+| Respawn | At the last gate passed, facing the route, at a low speed. Automatic in the water, in the deep canyons of the desert or outside the world |
 
 Gates reach well beyond the road, so that a fair shortcut still crosses the key
 ones. A shortcut is allowed by placing key gates around it, and blocked by placing

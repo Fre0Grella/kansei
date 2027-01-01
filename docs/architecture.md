@@ -183,6 +183,7 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | 2026-12-31 | Multiplayer on the same Wi-Fi: phones find each other, and each decides for its own car | Owner's direction: the easiest way in. Needs no server and nothing outside Godot | A code to type; rollback, still the candidate for the internet |
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 | 2027-01-01 | The desert road jumps over itself instead of using a bridge | Owner's direction: a shape unlike the valley. The ground stays one height per point, so the physics did not change | A bridge with two heights at one point |
+| 2027-01-01 | The bot fires no nitro into a sharp bend | It looked 21 m ahead and ran wide on a road full of bends | Wider bends everywhere |
 
 ## 10. Risks and technical debt
 

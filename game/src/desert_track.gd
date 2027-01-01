@@ -1,43 +1,108 @@
 class_name DesertTrack
 extends Track
-## The red desert, a figure of eight: out of a small town and through a cutting, past an oil field,
-## over a salt lake, then a jump across the cutting and up and down a mesa. Design: docs/design/desert.md.
+## The red desert: out of a small town, round a gorge, up through a slot canyon to an oil field, along the rim,
+## then a jump over the slot canyon and past a salt lake. Design: docs/design/desert.md.
 ## It has the measures of the valley.
 
 const HIGHWAY: Array[Vector4] = [
-	Vector4(552, 423, 6.0, 20), Vector4(511, 416, 5.7, 20), Vector4(478, 390, 5.4, 19), Vector4(455, 356, 5.2, 19),
-	Vector4(429, 322, 4.7, 19), Vector4(397, 295, 4.2, 18), Vector4(365, 268, 3.7, 18), Vector4(335, 236, 3.5, 17),
-	Vector4(309, 204, 3.7, 18), Vector4(278, 176, 4.1, 18), Vector4(241, 155, 4.7, 19), Vector4(210, 126, 5.3, 19),
-	Vector4(185, 92, 5.9, 20), Vector4(152, 66, 6.5, 20), Vector4(110, 62, 6.2, 21), Vector4(73, 80, 5.9, 22),
-	Vector4(51, 116, 5.7, 23), Vector4(48, 158, 5.3, 23), Vector4(62, 197, 4.7, 23), Vector4(91, 227, 4.3, 22),
-	Vector4(119, 259, 4.1, 22), Vector4(125, 300, 4.0, 22), Vector4(104, 336, 4.1, 22), Vector4(78, 368, 4.2, 23),
-	Vector4(86, 408, 4.4, 22), Vector4(125, 422, 4.6, 22), Vector4(166, 413, 5.1, 21), Vector4(202, 392, 5.9, 19),
-	Vector4(242, 351, 7.0, 18), Vector4(270, 312, 10.4, 18), Vector4(296, 276, 13.6, 18), Vector4(323, 242, 18.2, 18),
-	Vector4(345, 215, 12.2, 18), Vector4(369, 191, 12.0, 18), Vector4(407, 164, 15.5, 18), Vector4(431, 146, 18.0, 18),
-	Vector4(458, 114, 21.5, 19), Vector4(485, 81, 24.9, 20), Vector4(522, 61, 28.1, 21), Vector4(563, 65, 28.7, 22),
-	Vector4(596, 90, 28.7, 23), Vector4(613, 129, 28.2, 22), Vector4(607, 170, 27.1, 22), Vector4(581, 203, 25.3, 22),
-	Vector4(544, 223, 23.4, 22), Vector4(509, 246, 21.6, 22), Vector4(494, 284, 19.7, 22), Vector4(515, 319, 17.3, 22),
-	Vector4(555, 335, 14.8, 23), Vector4(587, 361, 11.4, 23), Vector4(587, 401, 8.5, 22),
+	Vector4(212, 366, 6, 19),
+	Vector4(246, 374, 6, 18),
+	Vector4(272, 398, 6.1, 17),
+	Vector4(306, 415, 6.4, 17),
+	Vector4(346, 412, 7, 17),
+	Vector4(378, 390, 7.6, 17),
+	Vector4(412, 380, 8, 16),
+	Vector4(450, 396, 8.6, 16),
+	Vector4(494, 412, 9, 17),
+	Vector4(533, 408, 10, 18),
+	Vector4(562, 388, 11, 18),
+	Vector4(578, 354, 12, 18),
+	Vector4(573, 318, 12.5, 18),
+	Vector4(548, 300, 12.5, 17),
+	Vector4(523, 310, 12, 16),
+	Vector4(509, 340, 11.5, 16),
+	Vector4(484, 360, 11, 18),
+	Vector4(452, 348, 10.5, 19),
+	Vector4(438, 316, 10, 18),
+	Vector4(410, 299, 9, 20),
+	Vector4(376, 298, 7.5, 20),
+	Vector4(348, 283, 6, 20),
+	Vector4(330, 254, 5, 18),
+	Vector4(326, 220, 5, 16),
+	Vector4(325, 188, 5, 16),
+	Vector4(323, 164, 5, 16),
+	Vector4(312, 144, 7, 16),
+	Vector4(293, 134, 9, 16),
+	Vector4(268, 146, 11.6, 17),
+	Vector4(246, 154, 14.3, 20),
+	Vector4(223, 136, 17.1, 22),
+	Vector4(215, 104, 20.7, 20),
+	Vector4(230, 76, 23.8, 17),
+	Vector4(258, 64, 26, 17),
+	Vector4(288, 68, 27.4, 16),
+	Vector4(312, 94, 28, 16),
+	Vector4(350, 112, 28, 16),
+	Vector4(388, 96, 28, 16),
+	Vector4(414, 64, 28, 16),
+	Vector4(452, 50, 28, 17),
+	Vector4(488, 66, 28, 16),
+	Vector4(514, 92, 28, 16),
+	Vector4(542, 90, 28, 17),
+	Vector4(569, 66, 27.5, 18),
+	Vector4(597, 82, 27, 18),
+	Vector4(597, 117, 25.5, 21),
+	Vector4(577, 143, 24, 22),
+	Vector4(542, 155, 22.5, 20),
+	Vector4(511, 172, 20.5, 16),
+	Vector4(478, 192, 18.2, 16),
+	Vector4(440, 186, 15.8, 16),
+	Vector4(404, 170, 14, 17),
+	Vector4(370, 176, 13.8, 17),
+	Vector4(342, 187, 17.6, 18),
+	Vector4(325, 189, 19, 18),
+	Vector4(302, 191, 11.4, 19),
+	Vector4(266, 194, 11.2, 18),
+	Vector4(228, 204, 10.6, 17),
+	Vector4(192, 210, 10, 16),
+	Vector4(154, 196, 9, 16),
+	Vector4(116, 180, 8, 17),
+	Vector4(80, 186, 7, 18),
+	Vector4(61, 214, 6, 18),
+	Vector4(72, 248, 5, 17),
+	Vector4(104, 270, 4.6, 17),
+	Vector4(122, 300, 4.4, 17),
+	Vector4(108, 332, 4.3, 17),
+	Vector4(76, 350, 4.2, 18),
+	Vector4(60, 382, 4.4, 18),
+	Vector4(82, 412, 4.8, 18),
+	Vector4(118, 414, 5.1, 18),
+	Vector4(146, 392, 5.5, 18),
+	Vector4(176, 370, 5.9, 19),
 ]
 ## Straight over the salt, shorter but slower: x, z, height.
-const SALT_TRAIL: Array[Vector3] = [Vector3(63, 198, 4.5), Vector3(70, 240, 4), Vector3(62, 290, 4), Vector3(62, 340, 4), Vector3(76, 390, 4.3)]
-const TRAIL_WIDTH := 18.0
-const LAKE: Array[Vector2] = [Vector2(66, 262), Vector2(64, 320)] ## Middle line,
-const LAKE_REACH := 44.0 ## and its shore from there.
+const SALT_TRAIL: Array[Vector3] = [Vector3(62, 216, 6), Vector3(61, 250, 4.4), Vector3(59, 290, 4), Vector3(59, 335, 4), Vector3(60, 378, 4.4)]
+const TRAIL_WIDTH := 16.0
+const LAKE: Array[Vector2] = [Vector2(62, 270), Vector2(56, 325)]
+const LAKE_REACH := 36.0
 const SALT := 4.0 ## Its height.
-const LAKE_ROCK := Vector3(96, 292, 11) ## x, z, radius.
-const LEAP := Vector2(331, 232) ## Here the road jumps over the cutting, in which it runs itself.
+const SHELVES: Array[Vector4] = [Vector4(212, 166, 30, 22), Vector4(600, 158, 38, 24.5)] ## Outside two bends, so that a wide slide does not end on the road below: a wall, and open rock: x, z, radius, height.
+const LAKE_ROCK := Vector3(91, 301, 9)
+const LEAP := Vector2(325, 189)
 const LEAP_HALF := 15.0
-## The pipeline over the ravine joins the road at both ends.
-const PIPE_FROM := Vector3(600, 26.3, 190)
-const PIPE_TO := Vector3(572, 14.2, 336)
-const PIPE_WIDTH := 7.0
-const RAVINE: Array[Vector2] = [Vector2(640, 254), Vector2(560, 258), Vector2(556, 290), Vector2(640, 306)]
-## The mesa falls in terraces, each with a stretch of road.
-const TERRACES: Array[Vector3] = [Vector3(176, 28, 462), Vector3(226, 24, 452), Vector3(300, 19, 440), Vector3(362, 13, 470)] ## Lower edge (z), height, western end (x).
+## The pipeline over the gorge joins the road at both ends.
+const PIPE_FROM := Vector3(556, 12.4, 303)
+const PIPE_TO := Vector3(425, 9.1, 303)
+const PIPE_WIDTH := 10.0
+## The canyon that the road drives through, and the deep ones beside it, from which there is no way out: middle lines.
+const CANYON: Array[Vector2] = [Vector2(640, 318), Vector2(594, 318), Vector2(530, 306), Vector2(470, 310), Vector2(412, 292), Vector2(350, 288), Vector2(327, 250), Vector2(326, 150)]
+const GORGE: Array[Vector2] = [Vector2(470, 304), Vector2(500, 300), Vector2(484, 326)]
+const CHASM: Array[Vector2] = [Vector2(372, 143), Vector2(414, 138), Vector2(446, 124), Vector2(482, 130), Vector2(524, 125)]
+const DEEP := -14.0 ## Their floor.
+const FALL := 7.0 ## Height: a car below it in the chasm is lost, and in the gorge 3 m lower.
+
 ## Oil on the bends of the oil field, beside the usual line: segment, metres to the right, radius.
-const SLICKS: Array[Vector3] = [Vector3(172, -6, 3.8), Vector3(196, 5.8, 3.6), Vector3(222, -6, 3.8)]
-const BUTTES: Array[Vector3] = [Vector3(330, 88, 30), Vector3(330, 372, 30), Vector3(160, 200, 30)] ## x, z, radius.
+const SLICKS: Array[Vector3] = [Vector3(322, 5, 4.2), Vector3(345, -5, 3.8), Vector3(368, -5, 3.8)]
+const BUTTES: Array[Vector3] = [Vector3(256, 288, 32), Vector3(322, 358, 24), Vector3(178, 292, 24), Vector3(118, 92, 30), Vector3(70, 130, 20), Vector3(590, 232, 26), Vector3(470, 238, 22)] ## x, z, radius.
 
 
 func _route() -> Array[Vector4]:
@@ -58,7 +123,7 @@ func _shortcut_gates() -> Array[int]:
 
 ## Before both shortcuts and behind the jump.
 func _key_points() -> Array[Vector2]:
-	return [Vector2(75, 212), Vector2(433, 146), Vector2(606, 180)]
+	return [Vector2(600, 340), Vector2(326, 235), Vector2(408, 78), Vector2(192, 210), Vector2(64, 205)]
 
 
 func _crossing() -> Vector2:
@@ -67,20 +132,34 @@ func _crossing() -> Vector2:
 
 ## The desert before anyone built a road.
 func _wild_ground(x: float, z: float) -> float:
-	var height := 6.5 + noise.get_noise_2d(x, z) * 2.5
 	var rough := noise.get_noise_2d(x * 2.0, z * 2.0) * 9.0
-	# A ridge of rock that the cutting goes through.
-	height = maxf(height, lerpf(height, 14.0, smoothstep(64.0, 40.0, Vector2(x, z).distance_to(LEAP) + rough)))
-	for terrace in TERRACES:
-		var into := minf(terrace.x + 2.0 - z, x - terrace.z) + rough * 0.6
-		height = maxf(height, lerpf(height, terrace.y, 0.45 * smoothstep(-6.0, -2.0, into) + 0.55 * smoothstep(1.0, 5.0, into)))
-	height = lerpf(12.0, height, smoothstep(9.0, 22.0, _from_line(Vector2(x, z), RAVINE) + rough * 0.5))
+	var fine := noise.get_noise_2d(x * 4.0, z * 4.0) * 5.0
+	# Three plateaus, each a cliff above the last; the western end falls to the salt.
+	var height := 6.5 + noise.get_noise_2d(x, z) * 2.0
+	var east := smoothstep(150.0, 200.0, x + rough)
+	height += 3.5 * smoothstep(330.0, 420.0, x + rough)
+	height = maxf(height, lerpf(height, lerpf(11.0, 19.0, smoothstep(330.0, 420.0, x)), _step(262.0 - z + rough) * east))
+	height = maxf(height, lerpf(height, 27.5, _step(138.0 - z + rough * 0.6) * smoothstep(120.0, 150.0, x + rough)))
+	# The canyon cuts through them, in steps.
+	var canyon := _from_line(Vector2(x, z), CANYON) + rough * 0.5
+	var floor_height := lerpf(5.0, 11.0, smoothstep(350.0, 520.0, x))
+	height = lerpf(minf(floor_height, height), height, 0.35 * smoothstep(13.0, 16.0, canyon) + 0.35 * smoothstep(21.0, 24.0, canyon) + 0.3 * smoothstep(29.0, 32.0, canyon))
+	for line: Array[Vector2] in [GORGE, CHASM]: # Four ledges on the way down.
+		var deep := _from_line(Vector2(x, z), line) + fine * 0.5
+		height = lerpf(DEEP, height, 0.25 * (smoothstep(5.0, 6.5, deep) + smoothstep(9.0, 10.5, deep) + smoothstep(13.0, 14.5, deep) + smoothstep(17.0, 18.5, deep)))
 	height = lerpf(SALT, height, smoothstep(0.0, 12.0, from_lake(x, z)))
 	for rock: Vector3 in BUTTES + [LAKE_ROCK]:
-		var from := Vector2(x - rock.x, z - rock.y).length() + noise.get_noise_2d(x * 4.0, z * 4.0) * 7.0
+		var from := Vector2(x - rock.x, z - rock.y).length() + fine * 1.3
 		height += 8.0 * smoothstep(rock.z, rock.z - 4.0, from) + 9.0 * smoothstep(rock.z - 7.0, rock.z - 11.0, from)
+	for shelf in SHELVES:
+		height = lerpf(height, shelf.w, smoothstep(shelf.z, shelf.z - 4.0, Vector2(x - shelf.x, z - shelf.y).length() + fine * 0.5))
 	var to_edge := minf(minf(x - BOUNDS.position.x, BOUNDS.end.x - x), minf(z - BOUNDS.position.y, BOUNDS.end.y - z))
 	return height + 13.0 * smoothstep(20.0, 9.0, to_edge + noise.get_noise_2d(x * 4.0, z * 4.0) * 6.0)
+
+
+## Up a wall in three steps: 0 before it, 1 on top.
+static func _step(into: float) -> float:
+	return 0.35 * smoothstep(-2.0, 1.0, into) + 0.35 * smoothstep(7.0, 10.0, into) + 0.3 * smoothstep(16.0, 19.0, into)
 
 
 static func _from_line(at: Vector2, line: Array[Vector2]) -> float:
@@ -96,7 +175,7 @@ func from_lake(x: float, z: float) -> float:
 
 
 func is_rock(x: float, z: float) -> bool:
-	return x > 400.0 and z < 275.0 or Vector2(x, z).distance_to(LEAP) < 60.0
+	return z < 215.0 and x > 150.0 or _from_line(Vector2(x, z), CANYON) < 45.0
 
 
 func is_over_river(i: int) -> bool:
@@ -115,9 +194,11 @@ func _build_places() -> void:
 	pass
 
 
-## Outside the world, down in the ravine, or short of the other side of the cutting: cars below are lower than that.
+## Outside the world, down in a deep canyon, or short of the other side of the slot canyon: cars below are lower than that.
 func is_lost(x: float, z: float, height: float) -> bool:
-	return not BOUNDS.has_point(Vector2(x, z)) or height < 14.0 and _from_line(Vector2(x, z), RAVINE) < 14.0 or height > 5.5 and height < 9.0 and Vector2(x, z).distance_to(LEAP) < LEAP_HALF
+	var at := Vector2(x, z)
+	return not BOUNDS.has_point(at) or height < FALL - 3.0 and _from_line(at, GORGE) < 22.0 or height < FALL and _from_line(at, CHASM) < 22.0 \
+		or height > 5.5 and height < 9.0 and at.distance_to(LEAP) < LEAP_HALF
 
 
 func is_oil(x: float, z: float) -> bool:

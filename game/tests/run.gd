@@ -109,16 +109,17 @@ func _test_bot_laps(map: GDScript) -> void:
 	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: results[n] = _bot(map, Cars.tuning(Cars.LIST[n]), n), results.size())
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	var averages: Array[float] = []
+	var length: float = map.new().count * Track.STEP
 	for n in results.size():
 		var name: String = Cars.LIST[n].name
 		var laps: Array = results[n].laps
 		for key: String in Cars.LIST[n].tuning:
 			_check(key in Tuning.new(), "%s sets an unknown value: %s" % [name, key])
 		print("%s, %s: %s" % [map.get_global_name(), name, results[n]])
-		_check(laps.size() == 3, name + " should finish 3 laps in 150 s")
+		_check(laps.size() == 3, name + " should finish 3 laps in 170 s")
 		if laps.size() == 3:
 			averages.append((laps[0] + laps[1] + laps[2]) / 3.0)
-			_check(averages[-1] > 32.0 and averages[-1] < 43.0, name + " should need 32 to 43 s a lap")
+			_check(length / averages[-1] > 46.0 and length / averages[-1] < 61.0, name + " should average 46 to 61 m/s")
 		_check(results[n].JUMP >= 3 and results[n].BOOST >= 3, name + " should jump and boost")
 	_check(averages.max() < averages.min() * 1.06, "no car should be more than 6% slower than another")
 
@@ -140,7 +141,7 @@ func _bot(map: GDScript, tuning: Tuning, lane: int, from := 2, to := -1, line: A
 	var result := { "laps": [], "JUMP": 0, "BOOST": 0, "HIT": 0, "respawns": 0 }
 	var start := 0.0
 	var next := 0
-	for k in 120 * 150:
+	for k in 120 * 170:
 		var wish := Bot.follow(car, track, lane)
 		if next < line.size():
 			wish = Bot.towards(car, line[next])
@@ -191,7 +192,7 @@ func _test_bridge() -> void:
 		_check(top < 17.0, "the bridge should not catapult the car")
 
 
-## The road of the desert jumps over itself. A slow car drops into the cutting and comes back at the last gate.
+## The road of the desert jumps over itself. A slow car drops into the slot canyon and comes back at the last gate.
 func _test_leap() -> void:
 	var edge := range(_desert.count).find_custom(_desert.is_over_river)
 	for speed: float in [20.0, 47.0, 62.0]:
@@ -201,10 +202,10 @@ func _test_leap() -> void:
 		tuning.top_speed = speed
 		var fell := false
 		while car.index < edge + 25 and car.time < 5.0 and not fell:
-			Driving.step(car, 0.0, false, _desert, tuning)
+			Driving.step(car, Bot.follow(car, _desert, 1).x, false, _desert, tuning)
 			fell = car.index < edge - 21
 		print("Leap at %d m/s: %s" % [speed, "fell" if fell else "over"])
-		_check(fell == (speed == 20.0), "only a slow car should fall into the cutting")
+		_check(fell == (speed == 20.0), "only a slow car should fall into the slot canyon")
 
 
 ## A drift through oil slides more than the same drift beside it, and charges less nitro.
@@ -276,8 +277,8 @@ func _test_shortcuts() -> void:
 	var ways := [
 		["crane", Track, near.call(_track, 479, 322), near.call(_track, 440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(516, 138), Vector2(496, 90)]],
 		["trail", Track, near.call(_track, 78, 154), near.call(_track, 160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
-		["pipeline", DesertTrack, near.call(_desert, 575, 80), near.call(_desert, 571, 418), [Vector2(606, 172), Vector2(600, 192), Vector2(593, 226), Vector2(586, 262), Vector2(579, 300), Vector2(573, 332), Vector2(590, 368)]],
-		["salt", DesertTrack, near.call(_desert, 46, 140), near.call(_desert, 150, 420), [Vector2(62, 196), Vector2(70, 240), Vector2(62, 290), Vector2(62, 340), Vector2(72, 388)]],
+		["pipeline", DesertTrack, near.call(_desert, 578, 354), near.call(_desert, 376, 298), [Vector2(572, 314), Vector2(556, 303), Vector2(530, 303), Vector2(490, 303), Vector2(450, 303), Vector2(425, 303), Vector2(400, 297)]],
+		["salt", DesertTrack, near.call(_desert, 116, 180), near.call(_desert, 118, 414), [Vector2(74, 192), Vector2(62, 216), Vector2(61, 250), Vector2(59, 290), Vector2(59, 335), Vector2(60, 378), Vector2(70, 404)]],
 	]
 	var results: Array[Dictionary] = []
 	results.resize(ways.size() * 2)
@@ -645,7 +646,7 @@ func _test_shared_race() -> void:
 
 ## Gorges and cliffs: a car cannot creep up at an angle, and below the pipeline it is not on it.
 func _test_cliffs() -> void:
-	for place: Array in [[_desert, Vector2(322, 224)], [_track, Vector2(560, 290)]]:
+	for place: Array in [[_desert, Vector2(325, 225)], [_track, Vector2(560, 290)]]:
 		var track: Track = place[0]
 		for k in 96:
 			var car := _car_at(0, 0.0, 0.0, track)
@@ -664,8 +665,8 @@ func _test_cliffs() -> void:
 					climbed += maxf(0.0, car.height - height)
 			_check(climbed < 2.5, "a car should not climb %.1f m of cliff from %s" % [climbed, place[1]])
 	var middle := (DesertTrack.PIPE_FROM + DesertTrack.PIPE_TO) / 2.0
-	_check(_desert.is_on_deck(middle.x, middle.z, middle.y) and not _desert.is_on_deck(middle.x, middle.z, 12.0), "only a car up there should be on the pipeline")
-	var before := 560 # On the mesa.
+	_check(_desert.is_on_deck(middle.x, middle.z, middle.y) and not _desert.is_on_deck(middle.x, middle.z, 0.0), "only a car up there should be on the pipeline")
+	var before := 158 # Where the pipeline leaves the road.
 	var fallen := _car_at(before, 0.0, 0.0, _desert)
 	fallen.progress = _desert.gates.find_custom(func(i: int) -> bool: return i > before) - 1
 	fallen.x = middle.x
