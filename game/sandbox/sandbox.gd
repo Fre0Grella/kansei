@@ -49,7 +49,7 @@ var chosen := "VALLEY" # Of TRACKS.
 var event := "" # What was chosen in the menu: SINGLE RACE, TIME TRIAL, CAREER or MULTIPLAYER.
 var career_race := 1
 var career_won: Dictionary[String, int] = {} # Races won in a row on each track; the next one is open too.
-var ghost: Ghost # The best time trial with this car on this track, empty until there is one.
+var ghost: Ghost # The player's best time trial on this track with any car, empty until there is one.
 var ghost_model: GhostModel # Only in a time trial with a ghost.
 var recording: Ghost
 var network := Network.new()
@@ -125,23 +125,28 @@ func _save_settings() -> void:
 
 
 ## One file for each track and car.
-func _ghost_path() -> String:
-	return "%s_%s_%s.ghost" % [settings_path.get_basename(), chosen.to_lower(), Cars.LIST[my_model].model]
+func _ghost_path(car: int) -> String:
+	return "%s_%s_%s.ghost" % [settings_path.get_basename(), chosen.to_lower(), Cars.LIST[car].model]
 
 
+## The fastest of all cars.
 func _load_ghost() -> void:
 	ghost = Ghost.new()
-	var file := FileAccess.open(_ghost_path(), FileAccess.READ)
-	var saved: Variant = file.get_var() if file else null
-	if saved is Dictionary and saved.get("time") is float and saved.get("poses") is PackedVector4Array and saved.poses: # Not cut short.
-		ghost.time = saved.time
-		ghost.poses = saved.poses
+	for car in Cars.LIST.size():
+		var file := FileAccess.open(_ghost_path(car), FileAccess.READ)
+		var saved: Variant = file.get_var() if file else null
+		if saved is Dictionary and saved.get("time") is float and saved.get("poses") is PackedVector4Array and saved.poses and saved.time < ghost.time: # Not cut short.
+			ghost.car = car
+			ghost.time = saved.time
+			ghost.poses = saved.poses
+			ghost.laps = saved.get("laps", PackedFloat64Array()) # Files of older versions have neither laps nor boosts.
+			ghost.boosts = saved.get("boosts", PackedByteArray())
 
 
 func _save_ghost() -> void:
-	var file := FileAccess.open(_ghost_path(), FileAccess.WRITE)
+	var file := FileAccess.open(_ghost_path(my_model), FileAccess.WRITE)
 	if file:
-		file.store_var({ "time": recording.time, "poses": recording.poses })
+		file.store_var({ "time": recording.time, "poses": recording.poses, "laps": recording.laps, "boosts": recording.boosts })
 
 
 # ---------- Menu, garage and free play ----------
@@ -323,7 +328,7 @@ func _call_ghost(on: bool) -> void:
 	recording = Ghost.new()
 	_load_ghost()
 	if ghost.poses:
-		ghost_model = GhostModel.new(Cars.LIST[my_model])
+		ghost_model = GhostModel.new(Cars.LIST[ghost.car])
 		add_child(ghost_model)
 
 
@@ -410,7 +415,9 @@ func _physics_process(delta: float) -> void:
 	var racing := not race.has_finished(0)
 	race.close_laps(cars.slice(0, 1) if rivals else cars, track) # The other phones count their own.
 	if event == "TIME TRIAL" and racing:
-		recording.record(race.time, cars[0].pose())
+		recording.record(race.time, cars[0].pose(), cars[0].boost_left > 0.0)
+		if CarState.Event.LAP in cars[0].events:
+			recording.laps.append(race.time)
 	if racing and race.has_finished(0):
 		_keep_result()
 	var place := race.order(cars, track).find(0)

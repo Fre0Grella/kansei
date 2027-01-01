@@ -144,9 +144,9 @@ func _test_finish_gap() -> void:
 func _test_own_progress() -> void:
 	_game.event = "TIME TRIAL"
 	_test_ghost()
-	var path: String = _game._ghost_path()
+	var path: String = _game._ghost_path(0)
 	_game.chosen = "VALLEY"
-	_check(path == "user://test_settings_desert_coupe.ghost" and _game._ghost_path() == "user://test_settings_valley_coupe.ghost", "each track should have its own ghost, the valley's where it always was")
+	_check(path == "user://test_settings_desert_coupe.ghost" and _game._ghost_path(0) == "user://test_settings_valley_coupe.ghost", "each track should have its own ghost, the valley's where it always was")
 	_game.chosen = "DESERT"
 	_game._press("MENU")
 	_game.career_won["VALLEY"] = 2
@@ -170,21 +170,51 @@ func _finish(seconds: float) -> void:
 
 ## The best drive of the player comes back, also after a restart; the autopilot's and slower ones do not.
 func _test_ghost() -> void:
-	DirAccess.remove_absolute(_game._ghost_path())
+	var car: int = _game.my_model
+	_game._press("RESTART")
+	var driver: CarState = _game.cars[0]
+	driver.index = _game.track.count - 3 # Just before the line.
+	driver.x = _game.track.xs[driver.index]
+	driver.z = _game.track.zs[driver.index]
+	driver.vx = cos(driver.heading) * 40.0
+	driver.vz = sin(driver.heading) * 40.0
+	driver.progress = _game.track.gates.size() - 1
+	_game.race.time = 30.0
+	for n in 120:
+		_game._physics_process(Driving.DT)
+	_check(_game.recording.laps.size() == 1 and _game.recording.laps[0] == _game.race.best_laps[0], "the end of a lap should be kept for the ghost")
 	for drive: Array in [[false, 40.0, INF], [true, 50.0, 50.0], [true, 60.0, 50.0], [true, 45.0, 45.0]]:
 		_game._press("RESTART")
 		_game.controls.touched = drive[0]
-		_game.recording.record(0.0, Vector4(1, 2, 3, 4))
+		_game.recording.record(0.0, Vector4(1, 2, 3, 4), true)
+		_game.recording.laps.append_array([20.0, 41.0])
 		_finish(drive[1])
 		_game._press("RACE AGAIN")
 		_check(_game.ghost.time == drive[2] and (_game.ghost_model != null) == (drive[2] < INF), "after a drive of %d s the ghost should be of %s s" % [drive[1], drive[2]])
 	_check(_game.ghost.at(0.0) == Vector4(1, 2, 3, 4), "the ghost should drive as the player did")
-	var file := FileAccess.open(_game._ghost_path(), FileAccess.WRITE)
+	_check(_game.ghost.is_boosting(0.0) and _game.hud._gap(20.5, _game.ghost.laps[0]) == "+0.50" and _game.hud._gap(20.0, _game.hud._lap_time(_game.ghost.laps, 1)) == "-1.00", "boosts and laps of the ghost should be kept")
+	var other := (car + 1) % Cars.LIST.size()
+	_game._use(other)
+	_game._press("RESTART")
+	_check(_game.ghost.time == 45.0 and _game.ghost.car == car and _game.ghost_model != null, "the ghost should also drive against another car")
+	_game.controls.touched = true
+	_game.recording.record(0.0, Vector4(1, 2, 3, 4), false)
+	_finish(44.0)
+	_game._use(car)
+	_game._press("RESTART")
+	_check(_game.ghost.time == 44.0 and _game.ghost.car == other, "a better time with another car should take its place")
+	DirAccess.remove_absolute(_game._ghost_path(other))
+	var file := FileAccess.open(_game._ghost_path(car), FileAccess.WRITE)
+	file.store_var({ "time": 50.0, "poses": PackedVector4Array([Vector4.ZERO]) })
+	file.close()
+	_game._load_ghost()
+	_check(_game.ghost.time == 50.0 and _game.hud._gap(20.0, _game.hud._lap_time(_game.ghost.laps, 0)) == "", "a ghost of an older version should drive without laps")
+	file = FileAccess.open(_game._ghost_path(car), FileAccess.WRITE)
 	file.store_var("no ghost")
 	file.close()
 	_game._load_ghost()
 	_check(_game.ghost.time == INF, "a file of something else should be no ghost")
-	DirAccess.remove_absolute(_game._ghost_path())
+	DirAccess.remove_absolute(_game._ghost_path(car))
 
 
 ## Only the first three places open the next race, and it stays open.

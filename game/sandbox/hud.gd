@@ -6,7 +6,9 @@ const CarModel := preload("res://sandbox/car_model.gd")
 const GhostModel := preload("res://sandbox/ghost_model.gd")
 const AMBER := Color("eab22f")
 const RED := Color("d2452b")
+const GREEN := Color("7fd069")
 const DARK := Color(0.1, 0.11, 0.14, 0.6)
+const SPLIT_TIME := 2.0 # Seconds the gap to the ghost stays on the screen.
 const STATS: Array[Array] = [ # Label and how to read it from Tuning.
 	["SPEED", "top_speed"], ["ACCELERATION", "acceleration"], ["TURN", "turn_rate"],
 	["GRIP", "drift_grip"], ["BOOST", "boost_factor"], ["OFF-ROAD", "verge_factor"],
@@ -45,7 +47,10 @@ func _draw() -> void:
 	elif game.mode == game.Mode.DRIVE:
 		_draw_controls()
 	elif race and race.has_finished(0):
-		_draw_results()
+		if game.event == "TIME TRIAL":
+			_draw_trial_results()
+		else:
+			_draw_results()
 	elif race:
 		_draw_race(buttons)
 	if race and race.time < 0.8 and not game.paused: # 3, 2, 1, GO: each one shrinks into place.
@@ -213,14 +218,10 @@ func _draw_garage(buttons: Dictionary[String, Rect2]) -> void:
 func _draw_results() -> void:
 	const ROW_HEIGHT := 46.0
 	var order := race.order(cars, track)
-	var rows := cars.size() + int(game.ghost_model != null)
-	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + rows * ROW_HEIGHT)
+	var panel := Rect2(size.x / 2 - 340, 40, 680, 116 + cars.size() * ROW_HEIGHT)
 	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
 	var left := panel.position.x + 28
-	if game.event == "TIME TRIAL":
-		_text(tr("TIME TRIAL"), Vector2(left, 92), 34, AMBER)
-	else:
-		_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
+	_place_text(order.find(0), Vector2(left, 96), 60, AMBER)
 	_text(tr("BEST LAP"), Vector2(left + 350, 90), 18, Color(1, 1, 1, 0.7))
 	_text(tr("TIME"), Vector2(left + 510, 90), 18, Color(1, 1, 1, 0.7))
 	for place in cars.size():
@@ -235,11 +236,65 @@ func _draw_results() -> void:
 		_text(_clock(race.finishes[i]), Vector2(left + 510, y), 26)
 	if game.rivals and not game.network.is_host():
 		_centred(tr("WAIT HOST"), Vector2(size.x / 2, panel.end.y + 36), 24)
+
+
+## Each lap and the total on one line, with the gap to the same one of the ghost below.
+func _draw_trial_results() -> void:
+	var pale := Color(1, 1, 1, 0.7)
+	var panel := Rect2(size.x / 2 - 520, 60, 1040, 250 if game.ghost_model else 180)
+	var left := panel.position.x + 28
+	draw_rect(panel, Color(0.1, 0.11, 0.14, 0.62))
+	draw_rect(Rect2(panel.position + Vector2(0, 76), Vector2(panel.size.x, 90)), Color(1, 1, 1, 0.16))
+	_text(tr("TIME TRIAL"), Vector2(left, 112), 34, AMBER)
+	draw_rect(Rect2(left, 160, 24, 24), CarModel.PAINTS[game.slots[0].y])
+	_text(Cars.LIST[game.slots[0].x].name + "  " + tr("YOU"), Vector2(left + 40, 182), 28)
 	if game.ghost_model: # The time to beat.
-		var y := 146.0 + cars.size() * ROW_HEIGHT
-		draw_rect(Rect2(left + 44, y - 22, 24, 24), GhostModel.COLOR)
-		_text(tr("GHOST"), Vector2(left + 84, y), 26)
-		_text(_clock(game.ghost.time), Vector2(left + 510, y), 26)
+		draw_rect(Rect2(left, 250, 24, 24), GhostModel.COLOR)
+		_text(Cars.LIST[game.ghost.car].name + "  " + tr("GHOST"), Vector2(left + 40, 272), 28, pale)
+	for n in Race.LAPS + 1:
+		var total := n == Race.LAPS
+		var x := left + 370 + n * 155
+		var mine: float = race.finishes[0] if total else _lap_time(game.recording.laps, n)
+		var other: float = game.ghost.time if total else _lap_time(game.ghost.laps, n)
+		_text(tr("TIME") if total else "%s %d" % [tr("LAP"), n + 1], Vector2(x, 112), 20, pale)
+		_text(_clock(mine), Vector2(x, 174), 32 if total else 28, AMBER if mine == race.best_laps[0] else Color.WHITE)
+		_text(_gap(mine, other), Vector2(x, 208), 26, _gap_color(mine, other))
+		if game.ghost_model:
+			_text(_clock(other), Vector2(x, 272), 28, pale)
+
+
+## INF if nobody knows. `laps` are the times since the start.
+static func _lap_time(laps: PackedFloat64Array, n: int) -> float:
+	return INF if n >= laps.size() else laps[n] - (laps[n - 1] if n else 0.0)
+
+
+## Shortly after each lap of a time trial: the gap to the ghost since the start. It bounces in and fades out.
+func _draw_split() -> void:
+	var laps: PackedFloat64Array = game.recording.laps
+	var n := laps.size() - 1
+	if n < 0 or n >= game.ghost.laps.size() or race.time - laps[n] > SPLIT_TIME:
+		return
+	var age := race.time - laps[n]
+	var other: float = game.ghost.laps[n]
+	var grown: float = Tween.interpolate_value(0.3, 0.7, minf(age, 0.7), 0.7, Tween.TRANS_ELASTIC, Tween.EASE_OUT)
+	var alpha := minf(age * 10.0, 1.0) * (1.0 - smoothstep(SPLIT_TIME - 0.5, SPLIT_TIME, age))
+	var gap := _gap(laps[n], other)
+	var text := "%s 0%s" % [gap[0], _clock(absf(gap.to_float()))]
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 48.0
+	draw_set_transform(Vector2(size.x / 2, 130), 0.0, Vector2(0.8, 1.0) * grown) # Narrow letters.
+	draw_rect(Rect2(-width / 2.0, -38, width, 76), Color(DARK, DARK.a * alpha))
+	draw_set_transform_matrix(Transform2D(0.0, Vector2(0.8, 1.0) * grown, 0.2, Vector2(size.x / 2, 130))) # Italic, in a straight box.
+	_centred(text, Vector2(0, 22), 60, Color(_gap_color(laps[n], other), alpha))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Between the times as they are shown, to agree with them.
+static func _gap(seconds: float, other: float) -> String:
+	return "" if INF in [seconds, other] else "%+.2f" % ((roundi(seconds * 100.0) - roundi(other * 100.0)) / 100.0)
+
+
+static func _gap_color(seconds: float, other: float) -> Color:
+	return GREEN if seconds < other else RED.lightened(0.3)
 
 
 ## Faint arrows and nitro buttons that light up when touched, and the boost bar.
@@ -271,6 +326,8 @@ func _draw_controls() -> void:
 func _draw_race(buttons: Dictionary[String, Rect2]) -> void:
 	_draw_controls()
 	_draw_map()
+	if game.event == "TIME TRIAL":
+		_draw_split()
 	draw_rect(Rect2(64, 20, 84, 84), RED)
 	_centred(tr("LAP"), Vector2(106, 44), 20)
 	_centred("%d/%d" % [race.lap(0, cars, track), Race.LAPS], Vector2(106, 90), 38)

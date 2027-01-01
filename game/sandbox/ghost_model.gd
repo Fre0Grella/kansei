@@ -1,5 +1,5 @@
 extends "res://sandbox/car_model.gd"
-## The car of a ghost: one pale colour that can be seen through, without smoke, marks or shadow.
+## The car of a ghost: one pale colour that can be seen through, with the flame of its nitro but without smoke, marks or shadow.
 
 const COLOR := Color("73859c")
 const OPACITY := 0.34
@@ -24,3 +24,4 @@ func haunt(ghost: Ghost, seconds: float, player: Vector3) -> void:
 	position = Vector3(at.x, at.y + 0.1, at.z)
 	rotation = Vector3(-atan2(ahead.y, maxf(Vector2(ahead.x, ahead.z).length(), 0.3)), PI / 2.0 - at.w, 0.0)
 	mist.albedo_color.a = OPACITY * smoothstep(1.5, 6.0, position.distance_to(player))
+	flame.emitting = mist.albedo_color.a > 0.0 and ghost.is_boosting(seconds)

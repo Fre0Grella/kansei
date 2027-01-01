@@ -531,10 +531,11 @@ func _test_race() -> void:
 func _test_ghost() -> void:
 	var ghost := Ghost.new()
 	for n in 121: # One second, a metre every step.
-		ghost.record(n / 120.0, Vector4(n, 0, 0, 0))
+		ghost.record(n / 120.0, Vector4(n, 0, 0, 0), n >= 60)
 	_check(ghost.poses.size() == 31, "a ghost should keep 30 poses a second, not %d" % ghost.poses.size())
 	_check(absf(ghost.at(0.51).x - 61.2) < 1.0, "a ghost should be where the player was")
 	_check(ghost.at(-3.0).x == 0.0 and ghost.at(9.0).x == 120.0, "a ghost should wait at the start and stop at the end")
+	_check(not ghost.is_boosting(-3.0) and not ghost.is_boosting(0.4) and ghost.is_boosting(0.6) and not ghost.is_boosting(9.0), "a ghost should boost where the player did")
 
 
 ## Cars stay in, fly from ramp to ramp, are slower in the field and are helped only when stuck.

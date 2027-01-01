@@ -44,12 +44,15 @@ In a time trial the player drives beside their best one, as a grey-blue car that
 | Rule | Behaviour |
 | --- | --- |
 | What it repeats | The whole trial, all three laps from the grid |
-| Which one | The fastest with the present car on this track. Each car has its own on each track, on the phone |
+| Which one | The player's fastest on this track, with whichever car. The ghost drives that car. Kept on the phone, one file per car and track, and the fastest is taken |
 | Contact | None. It fades out where it would cover the player's car |
-| Results | Its time stands below the player's |
+| Nitro | Its flame shows where the player boosted |
+| Split | After laps 1 and 2, for 2 s, large in the upper middle: only the gap to the ghost since the start, as `- 00:00.45` in italic, green with − or red with +. It bounces in and fades out. Without a ghost there is none |
+| Results | A table of its own: a row for the player and one for the ghost, a column for each lap and the total. Below each time of the player, the gap to the same one of the ghost |
+| Ghosts of older versions | They have no flame, no laps and only the gap of the total, until a better time replaces them |
 | Autopilot | A trial that the player never touched leaves no ghost |
 
-[ghost.gd](../../game/src/ghost.gd) keeps 30 positions a second, about 50 KB a trial. Unlike the inputs
+[ghost.gd](../../game/src/ghost.gd) keeps 30 positions a second and whether the nitro was on, about 50 KB a trial, and the time at the end of each lap. Unlike the inputs
 planned for the [weekly challenge](challenge.md#times-and-ghosts), they still play after a change of the
 driving values.
 
