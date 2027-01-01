@@ -28,7 +28,7 @@ func _init() -> void:
 	_test_bot_laps(DesertTrack)
 	_test_bridge()
 	_test_leap()
-	_test_oil()
+	_test_ridge()
 	_test_walls()
 	_test_cliffs()
 	_test_two_levels()
@@ -206,24 +206,6 @@ func _test_leap() -> void:
 			fell = car.index < edge - 21
 		print("Leap at %d m/s: %s" % [speed, "fell" if fell else "over"])
 		_check(fell == (speed == 20.0), "only a slow car should fall into the slot canyon")
-
-
-## A drift through oil slides more than the same drift beside it, and charges less nitro.
-func _test_oil() -> void:
-	var slick: Vector3 = DesertTrack.SLICKS[0]
-	var slips: Array[float] = []
-	var nitro: Array[float] = []
-	for across: float in [0.0, slick.y]:
-		var car := _car_at(int(slick.x) - 5, 50.0, 0.0, _desert)
-		car.x -= sin(car.heading) * across
-		car.z += cos(car.heading) * across
-		for k in 60:
-			Driving.step(car, -1.0, false, _desert, Tuning.new())
-		slips.append(car.slip)
-		nitro.append(car.nitro)
-	print("Oil: slip %.2f rad beside it, %.2f rad on it" % slips)
-	_check(absf(slips[1]) > absf(slips[0]) + 0.05, "oil should make the car slide more")
-	_check(nitro[1] < nitro[0], "oil should not fill the nitro")
 
 
 func _test_walls() -> void:
@@ -676,3 +658,16 @@ func _test_cliffs() -> void:
 	for n in 120:
 		Driving.step(fallen, 0.0, false, _desert, Tuning.new())
 	_check(fallen.strayed == 0.0 and not fallen.off_road, "a car that falls off the pipeline should be back on the road")
+
+
+## The rock between the road out of town and the gorge lets nobody through, wherever they try.
+func _test_ridge() -> void:
+	for i in range(8, 130, 3): # Further on it is the inside of one bend.
+		var car := _car_at(i, 50.0, 0.0, _desert)
+		var aim: int = range(165, 262).reduce(func(a: int, b: int) -> int:
+			return a if Vector2(_desert.xs[a] - car.x, _desert.zs[a] - car.z).length() < Vector2(_desert.xs[b] - car.x, _desert.zs[b] - car.z).length() else b)
+		var through := false
+		for n in 600:
+			Driving.step(car, Bot.towards(car, Vector2(_desert.xs[aim], _desert.zs[aim])).x, false, _desert, Tuning.new())
+			through = through or Vector2(car.x - _desert.xs[aim], car.z - _desert.zs[aim]).length() < 12.0
+		_check(not through, "no way should lead from segment %d over the ridge" % i)

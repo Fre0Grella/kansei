@@ -480,11 +480,6 @@ func is_landing(x: float, z: float) -> bool:
 	return Vector2(x, z).distance_to(GROVE) < 62.0
 
 
-## Spilled oil, which takes most of the grip.
-func is_oil(_x: float, _z: float) -> bool:
-	return false
-
-
 ## Undergrowth of that wood, which slows cars down; the landing itself is clear.
 func is_brush(x: float, z: float) -> bool:
 	return is_landing(x, z) and landing_distance(x, z) > CLEARING and terrain(x, z) < 16.0

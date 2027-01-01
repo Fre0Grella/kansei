@@ -53,6 +53,7 @@ func _physics_process(_delta: float) -> bool:
 		_check(_game.hud._clock(59.996) == "1:00.00" and _game.hud._clock(35.2) == "0:35.20", "times should round to whole minutes")
 		_restarted_at = _steps
 		if _desert:
+			_test_finish_gap()
 			_test_own_progress()
 		else:
 			_game._start_race()
@@ -108,6 +109,35 @@ func _end() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 	print("FAILED: %d" % _failures if _failures else "All scene tests passed")
 	quit(1 if _failures else 0)
+
+
+## Between the petrol station and the water tower a car gets from the lake to the finish: nothing stands in the way, and the lap counts.
+func _test_finish_gap() -> void:
+	const FROM := 720
+	var track: Track = _game.track
+	var line: Array[Vector2] = [Vector2(142, 305), Vector2(188, 348), Vector2(212, 363)]
+	var times: Array[float] = []
+	for cut: bool in [false, true]:
+		var car := CarState.new(track, Tuning.new())
+		car.index = FROM
+		car.x = track.xs[FROM]
+		car.z = track.zs[FROM]
+		car.height = track.heights[FROM]
+		car.heading = track.direction(FROM)
+		car.vx = cos(car.heading) * 50.0
+		car.vz = sin(car.heading) * 50.0
+		car.progress = track.gates.find_custom(func(i: int) -> bool: return i > FROM) - 1
+		var next := 0 if cut else line.size()
+		while car.time < 15.0 and CarState.Event.LAP not in car.events:
+			var wish := Bot.follow(car, track, 1)
+			if next < line.size() and car.index >= 740:
+				wish = Bot.towards(car, line[next])
+				next += int(line[next].distance_to(Vector2(car.x, car.z)) < 9.0)
+			Driving.step(car, wish.x, false, track, Tuning.new())
+			_check(not cut or CarState.Event.HIT not in car.events, "the gap before the finish should be free")
+		times.append(car.time)
+	print("Gap before the finish: road %.2f s, cut %.2f s" % times)
+	_check(times[1] < times[0] - 1.0, "the gap before the finish should save time and count as a lap")
 
 
 ## Ghost and career of the desert leave those of the valley alone. Then the race goes back there.

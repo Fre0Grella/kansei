@@ -8,38 +8,39 @@ const BESIDE := {
 	# Main street, all on its north side: the camera looks at the fronts.
 	"diner": [Vector3(7, -12.5, 0)], "dinersign": [Vector3(12.2, -6.5, 12)], "watertower": [Vector3(847, -15, 0)],
 	"motel": [Vector3(21, -13.5, 0)], "motelsign": [Vector3(27.6, -3.6, 20)], "pool": [Vector3(31, -9.5, 0)],
-	"station": [Vector3(841, -11, 0)], "garage": [Vector3(835, -24, 25)],
+	# Between the station and the water tower an unmarked way leads from the lake to the finish.
+	"station": [Vector3(839, -11, 0)], "garage": [Vector3(835, -24, 25)],
 	"kiosk": [Vector3(3, -6, 0), Vector3(74, -5, -10), Vector3(466, -5, 10)],
-	"parasol": [Vector3(4.2, -9, 0), Vector3(10.2, -6.6, 0), Vector3(30.3, -4, 0), Vector3(72.3, -5, 0), Vector3(463, -6, 0), Vector3(106, -6, 0)],
+	"parasol": [Vector3(4.2, -9, 0), Vector3(10.2, -6.6, 0), Vector3(30.3, -4, 0), Vector3(72.3, -5, 0), Vector3(463, -6, 0), Vector3(117, -5, 0)],
 	"bleachers": [Vector3(24, 6, 0), Vector3(842, 6, 0)],
 	# Homes.
-	"adobe": [Vector3(64, -14, -15), Vector3(70, -13, 10), Vector3(99, -12, 0), Vector3(114, -13, -10), Vector3(816, -14, 40)],
-	"caravan": [Vector3(80, -11, 160), Vector3(458, -8, 10), Vector3(104, -9, 50), Vector3(119, -9, 25)],
+	"adobe": [Vector3(64, -14, -15), Vector3(70, -13, 10), Vector3(111, -11, 0), Vector3(124, -12, -10), Vector3(816, -14, 40)],
+	"caravan": [Vector3(58.5, -8, 20), Vector3(458, -8, 10), Vector3(116, -8, 50), Vector3(129, -8, 25)],
 	# Signs of the highway.
 	"billboard": [Vector3(44, -7, 10), Vector3(646, 8, -10)], "arrowsign": [Vector3(50, -4, 20), Vector3(782, -5, 60)],
 	"snake": [Vector3(450, 10, 0)], "lookout": [Vector3(471, 7.5, 0)],
 	"ghoststation": [Vector3(679, 11, 0)],
-	"laundry": [Vector3(109, -13, 15)],
+	"laundry": [Vector3(118, -13, 15)],
 }
 ## Parked, in the paint of their body.
 const CARS := {
 	"oldcar": {
-		Color("78453a"): [Vector3(19, -5, -35), Vector3(461, -5, 80)], Color("6f8580"): [Vector3(23, -5.2, -35), Vector3(845.3, -6.5, 80)],
-		Color("8f8468"): [Vector3(848, -8, 60), Vector3(36, 5, 100), Vector3(468.5, -5, 75)], Color("9c9482"): [Vector3(16.6, -5, -35), Vector3(111, -4, 100)],
+		Color("78453a"): [Vector3(19, -5, -35), Vector3(461, -5, 80)], Color("6f8580"): [Vector3(23, -5.2, -35), Vector3(836.6, -6, 80)],
+		Color("8f8468"): [Vector3(848, -8, 60), Vector3(36, 5, 100), Vector3(468.5, -5, 75)], Color("9c9482"): [Vector3(16.6, -5, -35), Vector3(121, -4, 100)],
 	},
 	"oldpickup": {
-		Color("5f7471"): [Vector3(25, -5, -30), Vector3(67, -4, 80), Vector3(474, 4, 90)], Color("7b5a42"): [Vector3(839, -4.5, 60), Vector3(77, -5, 110), Vector3(786, 3.6, 75), Vector3(102, -4.5, 80), Vector3(117, -5, 85)],
+		Color("5f7471"): [Vector3(25, -5, -30), Vector3(67, -4, 80), Vector3(474, 4, 90)], Color("7b5a42"): [Vector3(834.4, -4.5, 60), Vector3(77, -5, 110), Vector3(786, 3.6, 75), Vector3(107, -4.5, 80), Vector3(127, -5, 85)],
 	},
 }
 ## Left behind by their owners: rust, half sunk in the sand.
-const WRECKS := { "oldcar": [Vector3(652, -5, 70), Vector3(690, 8, 130), Vector3(686, -4.5, 35)], "oldpickup": [Vector3(673, 4, 105), Vector3(92, -7, 40)] }
+const WRECKS := { "oldcar": [Vector3(652, -5, 70), Vector3(690, 8, 130), Vector3(686, -4.5, 35)], "oldpickup": [Vector3(673, 4, 105), Vector3(92, 7, 40)] }
 const RUST := { "paint": Color("6b4936"), "roof": Color("735341"), "chrome": Color("5f5348"), "white": Color("54483d"), "lamp": Color("4a423a"), "glass": Color("35322f") }
 const POLES: Array[float] = [3, 11, 19, 27.5, 37, 46, 54.5, 63.5, 72]
 ## Groups of people: segment, metres from the edge, how many.
 const CROWD: Array[Vector3] = [
 	Vector3(9, -3, 6), Vector3(14, -2.5, 5), Vector3(5.3, 2.4, 5), Vector3(7.6, 2.4, 7), Vector3(12, 2.6, 6), Vector3(17, 2.6, 4),
-	Vector3(73, -3, 4), Vector3(784, 2.4, 3), Vector3(30, -3, 4), Vector3(837, 3, 5), Vector3(847, 3, 6), Vector3(845, -2, 5), Vector3(836, -3, 3),
-	Vector3(471, 4, 4), Vector3(464, -3.4, 7), Vector3(456, -2.6, 4), Vector3(107, -4, 3), Vector3(116, -4.5, 5),
+	Vector3(73, -3, 4), Vector3(784, 2.4, 3), Vector3(30, -3, 4), Vector3(837, 3, 5), Vector3(847, 3, 6), Vector3(840, -2, 5), Vector3(832.5, -3, 3),
+	Vector3(471, 4, 4), Vector3(464, -3.4, 7), Vector3(456, -2.6, 4), Vector3(118, -4, 3), Vector3(125, -4.5, 5),
 ]
 
 

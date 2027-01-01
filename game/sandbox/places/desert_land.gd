@@ -24,6 +24,7 @@ const SPLITS: Array[Vector3] = [
 	Vector3(245, 7, -6), Vector3(261, -7, 6), Vector3(284, 6, -7), Vector3(405, -6, 6), Vector3(433, 6, -6), Vector3(454, -6, 5), Vector3(480, 7, -6), Vector3(506, -7, 7),
 	Vector3(540, 3, 7), Vector3(559, -7, 6), Vector3(584, 7, -7), Vector3(639, -3, 6), Vector3(671, 7, -6), Vector3(697, -7, 7), Vector3(723, 2, 6), Vector3(751, 7, -7), Vector3(790, -3, 6), Vector3(825, 6, -6),
 ]
+const FINISH_GAP: Array[Vector3] = [Vector3(186, 340, 6), Vector3(190, 348, 6), Vector3(194, 355, 6)] ## The unmarked way past the petrol station: x, z, radius.
 ## Along the road: segment, metres from its edge (negative on the left of the driving direction), turn in degrees.
 const BESIDE := {
 	"hoodoo": [
@@ -71,9 +72,9 @@ func _draw_all() -> void:
 	_build_life()
 
 
-## Nothing grows where others have built.
+## Nothing grows where others have built, nor in the gap before the finish.
 func _clear_plots() -> void:
-	for cell: Array in track._obstacles.values():
+	for cell: Array in track._obstacles.values() + [FINISH_GAP]:
 		for circle: Vector3 in cell:
 			var from := Vector2i(((Vector2(circle.x, circle.y) - Track.BOUNDS.position - Vector2.ONE * (circle.z + 1.5)) / Track.CELL).round())
 			var to := Vector2i(((Vector2(circle.x, circle.y) - Track.BOUNDS.position + Vector2.ONE * (circle.z + 1.5)) / Track.CELL).round())

@@ -101,8 +101,8 @@ const CHASM: Array[Vector2] = [Vector2(372, 143), Vector2(414, 138), Vector2(446
 const DEEP := -14.0 ## Their floor.
 const FALL := 7.0 ## Height: a car below it in the chasm is lost, and in the gorge 3 m lower.
 
-## Oil on the bends of the oil field, beside the usual line: segment, metres to the right, radius.
-const SLICKS: Array[Vector3] = [Vector3(322, 5, 4.2), Vector3(345, -5, 3.8), Vector3(368, -5, 3.8)]
+## A wall of rock between the road out of town and the road round the gorge, so that nobody looks for a way through.
+const RIDGE: Array[Vector2] = [Vector2(262, 300), Vector2(322, 354), Vector2(370, 350), Vector2(405, 353), Vector2(425, 363), Vector2(446, 375), Vector2(460, 381), Vector2(474, 386), Vector2(490, 388), Vector2(505, 383), Vector2(523, 367), Vector2(537, 350), Vector2(549, 328)]
 const BUTTES: Array[Vector3] = [Vector3(256, 288, 32), Vector3(322, 358, 24), Vector3(178, 292, 24), Vector3(118, 92, 30), Vector3(70, 130, 20), Vector3(590, 232, 26), Vector3(470, 238, 22)] ## x, z, radius.
 
 
@@ -175,6 +175,8 @@ func _wild_ground(x: float, z: float) -> float:
 	for rock: Vector3 in BUTTES + [LAKE_ROCK]:
 		var from := Vector2(x - rock.x, z - rock.y).length() + fine * 1.3
 		height += 8.0 * smoothstep(rock.z, rock.z - 4.0, from) + 9.0 * smoothstep(rock.z - 7.0, rock.z - 11.0, from)
+	var ridge := _from_line(Vector2(x, z), RIDGE) + fine * 0.4
+	height += 5.0 * smoothstep(5.5, 4.0, ridge) + 4.0 * smoothstep(3.0, 1.5, ridge)
 	for shelf in SHELVES:
 		height = lerpf(height, shelf.w, smoothstep(shelf.z, shelf.z - 4.0, Vector2(x - shelf.x, z - shelf.y).length() + fine * 0.5))
 	var to_edge := minf(minf(x - BOUNDS.position.x, BOUNDS.end.x - x), minf(z - BOUNDS.position.y, BOUNDS.end.y - z))
@@ -199,7 +201,7 @@ func from_lake(x: float, z: float) -> float:
 
 
 func is_rock(x: float, z: float) -> bool:
-	return z < 215.0 and x > 150.0 or _from_line(Vector2(x, z), CANYON) < 45.0
+	return z < 215.0 and x > 150.0 or _from_line(Vector2(x, z), CANYON) < 45.0 or _from_line(Vector2(x, z), RIDGE) < 32.0
 
 
 func is_over_river(i: int) -> bool:
@@ -223,12 +225,6 @@ func is_lost(x: float, z: float, height: float) -> bool:
 	var at := Vector2(x, z)
 	return not BOUNDS.has_point(at) or height < FALL - 3.0 and _from_line(at, GORGE) < 22.0 or height < FALL and _from_line(at, CHASM) < 22.0 \
 		or height > 5.5 and height < 9.0 and at.distance_to(LEAP) < LEAP_HALF
-
-
-func is_oil(x: float, z: float) -> bool:
-	return SLICKS.any(func(s: Vector3) -> bool:
-		var middle := _at(int(s.x), s.y, 0.0)
-		return Vector2(x - middle.x, z - middle.z).length() < s.z)
 
 
 func is_landing(_x: float, _z: float) -> bool:
