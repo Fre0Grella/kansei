@@ -52,6 +52,7 @@ flowchart LR
 | Throttle | Always on; speed eases towards the current top speed |
 | Charging | Needs slip over 0.15 rad and 30% of top speed, on the ground and not on grass |
 | Boost | Needs one full segment and no active boost |
+| Oil | Leaves 40% of the grip, and blocks charging until 0.5 s after it |
 | Grip | Falls when steering starts, so the drift begins about 0.03 s later than in the prototype; stays low after release, so a slide lasts 1 s instead of 0.55 s |
 | Ground | The car follows the ground and takes off where the ground drops away faster than gravity pulls it down. Uphill slows it. Slopes steeper than 15% lift it without throwing it higher |
 | In the air | Steering at 35%, direction of travel fixed, no charging |

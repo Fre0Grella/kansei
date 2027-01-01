@@ -13,6 +13,7 @@ const TOO_FAR := 60.0  ## Metres from the road.
 const FALLEN := 7.0    ## Metres below it.
 const TREETOPS := 6.0  ## A car this high above the ground flies over everything solid.
 const BRUSH := 0.4     ## Top speed in undergrowth, compared with grass.
+const OIL := 0.4       ## Grip on spilled oil, compared with the road.
 const MAX_LAUNCH := 0.15 ## Steepest slope that throws the car up; steeper ones only lift it.
 
 
@@ -36,7 +37,11 @@ static func step(car: CarState, steer: float, boost: bool, track: Track, tuning:
 	car.slip = _wrap(car.heading - travel)
 
 	if not car.in_air:
-		car.grip += (_wanted_grip(car, steer, tuning) - car.grip) * _ease(tuning.grip_change)
+		var wanted := _wanted_grip(car, steer, tuning)
+		if track.is_oil(car.x, car.z):
+			wanted *= OIL
+			car.charge_lock = 0.5 # The slide that oil gives away fills no nitro.
+		car.grip += (wanted - car.grip) * _ease(tuning.grip_change)
 		travel += car.slip * _ease(car.grip)
 		speed = _grounded_speed(car, speed, tuning)
 	car.vx = cos(travel) * speed

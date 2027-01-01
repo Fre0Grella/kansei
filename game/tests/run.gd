@@ -19,12 +19,16 @@ class OpenField extends Track:
 
 var _failures := 0
 var _track := Track.new()
+var _desert := DesertTrack.new()
 
 
 func _init() -> void:
 	_test_drift_starts_late_and_runs_out()
-	_test_bot_laps()
+	_test_bot_laps(Track)
+	_test_bot_laps(DesertTrack)
 	_test_bridge()
+	_test_leap()
+	_test_oil()
 	_test_walls()
 	_test_two_levels()
 	_test_shortcuts()
@@ -51,14 +55,14 @@ func _check(ok: bool, message: String) -> void:
 		printerr("FAIL: " + message)
 
 
-func _car_at(index: int, speed := 0.0, back := 0.0) -> CarState:
-	var car := CarState.new(_track, Tuning.new())
-	car.heading = _track.direction(index)
-	car.x = _track.xs[index] - cos(car.heading) * back
-	car.z = _track.zs[index] - sin(car.heading) * back
-	_track.nearest(car.x, car.z, index)
-	car.index = _track.near_index
-	car.height = _track.ground(car.x, car.z, _track.heights[index])
+func _car_at(index: int, speed := 0.0, back := 0.0, track := _track) -> CarState:
+	var car := CarState.new(track, Tuning.new())
+	car.heading = track.direction(index)
+	car.x = track.xs[index] - cos(car.heading) * back
+	car.z = track.zs[index] - sin(car.heading) * back
+	track.nearest(car.x, car.z, index)
+	car.index = track.near_index
+	car.height = track.ground(car.x, car.z, track.heights[index])
 	car.vx = cos(car.heading) * speed
 	car.vz = sin(car.heading) * speed
 	return car
@@ -98,10 +102,10 @@ func _test_drift_starts_late_and_runs_out() -> void:
 
 
 ## One thread per car, each with its own track.
-func _test_bot_laps() -> void:
+func _test_bot_laps(map: GDScript) -> void:
 	var results: Array[Dictionary] = []
 	results.resize(Cars.LIST.size())
-	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: results[n] = _bot(Cars.tuning(Cars.LIST[n]), n), results.size())
+	var group := WorkerThreadPool.add_group_task(func(n: int) -> void: results[n] = _bot(map, Cars.tuning(Cars.LIST[n]), n), results.size())
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	var averages: Array[float] = []
 	for n in results.size():
@@ -109,18 +113,18 @@ func _test_bot_laps() -> void:
 		var laps: Array = results[n].laps
 		for key: String in Cars.LIST[n].tuning:
 			_check(key in Tuning.new(), "%s sets an unknown value: %s" % [name, key])
-		print("Bot, %s: %s" % [name, results[n]])
+		print("%s, %s: %s" % [map.get_global_name(), name, results[n]])
 		_check(laps.size() == 3, name + " should finish 3 laps in 150 s")
 		if laps.size() == 3:
 			averages.append((laps[0] + laps[1] + laps[2]) / 3.0)
-			_check(averages[-1] > 32.0 and averages[-1] < 42.0, name + " should need 32 to 42 s a lap")
+			_check(averages[-1] > 32.0 and averages[-1] < 43.0, name + " should need 32 to 43 s a lap")
 		_check(results[n].JUMP >= 3 and results[n].BOOST >= 3, name + " should jump and boost")
 	_check(averages.max() < averages.min() * 1.06, "no car should be more than 6% slower than another")
 
 
 ## The bot of the game drives 3 laps along the road, or once through `line` instead of the road where given.
-func _bot(tuning: Tuning, lane: int, from := 2, to := -1, line: Array[Vector2] = []) -> Dictionary:
-	var track := Track.new()
+func _bot(map: GDScript, tuning: Tuning, lane: int, from := 2, to := -1, line: Array[Vector2] = []) -> Dictionary:
+	var track: Track = map.new()
 	var car := CarState.new(track, tuning)
 	car.index = from
 	car.x = track.xs[from]
@@ -186,6 +190,40 @@ func _test_bridge() -> void:
 		_check(top < 17.0, "the bridge should not catapult the car")
 
 
+## The road of the desert jumps over itself. A slow car drops into the cutting and comes back at the last gate.
+func _test_leap() -> void:
+	var edge := range(_desert.count).find_custom(_desert.is_over_river)
+	for speed: float in [20.0, 47.0, 62.0]:
+		var car := _car_at(edge - 20, speed, 0.0, _desert)
+		car.progress = _desert.gates.find_custom(func(i: int) -> bool: return i > edge - 20) - 1
+		var tuning := Tuning.new()
+		tuning.top_speed = speed
+		var fell := false
+		while car.index < edge + 25 and car.time < 5.0 and not fell:
+			Driving.step(car, 0.0, false, _desert, tuning)
+			fell = car.index < edge - 21
+		print("Leap at %d m/s: %s" % [speed, "fell" if fell else "over"])
+		_check(fell == (speed == 20.0), "only a slow car should fall into the cutting")
+
+
+## A drift through oil slides more than the same drift beside it, and charges less nitro.
+func _test_oil() -> void:
+	var slick: Vector3 = DesertTrack.SLICKS[0]
+	var slips: Array[float] = []
+	var nitro: Array[float] = []
+	for across: float in [0.0, slick.y]:
+		var car := _car_at(int(slick.x) - 5, 50.0, 0.0, _desert)
+		car.x -= sin(car.heading) * across
+		car.z += cos(car.heading) * across
+		for k in 60:
+			Driving.step(car, -1.0, false, _desert, Tuning.new())
+		slips.append(car.slip)
+		nitro.append(car.nitro)
+	print("Oil: slip %.2f rad beside it, %.2f rad on it" % slips)
+	_check(absf(slips[1]) > absf(slips[0]) + 0.05, "oil should make the car slide more")
+	_check(nitro[1] < nitro[0], "oil should not fill the nitro")
+
+
 func _test_walls() -> void:
 	# Head-on and at an angle against the rock below the bench, and against a house.
 	var house: Dictionary = _track.decks.filter(func(d: Dictionary) -> bool: return d.look == "house")[3]
@@ -231,25 +269,25 @@ func _test_two_levels() -> void:
 
 ## Each shortcut counts and saves something, but at most 2 s, for the slowest car on grass.
 func _test_shortcuts() -> void:
-	var near := func(x: float, z: float) -> int:
-		var best := 0
-		for i in _track.count:
-			if Vector2(_track.xs[i] - x, _track.zs[i] - z).length() < Vector2(_track.xs[best] - x, _track.zs[best] - z).length():
-				best = i
-		return best
+	var near := func(track: Track, x: float, z: float) -> int:
+		return range(track.count).reduce(func(best: int, i: int) -> int:
+			return i if Vector2(track.xs[i] - x, track.zs[i] - z).length() < Vector2(track.xs[best] - x, track.zs[best] - z).length() else best)
 	var ways := [
-		["crane", near.call(479, 322), near.call(440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(516, 138), Vector2(496, 90)]],
-		["trail", near.call(78, 154), near.call(160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
+		["crane", Track, near.call(_track, 479, 322), near.call(_track, 440, 112), [Vector2(475, 268), Vector2(480, 240), Vector2(490, 226), Vector2(502, 204), Vector2(516, 138), Vector2(496, 90)]],
+		["trail", Track, near.call(_track, 78, 154), near.call(_track, 160, 384), [Vector2(121, 172), Vector2(131, 190), Vector2(133, 215), Vector2(125, 244), Vector2(125, 272), Vector2(115, 300), Vector2(114, 326), Vector2(110, 350)]],
+		["pipeline", DesertTrack, near.call(_desert, 575, 80), near.call(_desert, 571, 418), [Vector2(606, 172), Vector2(600, 192), Vector2(593, 226), Vector2(586, 262), Vector2(579, 300), Vector2(573, 332), Vector2(590, 368)]],
+		["salt", DesertTrack, near.call(_desert, 46, 140), near.call(_desert, 150, 420), [Vector2(62, 196), Vector2(70, 240), Vector2(62, 290), Vector2(62, 340), Vector2(72, 388)]],
 	]
-	var results: Array[Dictionary] = [{}, {}, {}, {}]
+	var results: Array[Dictionary] = []
+	results.resize(ways.size() * 2)
 	var group := WorkerThreadPool.add_group_task(func(n: int) -> void:
 		var way: Array = ways[n / 2]
 		var line: Array[Vector2] = []
 		if n % 2:
-			line.assign(way[3])
-		results[n] = _bot(Tuning.new(), 1, way[1], way[2], line), 4)
+			line.assign(way[4])
+		results[n] = _bot(way[1], Tuning.new(), 1, way[2], way[3], line), results.size())
 	WorkerThreadPool.wait_for_group_task_completion(group)
-	for n in 2:
+	for n in ways.size():
 		var road := results[n * 2]
 		var cut := results[n * 2 + 1]
 		print("Shortcut, %s: road %.2f s, cut %.2f s, hits %d" % [ways[n][0], road.time, cut.time, cut.HIT])

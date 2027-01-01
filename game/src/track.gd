@@ -114,6 +114,7 @@ var ground_points := PackedFloat32Array()
 var noise := FastNoiseLite.new()
 var grove: Array[Vector2] = []         ## Pines around the landing.
 
+var _path_area: Rect2
 var _obstacles := {} # File cell -> Array of Vector3(x, z, radius).
 var _decks := {}     # File cell -> Array of deck.
 
@@ -132,11 +133,38 @@ func _init() -> void:
 
 # ---------- Building ----------
 
+## What another map replaces: its road, its trail and where its gates are.
+func _route() -> Array[Vector4]:
+	return ROUTE
+
+
+func _trail() -> Array[Vector3]:
+	return LOGGING_TRACK
+
+
+## Where the road crosses itself.
+func _crossing() -> Vector2:
+	return CROSSING
+
+
+func _trail_width() -> float:
+	return LOGGING_WIDTH
+
+
+func _shortcut_gates() -> Array[int]:
+	return SHORTCUT_GATES
+
+
+func _key_points() -> Array[Vector2]:
+	return KEY_POINTS
+
+
 func _lay_road() -> void:
+	var route := _route()
 	var points: Array[Vector4] = []
-	for i in ROUTE.size():
+	for i in route.size():
 		for k in 40:
-			points.append(_spline(i, k / 40.0))
+			points.append(_spline(route, i, k / 40.0))
 	points.append(points[0])
 	var length := 0.0
 	for i in points.size() - 1:
@@ -153,17 +181,22 @@ func _lay_road() -> void:
 			heights.append(p.z)
 			halves.append(p.w / 2.0)
 		walked += piece
-	for i in LOGGING_TRACK.size() - 1:
+	var trail := _trail()
+	var last := trail.size() - 1
+	for i in last:
 		for k in 12:
-			var last := LOGGING_TRACK.size() - 1
-			path.append(LOGGING_TRACK[i].cubic_interpolate(LOGGING_TRACK[i + 1], LOGGING_TRACK[maxi(i - 1, 0)], LOGGING_TRACK[mini(i + 2, last)], k / 12.0))
-	path.append(LOGGING_TRACK[-1])
+			path.append(trail[i].cubic_interpolate(trail[i + 1], trail[maxi(i - 1, 0)], trail[mini(i + 2, last)], k / 12.0))
+	path.append(trail[-1])
+	_path_area = Rect2(trail[0].x, trail[0].y, 0, 0)
+	for p in path:
+		_path_area = _path_area.expand(Vector2(p.x, p.y))
+	_path_area = _path_area.grow(20.0)
 
 
-func _spline(i: int, t: float) -> Vector4:
-	var n := ROUTE.size()
-	var p := ROUTE[i].cubic_interpolate(ROUTE[(i + 1) % n], ROUTE[(i - 1 + n) % n], ROUTE[(i + 2) % n], t)
-	var even := ROUTE[i].lerp(ROUTE[(i + 1) % n], smoothstep(0.0, 1.0, t))
+static func _spline(route: Array[Vector4], i: int, t: float) -> Vector4:
+	var n := route.size()
+	var p := route[i].cubic_interpolate(route[(i + 1) % n], route[(i - 1 + n) % n], route[(i + 2) % n], t)
+	var even := route[i].lerp(route[(i + 1) % n], smoothstep(0.0, 1.0, t))
 	return Vector4(p.x, p.y, even.z, even.w) # Heights and widths must not overshoot.
 
 
@@ -186,7 +219,7 @@ func _shape_ground() -> void:
 	targets.resize(ground_points.size())
 	distances.fill(INF)
 	for i in path.size() - 1:
-		_stamp(path[i], path[i + 1], LOGGING_WIDTH / 2.0, distances, targets)
+		_stamp(path[i], path[i + 1], _trail_width() / 2.0, distances, targets)
 	_carve(distances, targets)
 	distances.fill(INF)
 	for i in count:
@@ -198,7 +231,7 @@ func _shape_ground() -> void:
 			_stamp(Vector3(xs[i], zs[i], INF), Vector3(xs[j], zs[j], INF), halves[i], distances, targets)
 	# The road below a bridge takes back the ground that the bridge kept free.
 	for i in count:
-		if not is_bridge(i) and heights[i] < 10.0 and Vector2(xs[i], zs[i]).distance_to(CROSSING) < 45.0:
+		if not is_bridge(i) and heights[i] < 10.0 and Vector2(xs[i], zs[i]).distance_to(_crossing()) < 45.0:
 			var next := (i + 1) % count
 			_stamp(Vector3(xs[i], zs[i], heights[i]), Vector3(xs[next], zs[next], heights[next]), halves[i], distances, targets, true)
 	_carve(distances, targets)
@@ -231,10 +264,15 @@ func from_pit(x: float, z: float) -> float:
 	return minf(at.distance_to(Vector2(PIT.x, PIT.y)) - PIT.z, at.distance_to(Vector2(PIT_EAST.x, PIT_EAST.y)) - PIT_EAST.z) + noise.get_noise_2d(x * 2.0, z * 2.0) * 16.0
 
 
+## Where the ground drops off right beside the road.
+func is_rock(x: float, z: float) -> bool:
+	return from_pit(x, z) < 14.0
+
+
 ## Notes, for the ground points around a piece of road, the distance beyond its level part.
 func _stamp(a: Vector3, b: Vector3, half: float, distances: PackedFloat32Array, targets: PackedFloat32Array, over_bridge := false) -> void:
-	var rock := from_pit(a.x, a.y) < 14.0
-	var shoulder := 3.0 if rock else SHOULDER # Rock drops off right beside the road.
+	var rock := is_rock(a.x, a.y)
+	var shoulder := 3.0 if rock else SHOULDER
 	var reach := half + shoulder + 12.0
 	var along := Vector2(b.x - a.x, b.y - a.y)
 	for j in range(maxi(0, floori((minf(a.y, b.y) - reach - BOUNDS.position.y) / CELL)), mini(rows, ceili((maxf(a.y, b.y) + reach - BOUNDS.position.y) / CELL) + 1)):
@@ -358,12 +396,12 @@ func _place_gates() -> void:
 	for i in range(0, count - every / 2, every):
 		# Not on the bridge, nor so close before it that a respawned car could not jump.
 		if not range(0, 32).any(func(k: int) -> bool: return is_over_river((i + k) % count)) \
-				and not SHORTCUT_GATES.any(func(at: int) -> bool: return absi(i - at) < every / 2):
+				and not _shortcut_gates().any(func(at: int) -> bool: return absi(i - at) < every / 2):
 			gates.append(i)
-	gates.append_array(SHORTCUT_GATES)
+	gates.append_array(_shortcut_gates())
 	gates.sort()
 	key_gates.append(0)
-	for point in KEY_POINTS:
+	for point in _key_points():
 		var best := 0
 		for i in gates:
 			if Vector2(xs[i], zs[i]).distance_to(point) < Vector2(xs[best], zs[best]).distance_to(point):
@@ -439,6 +477,11 @@ func is_landing(x: float, z: float) -> bool:
 	return Vector2(x, z).distance_to(GROVE) < 62.0
 
 
+## Spilled oil, which takes most of the grip.
+func is_oil(_x: float, _z: float) -> bool:
+	return false
+
+
 ## Undergrowth of that wood, which slows cars down; the landing itself is clear.
 func is_brush(x: float, z: float) -> bool:
 	return is_landing(x, z) and landing_distance(x, z) > CLEARING and terrain(x, z) < 16.0
@@ -452,12 +495,12 @@ func landing_distance(x: float, z: float) -> float:
 
 
 func is_on_logging_track(x: float, z: float) -> bool:
-	return _path_distance(x, z) < LOGGING_WIDTH / 2.0
+	return _path_distance(x, z) < _trail_width() / 2.0
 
 
 func _path_distance(x: float, z: float) -> float:
 	var best := INF
-	if x > 80.0 and x < 170.0 and z > 150.0 and z < 380.0:
+	if _path_area.has_point(Vector2(x, z)):
 		for i in path.size() - 1:
 			var a := Vector2(path[i].x, path[i].y)
 			var b := Vector2(path[i + 1].x, path[i + 1].y)
@@ -470,7 +513,7 @@ func is_way(x: float, z: float, clearance: float) -> bool:
 	for i in count:
 		if absf(xs[i] - x) < 40.0 and Vector2(xs[i] - x, zs[i] - z).length() < halves[i] + clearance:
 			return true
-	return _path_distance(x, z) < LOGGING_WIDTH / 2.0 + clearance or [Vector2.ZERO, Vector2(4, 4), Vector2(-4, 4), Vector2(4, -4), Vector2(-4, -4)].any(
+	return _path_distance(x, z) < _trail_width() / 2.0 + clearance or [Vector2.ZERO, Vector2(4, 4), Vector2(-4, 4), Vector2(4, -4), Vector2(-4, -4)].any(
 		func(d: Vector2) -> bool: return is_on_deck(x + d.x, z + d.y))
 
 

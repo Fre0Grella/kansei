@@ -42,6 +42,7 @@ var track := _map()
 var outline: PackedVector2Array # The track, for the road and the map.
 var birds: Array[Node3D] = []
 var clock := 0.0
+var rock_tint := Color.WHITE # Of the layers in bare rock.
 var taken: Array[Vector2] = [] # Placed props.
 var road_gaps := PackedFloat32Array() # Metres from each ground point to the road edge, at most FAR.
 var biomes := {} # Ground point (column, row) -> what _biomes() says there.
@@ -141,7 +142,13 @@ func _map() -> Track:
 	return Track.new()
 
 
-func _ready() -> void:
+## Half the trail as it is drawn: a footpath, narrower than what cars may use, that opens at both ends.
+func _trail_half(i: int) -> float:
+	return 1.45 + 0.3 * sin(i * 0.9) + 0.25 * sin(i * 2.3) + 2.6 * maxf(smoothstep(22.0, 17.0, i), smoothstep(65.0, 69.0, i))
+
+
+## The ground, the road and the trail.
+func _build_land(trail: Color) -> void:
 	for i in track.count + 1:
 		outline.append(Vector2(track.xs[i % track.count], track.zs[i % track.count]))
 	_build_ground()
@@ -151,9 +158,13 @@ func _ready() -> void:
 	_add_mesh(_way(middle, track.halves + PackedFloat64Array([track.halves[0]]), 0.1), road)
 	middle = PackedVector2Array(track.path.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.y)))
 	var halves := PackedFloat64Array()
-	for i in middle.size(): # A footpath, narrower than what cars may use, that opens at both ends.
-		halves.append(1.45 + 0.3 * sin(i * 0.9) + 0.25 * sin(i * 2.3) + 2.6 * maxf(smoothstep(22.0, 17.0, i), smoothstep(65.0, 69.0, i)))
-	_add_mesh(_way(middle, halves, 0.06), _matte(Color("62523e")))
+	for i in middle.size():
+		halves.append(_trail_half(i))
+	_add_mesh(_way(middle, halves, 0.06), _matte(trail))
+
+
+func _ready() -> void:
+	_build_land(Color("62523e"))
 	_build_structures()
 	preload("res://sandbox/places/quarry.gd").build(self)
 	preload("res://sandbox/places/village.gd").build(self)
@@ -210,6 +221,7 @@ func _build_ground() -> void:
 	_measure_road_gaps()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://sandbox/ground.gdshader")
+	material.set_shader_parameter("rock_tint", rock_tint)
 	for left in range(-OUTSIDE, track.columns + OUTSIDE, CHUNK):
 		for top in range(-OUTSIDE, track.rows + OUTSIDE, CHUNK):
 			var points: Array[Vector3] = []
@@ -229,15 +241,20 @@ func _build_ground() -> void:
 					color = _vivid(color)
 					color.a = smoothstep(0.9, 0.76, normal.y)
 					var middle := (points[face[0]] + points[face[1]] + points[face[2]]) / 3.0
-					if normal.z > 0.35 and middle.z > Track.DAM_Z and middle.z < 140.0: # The dam is of field stones.
-						var dam := smoothstep(Track.LAKE_HALF + 4.0, Track.RIVER_HALF + 4.0, absf(middle.x - track.river_x(middle.z)))
-						color = color.lerp(Color("8a7f6b") * (1.0 if normal.z > 0.6 else 0.8), dam * color.a)
-						color.a *= 1.0 - dam
 					st.set_normal(normal)
-					st.set_color(color)
+					st.set_color(_face_color(color, middle, normal))
 					for k: int in face:
 						st.add_vertex(points[k])
 			_add_mesh(st.commit(), material, true)
+
+
+## The dam is of field stones.
+func _face_color(color: Color, middle: Vector3, normal: Vector3) -> Color:
+	if normal.z > 0.35 and middle.z > Track.DAM_Z and middle.z < 140.0:
+		var dam := smoothstep(Track.LAKE_HALF + 4.0, Track.RIVER_HALF + 4.0, absf(middle.x - track.river_x(middle.z)))
+		color = color.lerp(Color("8a7f6b") * (1.0 if normal.z > 0.6 else 0.8), dam * color.a)
+		color.a *= 1.0 - dam
+	return color
 
 
 ## The wild valley goes on beyond the edge of the world.
