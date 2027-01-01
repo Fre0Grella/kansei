@@ -14,7 +14,7 @@ const BESIDE := {
 	"bleachers": [Vector3(22, -6, 0), Vector3(703, -6, 0)],
 	# Homes.
 	"adobe": [Vector3(33, -12, -105), Vector3(40, -13, -135), Vector3(616, 11, 0), Vector3(625, 13, -10), Vector3(651, -12, 40)],
-	"caravan": [Vector3(56, -9, 160), Vector3(528, -7, 10), Vector3(580, 7, -40), Vector3(585, 9, -60), Vector3(640, -9, 50), Vector3(635, -8, 25)],
+	"caravan": [Vector3(56, -9, 160), Vector3(528, -7, 10), Vector3(640, -9, 50), Vector3(635, -8, 25)],
 	# Signs of the highway.
 	"billboard": [Vector3(47, 6.5, 20), Vector3(392, -7, -10)], "arrowsign": [Vector3(75, 4, 20), Vector3(690, -5, 60)],
 	"snake": [Vector3(540, -9.5, 0)], "lookout": [Vector3(514, -7.5, 0)],
@@ -24,7 +24,7 @@ const BESIDE := {
 ## Parked, in the paint of their body.
 const CARS := {
 	"oldcar": {
-		Color("78453a"): [Vector3(3.2, 12, 20), Vector3(19, 5, -35), Vector3(531, -5, 80)], Color("6f8580"): [Vector3(23, 5.2, -35), Vector3(710.3, 6.5, 80), Vector3(576.4, 3.5, 95)],
+		Color("78453a"): [Vector3(19, 5, -35), Vector3(531, -5, 80)], Color("6f8580"): [Vector3(23, 5.2, -35), Vector3(710.3, 6.5, 80)],
 		Color("8f8468"): [Vector3(713, 8, 60), Vector3(36, -5, 100), Vector3(548, -5, 75)], Color("9c9482"): [Vector3(16.6, 5, -35), Vector3(613, 4, 100)],
 	},
 	"oldpickup": {
@@ -39,7 +39,7 @@ const POLES: Array[float] = [3, 11, 19, 27.5, 37, 46, 54.5, 63.5, 72]
 const CROWD: Array[Vector3] = [
 	Vector3(9, 3, 6), Vector3(14, 2.5, 5), Vector3(5.3, -2.4, 5), Vector3(7.6, -2.4, 7), Vector3(12, -2.6, 6), Vector3(17, -2.6, 4),
 	Vector3(65, 3, 4), Vector3(672.6, 2.4, 3), Vector3(30, 3, 4), Vector3(698, -3, 5), Vector3(708, -3, 6), Vector3(712.5, 2, 5), Vector3(694, 4, 3),
-	Vector3(511, -4, 4), Vector3(536, -3.4, 7), Vector3(551, -2.6, 4), Vector3(583, 4, 4), Vector3(618, 4, 3), Vector3(643, -4.5, 5),
+	Vector3(511, -4, 4), Vector3(536, -3.4, 7), Vector3(551, -2.6, 4), Vector3(618, 4, 3), Vector3(643, -4.5, 5),
 ]
 
 

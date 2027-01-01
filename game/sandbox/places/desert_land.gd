@@ -27,19 +27,19 @@ const SPLITS: Array[Vector3] = [
 const BESIDE := {
 	"hoodoo": [Vector3(70, 11, 0), Vector3(131, -15, 70), Vector3(261, -13, 0), Vector3(305, -16, 120), Vector3(411, 9, 40), Vector3(466, -10, 200), Vector3(606, 17, 60), Vector3(646, -15, 0), Vector3(649, -21, 90), Vector3(660, -15, 0)],
 	"ledge": [
-		Vector3(80, 7, 0), Vector3(126, 9, 0), Vector3(272, -12, 0), Vector3(351, 7, 0), Vector3(414, -9, 0), Vector3(462, 9, 0), Vector3(516, -10, 0),
-		Vector3(572, -14, 0), Vector3(630, -6, 8), Vector3(662, 9, 0), Vector3(667, -14, 0), Vector3(703, -12, 0),
+		Vector3(80, 7, 0), Vector3(272, -12, 0), Vector3(351, 7, 0), Vector3(414, -9, 0), Vector3(462, 9, 0),
+		Vector3(572, -14, 0), Vector3(630, -6, 8), Vector3(662, 9, 0), Vector3(667, -14, 0),
 	],
 	"rubble": [
 		Vector3(28, -9, 0), Vector3(396, 9, 0), Vector3(590, -13, 70), Vector3(635, -5.5, 200), Vector3(682, 11, 0),
 		Vector3(73, 6, 20), Vector3(83.5, -6, 200), Vector3(122, -9, 0), Vector3(258, -8, 40), Vector3(275, -9, 90), Vector3(349, 11, 0), Vector3(417, 7, 0), Vector3(432, -6, 120), Vector3(457, 9, 60),
-		Vector3(470, 8, 0), Vector3(520, -7, 0), Vector3(604, 8, 150), Vector3(626, -5, 30), Vector3(641, -9, 0), Vector3(659, 8, 200), Vector3(691, -10, 0), Vector3(706, -9, 70),
+		Vector3(470, 8, 0), Vector3(520, -7, 0), Vector3(604, 8, 150), Vector3(626, -5, 30), Vector3(659, 8, 200), Vector3(691, -10, 0), Vector3(706, -9, 70),
 	],
 	"boulder": [
-		Vector3(26, -12, 0), Vector3(36, 9, 80), Vector3(401, 12, 0), Vector3(404, -8, 200), Vector3(583, -9, 0), Vector3(593, -16, 90), Vector3(684, 8, 40), Vector3(714, 11, 0),
-		Vector3(66, -9, 0), Vector3(68, 7, 60), Vector3(119, 8, 0), Vector3(254, -14, 30), Vector3(264, -9, 200), Vector3(288, -8, 0), Vector3(308, -10, 90), Vector3(325, 12, 0), Vector3(346, -12, 40), Vector3(366, -10, 0),
+		Vector3(26, -12, 0), Vector3(36, 9, 80), Vector3(401, 12, 0), Vector3(404, -8, 200), Vector3(583, -9, 0), Vector3(593, -16, 90), Vector3(684, 8, 40),
+		Vector3(66, -9, 0), Vector3(119, 8, 0), Vector3(254, -14, 30), Vector3(264, -9, 200), Vector3(288, -8, 0), Vector3(308, -10, 90), Vector3(325, 12, 0), Vector3(346, -12, 40), Vector3(366, -10, 0),
 		Vector3(409, 6, 0), Vector3(435, 6.5, 30), Vector3(438, -5, 100), Vector3(440.4, 4.4, 200), Vector3(454, -5, 0), Vector3(459, -7, 50), Vector3(472, -8, 0), Vector3(489, -9, 0), Vector3(514, 9, 30), Vector3(566, -11, 0),
-		Vector3(602, 11, 0), Vector3(616, 12, 0), Vector3(638, 9, 40), Vector3(652, -12, 0), Vector3(666, 7, 0), Vector3(663, -9, 120), Vector3(700, -8, 0),
+		Vector3(602, 11, 0), Vector3(638, 9, 40), Vector3(666, 7, 0), Vector3(663, -9, 120),
 	],
 	"bones": [Vector3(284, 22, 200), Vector3(360, -9, 0), Vector3(424, 8, 60), Vector3(613, -13, 20)],
 	"vulture": [Vector3(284.9, 20, 20), Vector3(283.4, 24.6, 190), Vector3(360.9, -7, 30), Vector3(359.3, -11, 200), Vector3(613.8, -11, 0)],

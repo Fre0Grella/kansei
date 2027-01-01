@@ -83,7 +83,8 @@ func _ground_color(at: Vector3, biome: Dictionary) -> Color:
 	return color.lerp(ROAD_SAND, 0.75 * smoothstep(5.0, -1.0, _road_gap(at.x, at.z) + (fine - 0.5) * 9.0))
 
 
-## The wind rolls tumbleweeds over the road, always along the same lines. The cranks turn, and the rods between them and the end of the beam make it nod.
+## The wind rolls tumbleweeds over the road, always along the same lines.
+## The cranks of the pumps turn, and the rods between them and the end of the beam make it nod.
 func _process(delta: float) -> void:
 	const END := Vector2(-3.2, 0.1) # Of the beam, from its bearing.
 	const CRANK := 0.9
