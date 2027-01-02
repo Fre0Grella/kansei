@@ -34,10 +34,12 @@ func _init() -> void:
 	}
 
 
-func _ready() -> void:
+func build() -> void:
 	_build_land(Color("7d776b"))
+	built = 0.4
 	preload("res://sandbox/places/oil_field.gd").build(self)
 	preload("res://sandbox/places/desert_town.gd").build(self)
+	built = 0.6
 	preload("res://sandbox/places/desert_land.gd").build(self) # Last: plants keep off what the others placed.
 	biomes.clear()
 

@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless --fixed-fps 30 --path game -s tests/multiplayer.gd
 
 const NAMES: Array[String] = ["host", "guest", "leaver"]
-const PATIENCE := 120 * 200 # Steps for all of it.
+const PATIENCE := 120 * 200 # Steps for all of it, without the loading.
 
 var _failures := 0
 var _steps := 0
@@ -28,7 +28,7 @@ func _check(ok: bool, message: String) -> void:
 
 
 func _physics_process(_delta: float) -> bool:
-	_steps += 1
+	_steps += int(not _games[0].loading)
 	if _steps > PATIENCE:
 		_check(false, "stage %d should end" % _stage)
 		_end()

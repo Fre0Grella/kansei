@@ -28,7 +28,7 @@ func _check(ok: bool, message: String) -> void:
 
 
 func _physics_process(_delta: float) -> bool:
-	if _game.cars.is_empty():
+	if _game.cars.is_empty() or _game.loading: # The steps of the race count.
 		return false
 	_steps += 1
 	if _steps == 1:
@@ -58,6 +58,8 @@ func _physics_process(_delta: float) -> bool:
 			_test_own_progress()
 		else:
 			_game._start_race()
+	elif _desert:
+		return false # _test_own_progress() goes on by itself.
 	elif _steps == _restarted_at + 60:
 		for i in range(1, _game.CARS): # The player's own effects are warming up, unseen.
 			for effect: String in ["smoke", "flame", "jet", "dirt"]:
@@ -65,6 +67,10 @@ func _physics_process(_delta: float) -> bool:
 		_check(_game.shown_place == _game.CARS - 1, "the player should start last again")
 		_game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 		_check(_game.paused, "back should pause a race, not close the game")
+		_game.race.time = 1.0
+		var driven: float = _game.cars[1].time
+		_game._physics_process(0.0)
+		_check(_game.cars[1].time == driven, "no car should drive in a pause")
 		_test_texts()
 		_back()
 		_check(_game.mode == _game.Mode.MENU and not _game.paused and _game.cars.size() == 1, "back on the pause should open the menu")
@@ -155,10 +161,17 @@ func _test_own_progress() -> void:
 	var file := ConfigFile.new()
 	file.load(SETTINGS)
 	_check(file.get_value("career", "valley") == 2 and file.get_value("career", "desert") == 1, "each track should have its own career")
-	_game._press("SINGLE RACE")
-	_game._press("VALLEY")
+	for button: String in ["SINGLE RACE", "VALLEY"]: # With a finger: the stripes come first.
+		_finger(_game.controls.buttons()[button].get_center(), true)
+		_check(not _game.loading and _game.mode != (_game.Mode.TRACKS if button == "SINGLE RACE" else _game.Mode.RACE), "a page should change behind the stripes")
+		while _game.hud.is_closing():
+			await process_frame
+		await process_frame
+	_check(_game.loading, "a finger should start the race")
+	_back()
 	while _game.loading:
 		await process_frame
+	_check(_game.coming == null and _game.circuit.built > 0.5, "the loading screen should follow the work")
 	_check(not _game.track is DesertTrack and _game.cars.size() == _game.CARS, "the other track should take the place of the first")
 	_end()
 
@@ -333,11 +346,11 @@ func _test_texts() -> void:
 		_game.mode = mode
 		var buttons: Dictionary = _game.controls.buttons()
 		for button: String in buttons:
-			if not _game.hud.has_text(button) and button != "VALLEY":
+			if not _game.hud.has_text(button):
 				continue
 			_check(button in keys, "no text for the button " + button)
 			for language in TranslationServer.get_loaded_locales():
 				TranslationServer.set_locale(language)
-				var width: float = _game.hud.font.get_string_size(_game.tr(button), HORIZONTAL_ALIGNMENT_LEFT, -1, _game.hud.button_font_size(button)).x
+				var width: float = _game.hud._width(_game.tr(button), _game.hud.text_size(buttons[button]))
 				_check(width < buttons[button].size.x - 16.0, "the text of %s should fit in %s" % [button, language])
 	_game.mode = before

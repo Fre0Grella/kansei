@@ -2,7 +2,7 @@
 
 **Status:** approved 2026-12-31, then changed the same day at the owner's request: every launch opens
 the menu, the car waits on the training ground, and the entries follow SkidStorm. Implemented in
-`game/sandbox/`; the frame rate on the phone is still to be measured.
+`game/sandbox/`; the frame rate on the phone is still to be measured. New [look](#look) on 2027-01-02.
 
 The first thing the player sees: their car, in a place of the game, ready to drive.
 
@@ -45,10 +45,10 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 ## Menu
 
 ```text
- [Coins]  [Class C]                [EN | IT]  [Settings]
+ KANSEI   [Coins]  [Class C]       [EN | IT]  [Settings]
 
-  CAREER
   SINGLE RACE
+  CAREER
   TIME TRIAL                        the car
   MULTIPLAYER               on the training ground
   FREE PLAY                    (a finger turns it)
@@ -63,14 +63,28 @@ race it still pauses; on the pause and results screens it now goes to the menu.
 | Background | The [training ground](training-ground.md), live, not a picture |
 | Car | The camera goes round it slowly, also in the garage, and turns back at an obstacle. Dragging turns the view, and it waits meanwhile. It never starts a drive by mistake |
 | Camera | Low and close; rises to the race camera when driving starts |
-| Entries | One column on the left, named as in SkidStorm. Single race, the usual choice, is red |
+| Entries | One column on the left under the name of the game, named as in SkidStorm. Single race, the usual choice, comes first, bigger and on a red stripe |
 | Career | [Races that open one after the other](career.md#first-version) |
 | Single race | Three laps against seven bots |
 | Time trial | The same three laps, alone against the clock and the [ghost](race.md#ghost) |
 | Choice of track | After Career, Single race and Time trial: a picture and the name of each track, the sawmill valley and Rattlesnake Rim. A tap starts; on a keyboard the arrows move the frame and Enter starts. Tracks are one table, `TRACKS` in `sandbox.gd`: a new one is one line there and its name in `texts.csv` |
 | Multiplayer | [Races with phones on the same Wi-Fi](online.md#same-wi-fi) |
 | Free play | Drives off from where the car stands |
-| Loading | The menu needs only the training ground; a track is built at its first race, behind a loading text. Only one is kept: both use the same ground, and a phone has little memory. Changing track loads again |
+| Loading | The menu needs only the training ground; a track is built at its first race, behind the [loading screen](#look). Only one is kept: both use the same ground, and a phone has little memory. Changing track loads again |
+
+## Look
+
+Chosen by the owner among three directions (road signs, racing stripes, stickers): racing stripes.
+
+| Element | Rule |
+| --- | --- |
+| Font | Saira, black, condensed, italic: `assets/fonts/saira.ttf`, a static cut with digits of one width, so that a running clock does not shake |
+| Shapes | Everything leans like the letters: one function, `_slab` in `hud.gd`. Dark panels, red for the main choice, amber for what is chosen or tapped |
+| Tap | A stripe shoots under the name, then dark stripes cross the screen and the page changes behind them (0.28 s). Garage, language, pause and way back answer at once |
+| Page | Its parts slide in one after the other |
+| Loading | The name of the track, the part that is ready, and a small car that draws the real outline. The track is built in a thread, so the screen keeps moving; it enters the scene on the main one |
+| Launch | The name of the game on the same dark colour, then the stripes open on the menu |
+| App icon | A car that drifts round 慣性, *kansei*. All of it is inside the circle that Android never cuts |
 
 ## Free play
 

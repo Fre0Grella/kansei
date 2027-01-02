@@ -6,6 +6,8 @@ config/name="Kansei"
 run/main_scene="res://sandbox/sandbox.tscn"
 config/quit_on_go_back=false
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.0902, 0.098, 0.1216, 1)
+boot_splash/image="res://splash.png"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]

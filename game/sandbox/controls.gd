@@ -3,7 +3,10 @@ extends Node
 
 const CarModel := preload("res://sandbox/car_model.gd")
 const SWIPE := 60.0 # Pixels.
-const ENTRIES: Array[String] = ["CAREER", "SINGLE RACE", "TIME TRIAL", "MULTIPLAYER", "FREE PLAY", "GARAGE"] # Of the menu.
+const BACK := Rect2(44, 20, 160, 56)
+## They act at once, the others when the stripes cover the screen.
+const QUICK: Array[String] = ["PAUSE", "RESUME", "PREVIOUS", "NEXT", "USE", "LANGUAGE", "WAY BACK", "YARD"]
+const ENTRIES: Array[String] = ["SINGLE RACE", "CAREER", "TIME TRIAL", "MULTIPLAYER", "FREE PLAY", "GARAGE"] # Of the menu.
 
 var game: Node3D
 var touches := {}
@@ -19,36 +22,35 @@ func buttons() -> Dictionary[String, Rect2]:
 		return {}
 	if game.mode == game.Mode.MENU:
 		var languages := 72 * TranslationServer.get_loaded_locales().size()
-		var menu: Dictionary[String, Rect2] = { "LANGUAGE": Rect2(end.x - 64 - languages, 20, languages, 56) }
-		for n in ENTRIES.size():
-			menu[ENTRIES[n]] = Rect2(64, middle.y + (n - ENTRIES.size() / 2.0) * 86, 340, 72)
+		var menu := _column(ENTRIES)
+		menu["LANGUAGE"] = Rect2(end.x - 64 - languages, 20, languages, 56)
 		return menu
 	if game.mode == game.Mode.GARAGE:
 		var garage: Dictionary[String, Rect2] = {
-			"MENU": Rect2(64, 20, 180, 56), "PREVIOUS": Rect2(64, middle.y - 48, 72, 96), "NEXT": Rect2(end.x - 136, middle.y - 48, 72, 96),
+			"MENU": BACK, "PREVIOUS": Rect2(64, middle.y - 48, 72, 96), "NEXT": Rect2(end.x - 136, middle.y - 48, 72, 96),
 			"USE": Rect2(end.x - 344, end.y - 132, 280, 92),
 		}
 		for n in CarModel.PAINTS.size(): # Two rows between the values and the button.
 			garage["PAINT %d" % n] = Rect2(middle.x - 168 + n % 6 * 66, end.y - 172 + n / 6 * 66, 56, 56)
 		return garage
 	if game.mode == game.Mode.GAMES:
-		var found: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56), "CREATE GAME": Rect2(middle.x - 170, end.y - 132, 340, 76) }
+		var found: Dictionary[String, Rect2] = { "MENU": BACK, "CREATE GAME": Rect2(middle.x - 170, end.y - 132, 340, 76) }
 		for number: int in game.network.games.keys().slice(0, 4):
 			found["GAME %d" % number] = row_box(found.size() - 2)
 		return found
 	if game.mode == game.Mode.LOBBY:
-		var lobby: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
+		var lobby: Dictionary[String, Rect2] = { "MENU": BACK }
 		if game.network.is_host() and game.network.players.size() > 1:
 			lobby["START RACE"] = Rect2(middle.x - 170, end.y - 132, 340, 76)
 		return lobby
 	if game.mode == game.Mode.TRACKS:
-		var cards: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
-		var step := minf(552.0, (end.x - 88.0) / game.TRACKS.size()) # From one card to the next, 40 apart.
+		var cards: Dictionary[String, Rect2] = { "MENU": BACK }
+		var width: float = end.x / game.TRACKS.size()
 		for track: String in game.TRACKS:
-			cards[track] = Rect2(middle.x + (cards.size() - 1 - game.TRACKS.size() / 2.0) * step + 20, middle.y - 150, step - 40, (step - 40) * 9 / 16 + 64)
+			cards[track] = Rect2((cards.size() - 1) * width, 104, width, end.y - 104)
 		return cards
 	if game.mode == game.Mode.CAREER:
-		var open: Dictionary[String, Rect2] = { "MENU": Rect2(64, 20, 180, 56) }
+		var open: Dictionary[String, Rect2] = { "MENU": BACK }
 		for n in range(1, mini(game.career_won[game.chosen] + 1, game.CAREER_RACES) + 1):
 			open[str(n)] = career_box(n)
 		return open
@@ -56,10 +58,7 @@ func buttons() -> Dictionary[String, Rect2]:
 		var choices: Array[String] = ["RESUME", "RESTART", "MENU"]
 		if game.rivals: # Nobody starts again alone.
 			choices.erase("RESTART")
-		var column: Dictionary[String, Rect2] = {}
-		for n in choices.size():
-			column[choices[n]] = Rect2(middle.x - 130, middle.y - 30 + n * 80, 260, 64)
-		return column
+		return _column(choices)
 	if game.mode == game.Mode.RACE and game.race.has_finished(0):
 		var names: Array[String] = ["MENU"]
 		if game.rivals.is_empty() or game.network.is_host():
@@ -72,10 +71,18 @@ func buttons() -> Dictionary[String, Rect2]:
 		return row
 	var shown: Dictionary[String, Rect2] = { "PAUSE": Rect2(end.x - 128, 20, 64, 64) }
 	if game.mode == game.Mode.DRIVE:
-		shown = { "MENU": Rect2(64, 20, 140, 56), "YARD": Rect2(216, 20, 330, 56) }
+		shown = { "MENU": BACK, "YARD": Rect2(224, 20, 330, 56) }
 	if _needs_way_back():
 		shown["WAY BACK"] = Rect2(middle.x - 150, 88, 300, 56)
 	return shown
+
+
+## One below the other on the panel at the left, the first one bigger.
+func _column(names: Array[String]) -> Dictionary[String, Rect2]:
+	var column: Dictionary[String, Rect2] = {}
+	for n in names.size():
+		column[names[n]] = Rect2(40, 237 + n * 76, 440, 66) if n else Rect2(40, 186, 440, 112)
+	return column
 
 
 func career_box(n: int) -> Rect2:
@@ -143,7 +150,7 @@ func _input(event: InputEvent) -> void:
 			var shown := buttons()
 			for button in shown:
 				if shown[button].grow(10).has_point(event.position):
-					game._press(button)
+					_tap(button)
 					return
 			swipe_from[event.index] = event.position
 		elif game.mode == game.Mode.MENU:
@@ -155,6 +162,16 @@ func _input(event: InputEvent) -> void:
 		if zone.begins_with("N") and not str(touches.get(event.index, "")).begins_with("N"):
 			want_boost = true
 		touches[event.index] = zone
+
+
+func _tap(button: String) -> void:
+	if game.hud.is_closing():
+		return
+	game.hud.show_tap(button)
+	if button not in QUICK and not button.begins_with("PAINT "):
+		await game.hud.cover()
+	if buttons().has(button): # The others may have started the race meanwhile.
+		game._press(button)
 
 
 ## The same controls on a computer: arrows or A and D, also to choose a track, space for nitro, R way back, P pause,

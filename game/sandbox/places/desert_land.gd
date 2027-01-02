@@ -87,6 +87,7 @@ func _plant() -> void:
 	var land := Track.BOUNDS.grow(-6.0)
 	for prop: String in PLANTS:
 		var p: Array = PLANTS[prop]
+		world.built += 0.35 / PLANTS.size()
 		world._scatter(prop, p[0], rng, p[1], p[2], "plants", land, p[3], p[4], Color("7a5c47") if prop in ["rock", "pebble"] else KEEP)
 	var lake := Rect2(14, 190, 110, 190)
 	world._scatter("saltcrust", 46, rng, 0.6, 1.3, "salt", lake, 2.0, 7.0, KEEP)

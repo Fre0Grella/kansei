@@ -70,6 +70,7 @@ var track := _map()
 var outline: PackedVector2Array # The track, for the road and the map.
 var birds: Array[Node3D] = []
 var clock := 0.0
+var built := 0.0 # Part that is ready, for the loading screen.
 var rock_layers := PackedVector3Array([ # Of bare rock, from below, in linear colours.
 	Vector3(0.47, 0.40, 0.31), Vector3(0.42, 0.355, 0.28), Vector3(0.50, 0.43, 0.33), Vector3(0.445, 0.385, 0.315),
 	Vector3(0.47, 0.40, 0.31), Vector3(0.42, 0.355, 0.28), Vector3(0.50, 0.43, 0.33), Vector3(0.445, 0.385, 0.315),
@@ -202,13 +203,15 @@ func _build_land(trail: Color) -> void:
 	_add_mesh(_way(middle, halves, 0.06), _matte(trail))
 
 
-func _ready() -> void:
+## Everything but the track. It takes seconds, so it may run in a thread, before the world enters the scene.
+func build() -> void:
 	_build_land(Color("62523e"))
 	_build_structures()
 	preload("res://sandbox/places/quarry.gd").build(self)
 	preload("res://sandbox/places/village.gd").build(self)
 	preload("res://sandbox/places/sawmill.gd").build(self)
 	preload("res://sandbox/places/road_details.gd").build(self)
+	built = 0.55
 	_build_water(Rect2(270, Track.DAM_Z, 200, 390), 0.0)
 	_build_water(Rect2(track.river_x(60) - 54, -30, 108, 30 + Track.DAM_Z), Track.LAKE_LEVEL)
 	for i in track.key_gates:
@@ -231,6 +234,7 @@ func _ready() -> void:
 	_scatter("pine", 330, rng, 1.0, 1.8, "wood", wood, 3.0, 3.4, Color("37482f"))
 	_scatter("bush", 90, rng, 0.6, 1.1, "wood", wood, 1.5, 1.6, Color("4c5530"))
 	_scatter("tuft", 260, rng, 0.8, 1.5, "wood", wood, 0.6, 0.0, Color("5f6336"))
+	built = 0.75
 	# Broad trees in groves around the village and the mill, and in the meadows.
 	for color in LEAVES:
 		_scatter("tree", 16, rng, 0.9, 1.4, "village", village, 5.0, 5.0, color)
@@ -239,6 +243,7 @@ func _ready() -> void:
 	_scatter("bush", 60, rng, 0.6, 1.0, "village", village, 1.5, 1.8, Color("56682f"))
 	_scatter("bush", 200, rng, 0.6, 1.2, "meadow", world_area, 1.5, 1.8, Color("5c6432"))
 	_scatter("tuft", 560, rng, 0.8, 1.6, "meadow", world_area, 0.6, 0.0, Color("69703a"))
+	built = 0.9
 	# Dry scrub and stones towards the quarry, broken stone in it, reeds and stones on the banks.
 	var quarry := Rect2(410, 150, 235, 290)
 	_scatter("bush", 90, rng, 0.5, 0.9, "scrub", quarry, 1.5, 1.6, Color("7a6c3f"))
@@ -262,6 +267,7 @@ func _build_ground() -> void:
 	material.shader = preload("res://sandbox/ground.gdshader")
 	material.set_shader_parameter("layers", rock_layers)
 	for left in range(-OUTSIDE, track.columns + OUTSIDE, CHUNK):
+		built = 0.35 * inverse_lerp(-OUTSIDE, track.columns + OUTSIDE, left)
 		for top in range(-OUTSIDE, track.rows + OUTSIDE, CHUNK):
 			var points: Array[Vector3] = []
 			var colors: Array[Color] = []

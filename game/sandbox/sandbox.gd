@@ -31,6 +31,8 @@ const PLACE_DELAY := 0.5 # Seconds a new place must last before it shows, so tha
 
 var training := TrainingWorld.new() # The menu is here too.
 var circuit: World # Built for its first race: it takes much longer. Only one at a time, they share the same ground.
+var coming: World # The next circuit, while `builder` makes it.
+var builder := Thread.new()
 var loading := false
 var world: World = training # The one with the player.
 var track := world.track
@@ -72,6 +74,7 @@ var best: Dictionary[String, float] = {} # Lap of the player with this car on ea
 
 func _ready() -> void:
 	add_child(sky)
+	training.build()
 	add_child(training)
 	add_child(tyre_marks)
 	for i in CARS:
@@ -268,13 +271,24 @@ func _load_circuit() -> void:
 	if circuit and circuit.get_script() == TRACKS[chosen].world:
 		return
 	loading = true
-	for n in 2: # Shows it before the work starts.
-		await get_tree().process_frame
 	if circuit:
 		circuit.free() # First, or a phone would hold both.
-	circuit = TRACKS[chosen].world.new()
+	builder.start(_build_circuit.bind(TRACKS[chosen].world))
+	while builder.is_alive():
+		await get_tree().process_frame
+	circuit = builder.wait_to_finish()
 	add_child(circuit)
+	await hud.cover()
+	coming = null
 	loading = false
+
+
+## In a thread, so that the loading screen keeps moving.
+func _build_circuit(script: GDScript) -> World:
+	var place: World = script.new()
+	set_deferred("coming", place) # From here on the loading screen knows the track.
+	place.build()
+	return place
 
 
 ## Against seven bots, or alone against the clock and the ghost.
@@ -352,7 +366,9 @@ func _stop_effects() -> void:
 
 func _pause(on: bool) -> void:
 	paused = on
-	Engine.time_scale = 0.0 if on and rivals.is_empty() else 1.0 # Holds the simulation, the particles and the water. The others do not wait.
+	if on and rivals.is_empty():
+		previous.assign(cars.map(func(car: CarState) -> Vector4: return car.pose())) # Or they shake between two steps.
+	Engine.time_scale = 0.0 if on and rivals.is_empty() else 1.0 # Holds the particles and the water. The others do not wait.
 
 
 func _notification(what: int) -> void:
@@ -360,9 +376,15 @@ func _notification(what: int) -> void:
 		_pause(true)
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
+	elif what == NOTIFICATION_EXIT_TREE and builder.is_started():
+		while builder.is_alive(): # It may itself wait for the renderer, which runs here.
+			RenderingServer.force_sync()
+		builder.wait_to_finish().free()
 
 
 func _go_back() -> void:
+	if loading:
+		return
 	if mode == Mode.MENU:
 		get_tree().quit()
 	elif mode == Mode.RACE and not paused and not race.has_finished(0): # A swipe from the edge, where the thumbs are, must not end a race.
@@ -376,6 +398,8 @@ func _go_back() -> void:
 func _physics_process(delta: float) -> void:
 	var waiting := race != null and not race.has_started()
 	network.poll()
+	if paused and rivals.is_empty(): # Godot goes on with the steps, of no time.
+		return
 	if mode == Mode.RACE:
 		race.tick(delta)
 		if rivals and Engine.get_physics_frames() % TELL_EVERY == 0:

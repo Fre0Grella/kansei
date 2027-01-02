@@ -184,6 +184,9 @@ Play release needs a signed app bundle and a key of its own. Keys never enter th
 | 2026-12-31 | No bots in online races | They would deceive players | Filling empty races |
 | 2027-01-01 | The desert road jumps over itself instead of using a bridge | Owner's direction: a shape unlike the valley. The ground stays one height per point, so the physics did not change | A bridge with two heights at one point |
 | 2027-01-01 | The bot fires no nitro into a sharp bend | It looked 21 m ahead and ran wide on a road full of bends | Wider bends everywhere |
+| 2027-01-02 | One [look](design/menu.md#look) for menu, race and loading: racing stripes, with the Saira font (Open Font License, its text beside the file) | Owner's choice among three directions; Godot's own font and plain rectangles looked unfinished | Road signs; stickers |
+| 2027-01-02 | A track is built in a thread | The loading screen moves; before, the game stood still for seconds. Loading takes a little longer | Steps between frames: some take over a second |
+| 2027-01-02 | The map is drawn once, and the search for the nearest road jumps over far segments | A phone that saves power stuttered. A third less work in each frame, with the same finish times | Fewer steps of the simulation: the driving would change |
 
 ## 10. Risks and technical debt
 

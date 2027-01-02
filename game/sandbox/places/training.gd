@@ -77,7 +77,7 @@ func _map() -> Track:
 	return TrainingGround.new()
 
 
-func _ready() -> void:
+func build() -> void:
 	rng.seed = 3
 	_build_ground()
 	_paint()
