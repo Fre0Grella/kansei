@@ -90,10 +90,11 @@ func lap_time(i: int) -> float:
 func order(cars: Array[CarState], track: Track) -> Array[int]:
 	var places: Array[int] = []
 	places.assign(range(cars.size()))
+	var driven := cars.map(_distance.bind(track))
 	places.sort_custom(func(a: int, b: int) -> bool:
 		if finishes[a] != finishes[b]:
 			return finishes[a] < finishes[b]
-		return _distance(cars[a], track) > _distance(cars[b], track))
+		return driven[a] > driven[b])
 	return places
 
 

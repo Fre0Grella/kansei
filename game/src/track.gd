@@ -553,13 +553,23 @@ func nearest_anywhere(x: float, z: float, hint: int, step: int) -> void:
 
 
 ## Finds the centreline point nearest to (x, z), looking around segment `hint`.
+## Every car asks at every step, so it jumps over the segments that are too far to matter.
 func nearest(x: float, z: float, hint: int) -> void:
+	const LONGEST := STEP * 1.05 # Of a segment.
 	var best := INF
-	for k in range(hint - SEARCH, hint + SEARCH + 1):
+	var middle := posmod(hint, count)
+	var reach := sqrt((x - xs[middle]) ** 2 + (z - zs[middle]) ** 2) + LONGEST # The nearest segment starts within it.
+	var k := hint - SEARCH - 1
+	while k < hint + SEARCH:
+		k += 1
 		var i := posmod(k, count)
-		var j := (i + 1) % count
 		var ax := xs[i]
 		var az := zs[i]
+		var away := sqrt((x - ax) * (x - ax) + (z - az) * (z - az)) - reach
+		if away > 0.0:
+			k += maxi(0, int(away / LONGEST) - 1)
+			continue
+		var j := (i + 1) % count
 		var dx := xs[j] - ax
 		var dz := zs[j] - az
 		var t := clampf(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0.0, 1.0)

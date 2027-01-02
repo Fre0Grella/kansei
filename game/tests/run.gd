@@ -24,6 +24,8 @@ var _desert := DesertTrack.new()
 
 func _init() -> void:
 	_test_drift_starts_late_and_runs_out()
+	_test_nearest(Track)
+	_test_nearest(DesertTrack)
 	_test_bot_laps(Track)
 	_test_bot_laps(DesertTrack)
 	_test_bridge()
@@ -100,6 +102,25 @@ func _test_drift_starts_late_and_runs_out() -> void:
 	_check(now[0] > old[0] and now[0] < old[0] + 0.1, "drift should start slightly later")
 	_check(now[2] > old[2] * 1.3, "slide should run out longer")
 	_check(now[1] < 1.0, "car should not spin")
+
+
+## The search jumps over far segments. It should find what a look at each of them finds.
+func _test_nearest(map: GDScript) -> void:
+	var track: Track = map.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for n in 1500:
+		var hint := rng.randi_range(-30, track.count + 30)
+		var i := posmod(hint + rng.randi_range(-30, 30), track.count)
+		var far := 300.0 if n % 3 == 0 else 15.0
+		var at := Vector2(track.xs[i] + rng.randf_range(-far, far), track.zs[i] + rng.randf_range(-far, far))
+		var best := INF
+		for k in range(hint - Track.SEARCH, hint + Track.SEARCH + 1):
+			var a := Vector2(track.xs[posmod(k, track.count)], track.zs[posmod(k, track.count)])
+			var b := Vector2(track.xs[posmod(k + 1, track.count)], track.zs[posmod(k + 1, track.count)])
+			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)))
+		track.nearest(at.x, at.y, hint)
+		_check(absf(track.near_distance - best) < 0.01, "the nearest road should be %.2f m away, not %.2f" % [best, track.near_distance])
 
 
 ## One thread per car, each with its own track.
